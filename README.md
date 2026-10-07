@@ -20,6 +20,16 @@ python3 -m http.server 8765
 
 `spritesheet.html` shows every generated sprite (handy for tweaking art).
 
+### Single-file build (for chat embeds, e-mail, USB sticks…)
+
+```bash
+node tools/build_single.js            # -> dist/sonic3-icecap.html (all JS inlined, ~160 KB)
+```
+
+The bundle is self-contained, runs from `file://`, and is iframe-friendly: fixed 2× scale (640×448)
+that shrinks with the container width, a "Click to play" focus overlay, and auto-pause when the
+frame loses keyboard focus.
+
 ## Controls
 
 | Action | Keys |
@@ -111,4 +121,5 @@ Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation ru
 | `js/render.js` | 320×224 renderer, parallax, terrain styling, loop band, HUD, title card, results |
 | `js/audio.js` | Web Audio synth SFX + chiptune level/boss tracks and jingles |
 | `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
+| `tools/build_single.js` | Bundles everything into `dist/sonic3-icecap.html` (single file, iframe-friendly) |
 | `test/*.js` | Headless Node test suites |

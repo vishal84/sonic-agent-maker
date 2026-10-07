@@ -276,9 +276,10 @@
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-    // gamepad (optional)
+    // gamepad (optional; getGamepads throws in iframes without the gamepad permission)
     const pollPad = () => {
-      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      let pads = null;
+      try { pads = navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { return; }
       const p = pads && pads[0];
       if (!p) return;
       const ax = p.axes[0] || 0;

@@ -171,9 +171,11 @@
       window.addEventListener('resize', () => this.resize());
     }
     resize() {
-      const s = Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
+      // G.FIXED_SCALE: embed hosts (iframes whose height is derived from content) set this to
+      // avoid the innerHeight feedback loop; CSS then handles any down-scaling.
+      const s = G.FIXED_SCALE || Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
       this.scale = s; this.canvas.width = W * s; this.canvas.height = H * s;
-      this.canvas.style.width = (W * s) + 'px'; this.canvas.style.height = (H * s) + 'px';
+      if (!G.FIXED_SCALE) { this.canvas.style.width = (W * s) + 'px'; this.canvas.style.height = (H * s) + 'px'; }
       this.octx.imageSmoothingEnabled = false;
     }
 

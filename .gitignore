@@ -7,3 +7,6 @@ Thumbs.db
 
 # local scratch
 *.log
+
+# generated bundle (node tools/build_single.js)
+dist/

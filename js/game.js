@@ -11,7 +11,7 @@
       opts = opts || {};
       this.headless = !!opts.headless;
       this.level = G.buildLevel();
-      this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3;
+      this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
       this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
       this.cam = { x: 0, y: 0 };
       this.camBounds = Object.assign({}, this.level.bounds);
@@ -116,6 +116,7 @@
       const timeBonus = secs < 30 ? 50000 : secs < 45 ? 10000 : secs < 60 ? 5000 : secs < 90 ? 4000 : secs < 120 ? 3000 : secs < 180 ? 2000 : secs < 240 ? 1000 : secs < 300 ? 500 : 0;
       this.results = { timeBonus, ringBonus: this.rings * 100, total: 0, done: false };
       this.sonic.lockInput = true; this.sonic.input.left = this.sonic.input.right = false;
+      this.sonic.victory = true;
     }
 
     // ---------------------------------------------------------------- input --
@@ -172,6 +173,11 @@
       this.tails.update();
       this.afterPlayer(s); this.afterPlayer(this.tails);
       for (const p of this.players) for (const e of p.events) this.playerEvent(p, e);
+      // Super Sonic: one ring per second, revert at zero; trailing sparkles while moving
+      if (s.super && this.state === 'play') {
+        if (++this.superTimer >= 60) { this.superTimer = 0; if (this.rings > 0) this.rings--; if (this.rings <= 0) s.revertSuper(); }
+        if ((this.frame & 3) === 0 && s.speed > 2) this.add(new G.Objects.Sparkle(this, s.x + (Math.random() - 0.5) * 28, s.y + (Math.random() - 0.5) * 28));
+      }
 
       // particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -201,7 +207,10 @@
         case 'skid': if ((this.frame & 7) === 0) this.sfx('skid'); break;
         case 'spindash': this.sfx('spindash'); break;
         case 'dashrelease': this.sfx('dashrelease'); break;
-        case 'hurt': this.sfx(p.kind === 'sonic' && this.rings === 0 && !p.shield ? 'hurt' : 'hurt'); break;
+        case 'hurt': this.sfx('hurt'); break;
+        case 'doublejump': if (p === this.sonic && this.state === 'play' && this.rings >= 50) { p.startTransform(); this.sfx('transform'); } break;
+        case 'super': this.superTimer = 0; this.sfx('music:super'); break;
+        case 'unsuper': this.sfx('music:' + (this.boss ? 'boss' : 'level')); break;
         case 'die': if (p === this.sonic) { this.sfx('die'); this.sfx('music:stop'); } break;
         case 'land': if (p.boarding && Math.abs(p.gsp) > 4) G.shards(this, p.x, p.y + p.hr, 4, ['#f8f8f8', '#d0e8ff'], { up: 1.5, speed: 1 }); break;
       }

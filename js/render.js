@@ -307,26 +307,33 @@
 
     // --------------------------------------------------------------- players --
     spriteFor(p) {
-      const k = p.kind, f = p.animFrame;
+      const k = p.kind, f = p.animFrame, g = this.game, sonic = k === 'sonic';
       if (p.flying) return 'tails_fly' + ((f >> 1) & 3);
+      let name;
       switch (p.anim) {
-        case 'idle':
-          if (k === 'tails') return (f % 32) === 31 ? 'tails_idle_blink' : 'tails_idle_wag' + ((f >> 1) & 3);
-          return (f % 24) === 23 ? 'sonic_idle_blink' : 'sonic_idle';
-        case 'lookup': return k + '_lookup';
-        case 'crouch': return k + '_crouch';
-        case 'walk': return k + '_walk' + (f % 6);
-        case 'fall': return k + (Math.abs(p.xsp) > 0.5 ? '_walk' + (f % 6) : '_walk1');
-        case 'run': return k + '_run' + (f % 4);
-        case 'roll': case 'spindash': return k + '_roll' + (f % 4);
-        case 'skid': return k + '_skid';
-        case 'push': return k + '_push' + ((f >> 1) % 2);
-        case 'spring': return k + '_spring';
-        case 'hurt': return k + '_hurt';
-        case 'dead': return k === 'sonic' ? 'sonic_dead' : 'tails_hurt';
-        case 'board': case 'boardjump': return 'sonic_board';
+        case 'idle': name = sonic ? ((f % 24) === 23 ? 'sonic_idle_blink' : 'sonic_idle') : ((f % 32) === 31 ? 'tails_idle_blink' : 'tails_idle_wag' + ((f >> 1) & 3)); break;
+        case 'impatient': name = 'sonic_impatient' + (f % 2); break;
+        case 'balance': name = 'sonic_balance' + (f % 2); break;
+        case 'victory': name = 'sonic_victory' + (f % 2); break;
+        case 'transform': name = 'sonic_transform' + Math.min(3, Math.floor((40 - p.transforming) / 10)); break;
+        case 'lookup': name = k + '_lookup'; break;
+        case 'crouch': name = k + '_crouch'; break;
+        case 'walk': name = sonic ? 'sonic_walk' + (f % 8) : 'tails_walk' + (f % 6); break;
+        case 'fall': name = sonic ? (Math.abs(p.xsp) > 0.5 ? 'sonic_walk' + (f % 8) : 'sonic_walk2') : (Math.abs(p.xsp) > 0.5 ? 'tails_walk' + (f % 6) : 'tails_walk1'); break;
+        case 'run': name = k + '_run' + (f % 4); break;
+        case 'roll': name = sonic ? 'sonic_roll' + (f % 5) : 'tails_roll' + (f % 4); break;
+        case 'spindash': name = sonic ? 'sonic_spindash' + (f % 2) : 'tails_roll' + (f % 4); break;
+        case 'skid': name = sonic ? 'sonic_skid' + (f % 2) : 'tails_skid'; break;
+        case 'push': name = k + '_push' + ((f >> 1) % 2); break;
+        case 'spring': name = sonic ? 'sonic_spring' + (f % 4) : 'tails_spring'; break;
+        case 'hurt': name = k + '_hurt'; break;
+        case 'dead': name = sonic ? 'sonic_dead' : 'tails_hurt'; break;
+        case 'board': case 'boardjump': name = 'sonic_board'; break;
+        default: name = k + '_idle';
       }
-      return k + '_idle';
+      // Super Sonic: raised-quill frames with the gold palette cycling every 4 frames
+      if (p.super && sonic) { const n = 'super' + [0, 1, 2, 1][(g.frame >> 2) & 3] + '_' + name.slice(6); if (G.sprites[n]) return n; }
+      return name;
     }
     drawPlayer(ctx, p) {
       const g = this.game;
@@ -357,6 +364,7 @@
       G.blit(ctx, 'life_sonic', 16, H - 24);
       T('SONIC', 36, H - 22, Wt); R('X' + g.lives, 96, H - 22, Wt);
       if (g.sonic.speedShoes > 0) T('SPEED', W - 56, 8, '#80e0ff');
+      if (g.sonic.super) T('SUPER', W - 56, g.sonic.speedShoes > 0 ? 24 : 8, (g.frame & 8) ? '#f8d840' : '#ffffff');
     }
     drawTitleCard(ctx, t) {
       // slide in during 150..130, hold, slide out 30..0

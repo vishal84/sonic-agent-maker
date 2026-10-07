@@ -180,8 +180,60 @@ console.log('# 7. Tails flies back when lost');
   assert(g.tails.layer === g.sonic.layer, 'Tails on the same collision layer as Sonic');
 }
 
-console.log('# 8. Sound events emitted');
-assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
+console.log('# 8. Super Sonic: 50 rings + a second jump press in the air');
+{
+  const g = newGame();
+  for (const o of g.objs) if (o instanceof G.Objects.Penguinator) o.destroy();
+  const flat = { x: 1500, y: 1024 - 19 };                   // flat cave floor at y=1024
+  const place = (gg) => { gg.sonic.respawn(flat.x, flat.y); gg.sonic.boarding = false; gg.sonic.endBoarding(); gg.snapCamera(); run(gg, 40, () => ({})); };   // 40 frames: title card over
+  // double jump = jump, release, press again while still rising
+  const doubleJump = (i) => ({ jump: i < 2 || (i >= 8 && i < 10) });
+  place(g); g.rings = 20;
+  run(g, 40, doubleJump);
+  assert(!g.sonic.super && g.sonic.transforming === 0, 'with 20 rings the double jump does nothing');
+  place(g); g.rings = 60;
+  let frozen = null;
+  run(g, 60, (i, gg) => { if (gg.sonic.transforming > 0 && frozen === null) frozen = { x: gg.sonic.x, y: gg.sonic.y, t: i }; return doubleJump(i); });
+  assert(frozen && frozen.t < 12, 'transformation started on the second press (frame ' + (frozen && frozen.t) + ')');
+  assert(g.sonic.super, 'Sonic is Super Sonic after the transformation freeze');
+  assert(g.sonic.anim !== 'transform' && g.sonic.y >= frozen.y, 'he hung in the air during the transformation then dropped out of it');
+  assert(sfxSeen.has('transform') && sfxSeen.has('music:super'), 'transform jingle + super music triggered');
+  assert(g.sonic.protected && g.sonic.canHurtEnemies, 'Super Sonic is invulnerable and destroys badniks on touch');
+  // speed: top ground speed 10 instead of 6
+  run(g, 60, () => ({}));
+  let maxG = 0; run(g, 150, (i, gg) => { maxG = Math.max(maxG, Math.abs(gg.sonic.gsp)); return { right: true }; });
+  assert(maxG > 8.5, `super top speed reached (${maxG.toFixed(2)} px/f)`);
+  // ring drain: ~1 ring per second while super (brake to a standstill first so nothing is collected)
+  run(g, 60, (i, gg) => ({ left: gg.sonic.gsp > 0.5 }));
+  run(g, 30, () => ({}));
+  const r0 = g.rings; run(g, 180, () => ({}));
+  assert(g.rings <= r0 - 2 && g.rings >= r0 - 4, `rings drain about 1/sec (${r0} -> ${g.rings} in 180 frames)`);
+  // contact with a badnik: it dies, Sonic does not get hurt, rings are not scattered
+  const g2 = newGame(); const pen = g2.objs.find((o) => o instanceof G.Objects.Penguinator);
+  place(g2); g2.rings = 55; run(g2, 60, doubleJump);
+  assert(g2.sonic.super, 'second game: transformed');
+  run(g2, 60, () => ({}));
+  pen.x = g2.sonic.x + 120; pen.y = 1024; pen.dir = -1;      // bring the Penguinator onto the same flat floor
+  let hurt = false; run(g2, 150, (i, gg) => { if (gg.sonic.hurt) hurt = true; return { right: !pen.dead }; });
+  assert(pen.dead && !hurt && g2.rings > 40, `walked through a Penguinator: destroyed=${pen.dead}, hurt=${hurt}, rings=${g2.rings}`);
+  // reverting: rings reach 0 -> normal Sonic, level music back
+  g2.rings = 1; sfxSeen.delete('music:level');
+  run(g2, 130, () => ({}));
+  assert(!g2.sonic.super && g2.rings === 0, 'reverted to normal Sonic when the rings ran out');
+  assert(sfxSeen.has('music:level'), 'level music restored after reverting');
+  // every frame the renderer can ask for exists in the generated sprite bank (built with a canvas stub)
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, set fillStyle(v) {} }), width: 0, height: 0 }) };
+  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'sprites.js'), 'utf8'), { filename: 'sprites.js' });
+  G.buildSprites();
+  const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash1', 'sonic_skid1', 'sonic_push1', 'sonic_spring3', 'sonic_balance1', 'sonic_impatient1', 'sonic_victory1', 'sonic_transform3', 'sonic_hurt', 'sonic_dead', 'sonic_board'];
+  const need = base.slice();
+  for (let v = 0; v < 3; v++) for (const n of base) if (!/transform|dead/.test(n)) need.push('super' + v + '_' + n.slice(6));
+  const missing = need.filter((n) => !G.sprites[n]);
+  assert(missing.length === 0, `all ${need.length} Sonic / Super Sonic frames generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+}
+
+console.log('# 9. Sound events emitted');
+assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -6,8 +6,9 @@
 <script src="js/core.js"></script><script src="js/sprites.js"></script>
 <script>
 S3.buildSprites();
-const names = Object.keys(S3.sprites);
-const SC = 3, cols = 6, cell = 70;
+const q = new URLSearchParams(location.search), flt = q.get('filter');
+const names = Object.keys(S3.sprites).filter((n) => !flt || new RegExp(flt).test(n));
+const SC = +(q.get('scale') || 3), cols = +(q.get('cols') || 6), cell = 70;
 const cv = document.getElementById('c'); cv.width = cols * cell * SC; cv.height = Math.ceil(names.length / cols) * cell * SC;
 const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; ctx.scale(SC, SC);
 ctx.fillStyle = '#304878'; ctx.fillRect(0, 0, cv.width, cv.height);

@@ -117,7 +117,7 @@
     onLand(p) {
       if (this.broken) return;
       const r = this.rec[p.kind];
-      if (r && (r.ball || p.invincible > 0)) {
+      if (r && (r.ball || p.invincible > 0 || p.super)) {
         this.smash(p);
         p.grounded = false; p.groundObj = null; p.setBall(true); p.ysp = -Math.max(2, r.ysp);
       }

@@ -5,9 +5,11 @@ with Tails following, Genesis-faithful 360° physics, two full loops, Ice Cap ba
 Star Pointer), and the Ice Cap freezer Eggmobile boss. Vanilla JS, no build step, no dependencies.
 
 > **Artwork note.** All sprites, tiles and music are *original pixel art / chiptune drawn
-> procedurally in code* (`js/sprites.js`, `js/audio.js`) in the Genesis 16-bit style — the 320×224
-> resolution, palettes, poses, HUD font and title card mimic the original games, but no copyrighted
-> Sega assets are included. Sonic, Tails and Dr. Eggman are trademarks of SEGA.
+> procedurally in code* (`js/sprites.js`, `js/audio.js`) in the Genesis 16-bit style. Sonic's frame
+> set follows the Sonic 3 playable-Sonic sheet as a reference (pose list, frame counts, proportions,
+> Genesis-quantised palette, classic black pupils, S3K Super Sonic's raised quills and cycling gold
+> palette), but no copyrighted Sega pixel data is included. Sonic, Tails and Dr. Eggman are
+> trademarks of SEGA.
 
 ## Run
 
@@ -37,6 +39,7 @@ frame loses keyboard focus.
 | Move / look up / crouch | Arrow keys or WASD |
 | Jump | Z, X, Space, J or K |
 | Spin dash | Hold Down, tap Jump repeatedly, release Down |
+| **Super Sonic** | With 50+ rings, press Jump again while in a jump (double jump) |
 | Roll | Down while running |
 | Start / pause | Enter |
 | Restart act | R |
@@ -73,6 +76,23 @@ Gamepads: D-pad / left stick, any face button to jump, Start to pause.
 
 Lives: 3, classic ring loss/scatter, invulnerability flicker, checkpoints restore on death.
 
+## Super Sonic
+
+Collect **50 rings**, jump, and press Jump again in the air. Sonic freezes mid-air for the S3K-style
+transformation flash (`sonic_transform0..3`), then becomes Super Sonic: gold palette cycling every
+4 frames with raised quills (`super0..2_*` frames), a sparkle trail, 4× acceleration / 2×
+deceleration / top speed 10 / jump 8 (`G.PHYS_SUPER`), immunity to badniks, projectiles and spikes
+(badniks die on touch), and its own music track. Rings drain one per second; at zero he reverts to
+normal Sonic. Dying also reverts him.
+
+## Sonic's frame set (after the Sonic 3 sheet)
+
+idle + blink, impatient foot-tap (after 3 s), look up, crouch, 8-frame walk, 4-frame run, 5-frame
+spin (alternating smooth / spiky ball), spin dash with rev streaks, 2-frame skid, 2-frame push,
+2-frame ledge balance, 4-frame spring twirl (side → front → side → back), hurt, death, snowboard,
+2-frame end-of-act victory wag — and Super Sonic versions of every ground pose with raised quills.
+`spritesheet.html?filter=^sonic_&cols=8` previews them (`filter` is a regex, e.g. `^super0_`).
+
 ## How the loops never trap Sonic
 
 Loops use the authentic Genesis **two-collision-layer path-swapper** technique plus the
@@ -99,9 +119,10 @@ a "never stuck" assertion (position must keep changing or he must be back on the
 
 ```bash
 node test/loop_test.js   # 20 assertions — loop physics / no-stuck guarantees
-node test/game_test.js   # 32 assertions — headless full game: boarding, ice wall, run to the boss,
+node test/game_test.js   # 45 assertions — headless full game: boarding, ice wall, run to the boss,
                          # boss defeat + capsule + results, damage/scatter/death/respawn,
-                         # monitors/springs/spikes/badniks, Tails flight rescue, SFX events
+                         # monitors/springs/spikes/badniks, Tails flight rescue, Super Sonic
+                         # (transform, speed, drain, invulnerability, revert), sprite bank, SFX events
 ```
 
 Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation runs in Node.

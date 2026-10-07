@@ -2,17 +2,17 @@
 // Original artwork drawn in the style of the 16-bit games (not ripped assets).
 (function (G) {
   'use strict';
-  const PAL = G.PAL = {
-    K: '#101030',                                  // outline
-    B: '#2040e0', D: '#1020a0', L: '#5880ff',      // Sonic blues
-    S: '#f4c48c', T: '#d08c50',                    // skin
-    W: '#f8f8f8', G: '#b8bcd0', H: '#8088a0',      // white / greys
-    R: '#e02020', M: '#981010', P: '#ff7878',      // shoe reds
-    Y: '#f8d840', Z: '#c09010',                    // gold
-    O: '#f8a020', N: '#c06810', C: '#fff0d0',      // Tails orange / dark / cream
-    I: '#a0e8ff', J: '#48a0f0', Q: '#2050c0',      // ice cyan / blue / deep
-    E: '#f04020', F: '#ff9020',                    // fire / orange
-    V: '#28306a', U: '#4858a8',                    // badnik navy / mid
+  const PAL = G.PAL = {              // Genesis-quantised (channel levels 00 24 48 6D 91 B6 DA FF)
+    K: '#000000',                                  // outline
+    B: '#2448DA', D: '#0024B6', L: '#486DFF',      // Sonic blues
+    S: '#FFDAB6', T: '#DA916D',                    // skin
+    W: '#FFFFFF', G: '#B6B6DA', H: '#6D6D91',      // white / greys
+    R: '#DA2424', M: '#912400', P: '#FF6D48',      // shoe reds
+    Y: '#FFDA24', Z: '#B69100',                    // gold
+    O: '#FFB624', N: '#DA6D00', C: '#FFFFDA',      // Tails orange / dark / cream
+    I: '#B6FFFF', J: '#48B6FF', Q: '#2448B6',      // ice cyan / blue / deep
+    E: '#FF4824', F: '#FFB648',                    // fire / orange
+    V: '#242448', U: '#4848B6',                    // badnik navy / mid
     X: '#000000',
   };
 
@@ -84,6 +84,7 @@
     }
     blit(p, dx, dy) { for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const c = p.d[y * p.w + x]; if (c) this.set(x + dx, y + dy, c); } return this; }
     flipX() { const o = new Pix(this.w, this.h); for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) o.d[y * this.w + (this.w - 1 - x)] = this.d[y * this.w + x]; return o; }
+    clone() { const o = new Pix(this.w, this.h); o.d = this.d.slice(); return o; }
     tint(fn) { for (let i = 0; i < this.d.length; i++) if (this.d[i]) this.d[i] = fn(this.d[i]); return this; }
     toCanvas() {
       const cv = document.createElement('canvas'); cv.width = this.w; cv.height = this.h;
@@ -95,84 +96,119 @@
   G.Pix = Pix;
 
   // ----------------------------------------------------------------- Sonic --
+  // Reference: the Sonic 3 playable-Sonic sheet (idle / impatient / 8-frame walk / 4-frame run /
+  // 5-frame spin / spin dash / 2-frame skid / push / balance / 4-frame spring twirl / hurt / death /
+  // snowboard / victory) and S3K Super Sonic (raised quills, cycling gold palette).  Every frame is
+  // drawn procedurally in that style with Genesis-quantised colours — no ripped pixel data.
   const P = PAL;
+  const QUILLS = {   // [baseA, baseB, tip] relative to the head centre, facing right (quills trail left)
+    down: [[[-6, -9], [-3, -2], [-19, -9]], [[-8, -3], [-5, 4], [-21, 1]], [[-7, 4], [-2, 10], [-17, 10]]],
+    up: [[[-5, -9], [-1, -4], [-14, -20]], [[-8, -5], [-5, 2], [-20, -13]], [[-8, 2], [-4, 9], [-21, -3]]],
+  };
+  function drawQuills(p, cx, cy, o, m) {            // m = -1 mirrors them (front / back views)
+    const q = o.quills || 0, set = o.up ? QUILLS.up : QUILLS.down;
+    for (let i = 0; i < set.length; i++) {
+      const [a, b, t] = set[i], jit = o.up ? 0 : (i === 1 ? -q : q);
+      p.tri(cx + m * a[0], cy + a[1], cx + m * b[0], cy + b[1], cx + m * t[0], cy + t[1] + jit, P.B);
+      p.line(cx + m * (b[0] - 1), cy + b[1] - 1, cx + m * (t[0] + 1), cy + t[1] + jit, 1.6, P.D);
+      if (i === 0) p.line(cx + m * (a[0] + 1), cy + a[1] + 1.5, cx + m * (t[0] + 3), cy + t[1] + jit - 0.5, 0.9, P.L);
+    }
+  }
+  function crownQuill(p, cx, cy, o, symmetric) {
+    if (symmetric) { p.tri(cx - 3, cy - 9, cx + 3, cy - 9, cx, cy - (o.up ? 21 : 18), P.B); p.line(cx + 1, cy - 9, cx + 1, cy - (o.up ? 19 : 16), 1.2, P.D); }
+    else if (o.up) { p.tri(cx - 4, cy - 9, cx + 3, cy - 10, cx - 4, cy - 21, P.B); p.line(cx - 3, cy - 9, cx - 3, cy - 20, 1.4, P.D); }
+    else { p.tri(cx - 4, cy - 9, cx + 3, cy - 10, cx - 10, cy - 17, P.B); p.line(cx - 4, cy - 9, cx - 9, cy - 16, 1.4, P.D); }
+  }
+  function ears(p, cx, cy, symmetric) {
+    if (symmetric) {
+      p.tri(cx - 10, cy - 7, cx - 4, cy - 10, cx - 9, cy - 17, P.B); p.tri(cx - 8, cy - 9, cx - 5, cy - 10, cx - 8, cy - 14, P.S);
+      p.tri(cx + 10, cy - 7, cx + 4, cy - 10, cx + 9, cy - 17, P.B); p.tri(cx + 8, cy - 9, cx + 5, cy - 10, cx + 8, cy - 14, P.S);
+    } else {
+      p.tri(cx - 6, cy - 9, cx - 1, cy - 11, cx - 5, cy - 17, P.B); p.tri(cx - 4.5, cy - 10, cx - 2, cy - 11, cx - 4, cy - 14, P.S);
+      p.tri(cx + 5, cy - 11, cx + 10, cy - 8, cx + 10, cy - 16, P.B); p.tri(cx + 6, cy - 11, cx + 9, cy - 9, cx + 9, cy - 14, P.S);
+    }
+  }
   function sonicHead(p, cx, cy, o) {
     o = o || {};
-    const q = o.quills || 0; // quill flutter offset
-    // back quills (drawn first), swept back-down
-    p.tri(cx - 6, cy - 9, cx - 3, cy - 2, cx - 20, cy - 8 + q, P.B); p.line(cx - 5, cy - 3, cx - 19, cy - 7 + q, 1.6, P.D);
-    p.tri(cx - 8, cy - 3, cx - 5, cy + 4, cx - 23, cy + 2 - q, P.B); p.line(cx - 6, cy + 3, cx - 22, cy + 2 - q, 1.6, P.D);
-    p.tri(cx - 7, cy + 4, cx - 2, cy + 10, cx - 19, cy + 10 + q, P.B); p.line(cx - 3, cy + 9, cx - 18, cy + 10 + q, 1.6, P.D);
-    // top quill
-    p.tri(cx - 4, cy - 9, cx + 3, cy - 10, cx - 9, cy - 17, P.B); p.line(cx - 4, cy - 9, cx - 9, cy - 16, 1.4, P.D);
-    // ears
-    p.tri(cx - 6, cy - 9, cx - 1, cy - 11, cx - 5, cy - 17, P.B); p.tri(cx - 4.5, cy - 10, cx - 2, cy - 11, cx - 4, cy - 14, P.S);
-    p.tri(cx + 5, cy - 11, cx + 10, cy - 8, cx + 10, cy - 16, P.B); p.tri(cx + 6, cy - 11, cx + 9, cy - 9, cx + 9, cy - 14, P.S);
-    // head
+    const front = !!o.front;
+    drawQuills(p, cx, cy, o, 1); if (front) drawQuills(p, cx, cy, o, -1);
+    crownQuill(p, cx, cy, o, front);
+    ears(p, cx, cy, front);
     p.ball(cx, cy, 11, P.B, P.D, P.L);
-    // eyes (one big connected white)
     const pdx = o.pupilDx || 0, pdy = o.pupilDy || 0;
-    if (o.front) {
-      p.ellipse(cx - 4.5, cy - 2, 3.6, 5.4, P.W); p.ellipse(cx + 4.5, cy - 2, 3.6, 5.4, P.W);
-      p.ellipse(cx - 3.5, cy - 1, 1.5, 2.6, P.K); p.ellipse(cx + 3.5, cy - 1, 1.5, 2.6, P.K);
-    } else if (o.eyesClosed) {
-      p.ellipse(cx + 5, cy - 2, 5, 6.5, P.W); p.ellipse(cx, cy - 3, 3, 5.5, P.W);
-      p.line(cx + 3, cy - 1, cx + 9, cy - 2, 1.5, P.K);
+    if (front) {                                     // classic connected white, black pupils
+      p.ellipse(cx - 4.5, cy - 2, 3.8, 5.6, P.W); p.ellipse(cx + 4.5, cy - 2, 3.8, 5.6, P.W); p.ellipse(cx, cy - 1, 2.5, 4, P.W);
+      if (o.eyesClosed) { p.line(cx - 7, cy - 1, cx - 2, cy - 1, 1.4, P.K); p.line(cx + 2, cy - 1, cx + 7, cy - 1, 1.4, P.K); }
+      else { p.ellipse(cx - 3.5, cy - 1 + pdy, 1.6, 2.8, P.K); p.ellipse(cx + 3.5, cy - 1 + pdy, 1.6, 2.8, P.K); }
+      p.ellipse(cx, cy + 5.5, 7, 4.2, P.S); p.ellipse(cx, cy + 7.5, 5, 2, P.T); p.ellipse(cx, cy + 5, 6.6, 3.2, P.S);
+      p.ellipse(cx, cy + 3.2, 2, 1.5, P.K);
+      if (o.mouthOpen) p.ellipse(cx, cy + 7.8, 2.8, 1.8, P.K); else p.line(cx - 3, cy + 7.2, cx + 3, cy + 7.2, 1, P.T);
     } else {
       p.ellipse(cx + 5, cy - 2, 5, 6.5, P.W); p.ellipse(cx, cy - 3, 3, 5.5, P.W);
-      p.ellipse(cx + 7.5 + pdx, cy - 1 + pdy, 1.7, 3.1, P.K);
-      p.ellipse(cx - 0.5 + pdx * 0.5, cy - 2 + pdy, 0.8, 1.6, P.K);
+      if (o.eyesClosed) p.line(cx + 3, cy - 1, cx + 9, cy - 2, 1.5, P.K);
+      else { p.ellipse(cx + 7.5 + pdx, cy - 1 + pdy, 1.7, 3.1, P.K); p.ellipse(cx - 0.5 + pdx * 0.5, cy - 2 + pdy, 0.8, 1.6, P.K); }
+      p.ellipse(cx + 5.5, cy + 5.5, 6, 4, P.S); p.ellipse(cx + 4, cy + 7.5, 4.5, 2.2, P.T); p.ellipse(cx + 5.5, cy + 4.5, 5.6, 3, P.S);
+      p.circle(cx + 11.5, cy + 3, 1.7, P.K);
+      if (o.mouthOpen) p.ellipse(cx + 5, cy + 7.5, 2.2, 1.6, P.K); else p.line(cx + 4, cy + 7, cx + 8, cy + 6.5, 1, P.T);
     }
-    // muzzle, nose, mouth
-    p.ellipse(cx + 5.5, cy + 5.5, 6, 4, P.S); p.ellipse(cx + 4, cy + 7.5, 4.5, 2.2, P.T);
-    p.ellipse(cx + 5.5, cy + 4.5, 5.6, 3, P.S);
-    p.circle(cx + 11.5, cy + 3, 1.7, P.K);
-    if (o.mouthOpen) p.ellipse(cx + 5, cy + 7.5, 2.2, 1.6, P.K);
-    else p.line(cx + 4, cy + 7, cx + 8, cy + 6.5, 1, P.T);
   }
-  function glove(p, x, y, r) { p.circle(x, y, r || 2.7, P.W); p.circle(x, y, (r || 2.7) - 1.4, P.W); }
-  function armS(p, sx, sy, ex, ey, cuff) { p.line(sx, sy, ex, ey, 2.6, P.S); if (cuff !== false) p.circle(ex, ey, 1.9, P.G); glove(p, ex + (ex - sx) * 0.18, ey + (ey - sy) * 0.18); }
+  function sonicHeadBack(p, cx, cy, o) {             // seen from behind (spring twirl frame 3)
+    o = o || {};
+    drawQuills(p, cx, cy, o, 1); drawQuills(p, cx, cy, o, -1); crownQuill(p, cx, cy, o, true); ears(p, cx, cy, true);
+    p.ball(cx, cy, 11, P.B, P.D, P.L);
+  }
+  function glove(p, x, y, r) { p.circle(x, y, r || 3.2, P.W); }
+  function armS(p, sx, sy, ex, ey) { p.line(sx, sy, ex, ey, 2.6, P.S); p.circle(ex, ey, 2.2, P.G); glove(p, ex + (ex - sx) * 0.2, ey + (ey - sy) * 0.2); }
   function shoe(p, x, y, dir, lift) {
-    lift = lift || 0;
-    p.ellipse(x, y - lift, 4.6, 2.4, P.R); p.ellipse(x + 0.5 * dir, y - 0.8 - lift, 3.6, 1.4, P.P); p.ellipse(x, y + 0.9 - lift, 4.4, 1.2, P.M);
-    p.ellipse(x - 1.5 * dir, y - 1.5 - lift, 1.9, 1.2, P.W); p.set(Math.round(x - 1.5 * dir), Math.round(y - 2 - lift), P.Y);
+    y -= lift || 0;
+    p.ellipse(x, y, 5.4, 2.7, P.R); p.ellipse(x + 1.4 * dir, y - 0.9, 3.6, 1.4, P.P); p.ellipse(x, y + 1.1, 5.2, 1.2, P.M);
+    p.ellipse(x - 1.6 * dir, y - 0.2, 1.4, 2.4, P.W);
   }
-  function legS(p, hx, hy, ax, ay, c) { p.line(hx, hy, ax, ay, 2.8, c || P.B); p.ellipse(ax, ay, 1.9, 1.3, P.W); }
+  function shoeFront(p, x, y) { p.ellipse(x, y, 4.2, 2.8, P.R); p.ellipse(x, y + 1.4, 4, 1.1, P.M); p.ellipse(x, y - 1, 3, 1.1, P.W); }
+  function legS(p, hx, hy, ax, ay, c) { p.line(hx, hy, ax, ay, 2.8, c || P.B); p.ellipse(ax, ay, 2, 1.4, P.W); }
 
   // pose builders return a 48x48 Pix (hotspot 24,25 = player centre; feet at y 44)
+  const FRONT_KINDS = { death: 1, spring_front: 1, impatient: 1, victory: 1, transform: 1 };
   function sonicPose(pose) {
     const p = new Pix(48, 48);
-    const f = pose.frame || 0;
+    const f = pose.frame || 0, kind = pose.kind;
+    const head = Object.assign({}, pose.head || {});
+    if (FRONT_KINDS[kind]) head.front = true;
     const HX = 26 + (pose.headDx || 0), HY = 18 + (pose.headDy || 0);
     const TX = 24 + (pose.torsoDx || 0), TY = 33 + (pose.torsoDy || 0);
-    const kind = pose.kind;
-    if (kind === 'death') {
-      sonicHead(p, 24, 17, { front: true, mouthOpen: true });
-      p.ball(24, 33, 5.5, P.B, P.D); p.ellipse(24, 33.5, 3.2, 3.8, P.S);
-      armS(p, 20, 30, 10, 20); armS(p, 28, 30, 38, 20);
-      legS(p, 21, 37, 14, 42); legS(p, 27, 37, 34, 42);
-      shoe(p, 12, 44, -1); shoe(p, 36, 44, 1);
-      return p.outline(P.K);
-    }
-    // far arm / legs behind the torso -------------------------------------
-    let legs, arms, shoes;
-    const walkPhase = (f % 6) / 6 * Math.PI * 2;
+    let legs = [], arms = [], shoes = [], frontShoes = [], after = null;
     switch (kind) {
+      case 'death':
+        legs = [[21, 37, 14, 42, P.D], [27, 37, 34, 42, P.B]]; frontShoes = [[12, 44], [36, 44]];
+        arms = [[20, 30, 10, 20], [28, 30, 38, 20]]; head.mouthOpen = true; break;
+      case 'transform':
+        legs = [[22, 37, 20, 42, P.D], [26, 37, 28, 42, P.B]]; frontShoes = [[19, 44], [29, 44]];
+        arms = [[19, 30, 6, 29], [29, 30, 42, 29]]; break;
+      case 'impatient': {
+        const tap = f % 2;
+        legs = [[22, 37, 21, 42, P.D], [26, 37, 28, 42 - tap * 2, P.B]]; frontShoes = [[20, 44], [29, 44 - tap * 2]];
+        arms = [[19, 31, 15, 39], [29, 31, 33, 39]]; break; }
+      case 'victory': {
+        const wag = (f % 2) * 3;
+        legs = [[22, 37, 19, 42, P.D], [26, 37, 29, 42, P.B]]; frontShoes = [[18, 44], [30, 44]];
+        arms = [[19, 31, 15, 36], [29, 30, 36 + wag, 16]];
+        after = () => p.line(37 + wag, 14, 37 + wag, 8, 1.8, P.W); break; }
+      case 'spring_front': case 'spring_back':
+        legs = [[22, 37, 21, 42, P.D], [26, 37, 27, 42, P.B]]; frontShoes = [[20, 44], [28, 44]];
+        arms = [[19, 30, 12, 20], [29, 30, 36, 20]]; break;
       case 'walk': {
-        const s = Math.sin(walkPhase), c = Math.cos(walkPhase);
-        const nearAx = 23 + 7 * s, nearLift = Math.max(0, 3 * c), farAx = 25 - 7 * s, farLift = Math.max(0, -3 * c);
+        const ph = (f % 8) / 8 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
+        const nearAx = 23 + 8 * s, nearLift = Math.max(0, 3.5 * c), farAx = 25 - 8 * s, farLift = Math.max(0, -3.5 * c);
         legs = [[25, 37, farAx, 41 - farLift, P.D], [23, 37, nearAx, 41 - nearLift, P.B]];
         shoes = [[farAx + 0.5, 43, 1, farLift], [nearAx + 0.5, 43, 1, nearLift]];
-        arms = [[21, 30, 17 - 5 * s, 37 - Math.abs(2 * s)]];
-        break; }
-      case 'run': {
-        legs = []; shoes = [];
-        arms = [[21, 30, 12, 32]];
-        break; }
+        arms = [[21, 30, 17 - 5 * s, 37 - Math.abs(2 * s)]]; break; }
+      case 'run': arms = [[21, 30, 11, 33]]; break;
       case 'skid':
-        legs = [[25, 37, 19, 42, P.D], [23, 37, 31, 42, P.B]]; shoes = [[18, 44, 1, 0], [32, 44, 1, 0]]; arms = [[20, 30, 13, 36]]; break;
+        legs = [[25, 37, 18, 42, P.D], [23, 37, 31, 42, P.B]]; shoes = [[17, 44, 1, 0], [32, 44, 1, 0]];
+        arms = [[20, 30, 12 - (f % 2) * 2, 36 - (f % 2) * 3]]; break;
       case 'push':
-        legs = [[25, 37, 20 + (f % 2) * 6, 42, P.D], [23, 37, 27 - (f % 2) * 6, 42, P.B]]; shoes = [[20 + (f % 2) * 6, 44, 1, 0], [27 - (f % 2) * 6, 44, 1, 0]]; arms = [[26, 31, 35, 34]]; break;
+        legs = [[25, 37, 20 + (f % 2) * 6, 42, P.D], [23, 37, 27 - (f % 2) * 6, 42, P.B]]; shoes = [[20 + (f % 2) * 6, 44, 1, 0], [27 - (f % 2) * 6, 44, 1, 0]];
+        arms = [[26, 31, 35, 34]]; break;
       case 'spring':
         legs = [[25, 37, 25, 42, P.D], [23, 37, 22, 42, P.B]]; shoes = [[25, 44, 1, 0], [21, 44, 1, 0]]; arms = [[21, 29, 18, 20], [27, 29, 31, 20]]; break;
       case 'hurt':
@@ -181,48 +217,53 @@
         legs = [[25, 39, 29, 42, P.D], [23, 39, 19, 42, P.B]]; shoes = [[30, 44, 1, 0], [18, 44, 1, 0]]; arms = [[21, 36, 16, 41]]; break;
       case 'board':
         legs = [[26, 37, 31, 41, P.D], [22, 37, 17, 41, P.B]]; shoes = [[32, 44, 1, 0], [16, 44, 1, 0]]; arms = [[21, 30, 12, 27], [27, 30, 36, 27]]; break;
-      case 'lookup':
-      case 'idle':
-      default:
+      case 'balance': {
+        const w = f % 2;
+        legs = [[26, 37, 29, 41, P.D], [23, 37, 25, 41, P.B]]; shoes = [[30, 43, 1, 0], [25.5, 43, 1, 0]];
+        arms = [[22, 30, 14, 25 + w * 4], [27, 30, 36, 24 + (1 - w) * 4]]; break; }
+      case 'lookup': case 'idle': default:
         legs = [[26, 37, 27, 41, P.D], [23, 37, 22, 41, P.B]]; shoes = [[28.5, 43, 1, 0], [21.5, 43, 1, 0]]; arms = [[21, 30, 17, 37]];
     }
     if (kind === 'board') { // snowboard under the feet
       p.poly([[6, 45], [40, 45], [44, 42], [43, 47], [8, 48], [5, 47]], P.Y); p.line(10, 46, 40, 46, 1, P.Z); p.line(8, 47.5, 42, 47.5, 1, P.K);
     }
     for (const l of legs) legS(p, l[0], l[1], l[2], l[3], l[4]);
-    if (kind === 'run') { // wheel legs
+    if (kind === 'run') { // figure-8 wheel legs
       const a = (f % 4) * Math.PI / 4;
       for (let k = 0; k < 2; k++) {
         const aa = a + k * Math.PI / 2;
         p.line(24 + 6 * Math.cos(aa), 39.5 + 5 * Math.sin(aa), 24 - 6 * Math.cos(aa), 39.5 - 5 * Math.sin(aa), 2.6, k ? P.D : P.B);
       }
       const sa = a + Math.PI / 4;
-      p.ellipse(24 + 7 * Math.cos(sa), 40 + 4.5 * Math.sin(sa), 4, 2.2, P.R); p.ellipse(24 - 7 * Math.cos(sa), 40 - 4.5 * Math.sin(sa), 4, 2.2, P.R);
+      p.ellipse(24 + 7 * Math.cos(sa), 40 + 4.5 * Math.sin(sa), 4.4, 2.3, P.R); p.ellipse(24 - 7 * Math.cos(sa), 40 - 4.5 * Math.sin(sa), 4.4, 2.3, P.R);
       p.ellipse(24 + 7 * Math.cos(sa), 40 + 4.5 * Math.sin(sa) - 1, 2.4, 1, P.P);
       p.ellipse(24, 40, 2.5, 1.4, P.W);
     }
     for (const s of shoes) shoe(p, s[0], s[1], s[2], s[3]);
-    // torso
-    p.ball(TX, TY, 5.6, P.B, P.D); p.ellipse(TX + 1.5, TY + 0.5, 3.2, 3.9, P.S);
+    for (const s of frontShoes) shoeFront(p, s[0], s[1]);
+    // torso (belly patch only when the chest faces the camera or the side)
+    p.ball(TX, TY, 5.8, P.B, P.D);
+    if (kind !== 'spring_back') p.ellipse(TX + (head.front ? 0 : 1.5), TY + 0.5, head.front ? 3.6 : 3.2, 4, P.S);
     for (const a of arms) armS(p, a[0], a[1], a[2], a[3]);
-    sonicHead(p, HX, HY, pose.head || {});
+    if (kind === 'spring_back') sonicHeadBack(p, 24, HY, head); else sonicHead(p, head.front ? 24 : HX, HY, head);
+    if (after) after();
     return p.outline(P.K);
   }
   function sonicBall(frame) {
-    const p = new Pix(32, 32), c = 16, a = frame * Math.PI / 2;
-    // quill bumps around the back
+    const p = new Pix(32, 32), c = 16, a = frame * Math.PI * 2 / 5, spiky = frame % 2 === 1;
+    // quill bumps around the back (longer on the "spiky" frames, like the S3 spin cycle)
     for (let k = 0; k < 3; k++) {
-      const q = a + Math.PI * 0.8 + k * 0.55;
-      p.tri(c + 10 * Math.cos(q - 0.25), c + 10 * Math.sin(q - 0.25), c + 10 * Math.cos(q + 0.25), c + 10 * Math.sin(q + 0.25), c + 16 * Math.cos(q), c + 16 * Math.sin(q), P.B);
+      const q = a + Math.PI * 0.8 + k * 0.55, len = spiky ? 16.5 : 15;
+      p.tri(c + 10 * Math.cos(q - 0.25), c + 10 * Math.sin(q - 0.25), c + 10 * Math.cos(q + 0.25), c + 10 * Math.sin(q + 0.25), c + len * Math.cos(q), c + len * Math.sin(q), P.B);
     }
     p.ball(c, c, 13, P.B, P.D, P.L);
-    // curled body: muzzle/belly patch, shoes
+    // curled body: muzzle/belly patch, shoe, glove
     const bx = c + 5 * Math.cos(a + 1.1), by = c + 5 * Math.sin(a + 1.1);
     p.ellipse(bx, by, 4.5, 3.2, P.S);
     const sx = c + 8 * Math.cos(a + 2.2), sy = c + 8 * Math.sin(a + 2.2);
-    p.ellipse(sx, sy, 3.6, 2.4, P.R); p.ellipse(sx - 1, sy - 1, 1.8, 1, P.P);
+    p.ellipse(sx, sy, 3.8, 2.5, P.R); p.ellipse(sx - 1, sy - 1, 1.8, 1, P.P);
     const gx = c + 7 * Math.cos(a - 0.2), gy = c + 7 * Math.sin(a - 0.2);
-    p.circle(gx, gy, 2.4, P.W);
+    p.circle(gx, gy, 2.6, P.W);
     // spin streaks
     for (let k = 0; k < 2; k++) {
       const q = a + k * Math.PI + 0.5;
@@ -230,6 +271,20 @@
     }
     return p.outline(P.K);
   }
+  // spin dash: the ball plus a trail of revving streaks behind it (48x32, hotspot 30,16)
+  function sonicSpindash(frame) {
+    const p = new Pix(48, 32);
+    for (let i = 0; i < 5; i++) {
+      const y = 6 + i * 5 + (frame % 2) * 2, x0 = 2 + (i % 2) * 4;
+      p.line(x0, y, 17 + (i % 2) * 3, y + 0.5, 1.8, i % 2 ? P.L : P.B);
+    }
+    p.outline(P.K);
+    return p.blit(sonicBall(frame * 2), 14, 0);
+  }
+  // Super Sonic palette cycle (gold -> pale gold -> near white) and the transformation flash
+  const SUPER = [{ B: '#FFDA24', D: '#DA9100', L: '#FFFF91' }, { B: '#FFFF48', D: '#DAB600', L: '#FFFFB6' }, { B: '#FFFFB6', D: '#DADA6D', L: '#FFFFFF' }];
+  const FLASH = { B: '#91B6FF', D: '#486DFF', L: '#FFFFFF' };
+  function recolor(pix, pal) { const map = { [P.B]: pal.B, [P.D]: pal.D, [P.L]: pal.L }; return pix.clone().tint((c) => map[c] || c); }
 
   // ----------------------------------------------------------------- Tails --
   function tailsHead(p, cx, cy, o) {
@@ -526,20 +581,41 @@
     return bank[name];
   }
   G.buildSprites = function () {
-    // Sonic
-    add('sonic_idle', sonicPose({ kind: 'idle' }), 24, 25);
-    add('sonic_idle_blink', sonicPose({ kind: 'idle', head: { eyesClosed: true } }), 24, 25);
-    add('sonic_lookup', sonicPose({ kind: 'lookup', headDy: -2, head: { pupilDy: -2 } }), 24, 25);
-    add('sonic_crouch', sonicPose({ kind: 'crouch', headDy: 7, headDx: 1, torsoDy: 4, head: { pupilDy: 1 } }), 24, 25);
-    for (let f = 0; f < 6; f++) add('sonic_walk' + f, sonicPose({ kind: 'walk', frame: f, headDy: (f === 1 || f === 4) ? -1 : 0, headDx: 1, head: { quills: (f % 3) - 1 } }), 24, 25);
-    for (let f = 0; f < 4; f++) add('sonic_run' + f, sonicPose({ kind: 'run', frame: f, headDx: 4, headDy: -1, torsoDx: 2, head: { quills: (f % 2) * 2 - 1 } }), 24, 25);
-    for (let f = 0; f < 4; f++) add('sonic_roll' + f, sonicBall(f), 16, 16);
-    add('sonic_skid', sonicPose({ kind: 'skid', headDx: -2, head: { pupilDx: -1 } }), 24, 25);
-    for (let f = 0; f < 2; f++) add('sonic_push' + f, sonicPose({ kind: 'push', frame: f, headDx: 2, headDy: 1 }), 24, 25);
-    add('sonic_spring', sonicPose({ kind: 'spring', headDy: -2, head: { pupilDy: -1 } }), 24, 25);
-    add('sonic_hurt', sonicPose({ kind: 'hurt', headDx: -2, head: { eyesClosed: true, mouthOpen: true } }), 24, 25);
-    add('sonic_dead', sonicPose({ kind: 'death' }), 24, 25);
-    add('sonic_board', sonicPose({ kind: 'board', headDx: 2, headDy: 1 }), 24, 25);
+    // Sonic: every frame also gets three Super Sonic palette variants (super0_.. super2_..);
+    // ground poses are rebuilt with raised quills for the super versions, like S3K.
+    const defs = [];
+    const S = (name, pose, opts) => defs.push(Object.assign({ name, build: (o) => sonicPose(Object.assign({}, pose, { head: Object.assign({}, pose.head || {}, { up: !!o.up }) })), ax: 24, ay: 25, up: true }, opts || {}));
+    S('sonic_idle', { kind: 'idle' });
+    S('sonic_idle_blink', { kind: 'idle', head: { eyesClosed: true } });
+    S('sonic_lookup', { kind: 'lookup', headDy: -2, head: { pupilDy: -2 } });
+    S('sonic_crouch', { kind: 'crouch', headDy: 7, headDx: 1, torsoDy: 4, head: { pupilDy: 1 } });
+    for (let f = 0; f < 8; f++) S('sonic_walk' + f, { kind: 'walk', frame: f, headDy: (f === 2 || f === 6) ? -1 : 0, headDx: 1, head: { quills: (f % 3) - 1 } });
+    for (let f = 0; f < 4; f++) S('sonic_run' + f, { kind: 'run', frame: f, headDx: 4, headDy: -1, torsoDx: 2, head: { quills: (f % 2) * 2 - 1 } });
+    for (let f = 0; f < 2; f++) S('sonic_skid' + f, { kind: 'skid', frame: f, headDx: -2, head: { pupilDx: -1 } });
+    for (let f = 0; f < 2; f++) S('sonic_push' + f, { kind: 'push', frame: f, headDx: 2, headDy: 1 });
+    for (let f = 0; f < 2; f++) S('sonic_balance' + f, { kind: 'balance', frame: f, headDx: 4, headDy: 1, torsoDx: 2, head: { pupilDy: 1 } });
+    for (let f = 0; f < 2; f++) S('sonic_impatient' + f, { kind: 'impatient', frame: f, headDy: f % 2 });
+    for (let f = 0; f < 2; f++) S('sonic_victory' + f, { kind: 'victory', frame: f });
+    S('sonic_spring0', { kind: 'spring', headDy: -2, head: { pupilDy: -1 } });
+    S('sonic_spring1', { kind: 'spring_front', headDy: -2 });
+    defs.push({ name: 'sonic_spring2', build: (o) => sonicPose({ kind: 'spring', headDy: -2, head: { pupilDy: -1, up: !!o.up } }).flipX(), ax: 23, ay: 25, up: true });
+    S('sonic_spring3', { kind: 'spring_back', headDy: -2 });
+    S('sonic_hurt', { kind: 'hurt', headDx: -2, head: { eyesClosed: true, mouthOpen: true } }, { up: false });
+    S('sonic_dead', { kind: 'death' }, { up: false });
+    S('sonic_board', { kind: 'board', headDx: 2, headDy: 1 });
+    for (let f = 0; f < 5; f++) defs.push({ name: 'sonic_roll' + f, build: () => sonicBall(f), ax: 16, ay: 16, up: false });
+    for (let f = 0; f < 2; f++) defs.push({ name: 'sonic_spindash' + f, build: () => sonicSpindash(f), ax: 30, ay: 16, up: false });
+    for (const d of defs) {
+      const base = d.build({ up: false });
+      add(d.name, base, d.ax, d.ay);
+      const upPix = d.up ? d.build({ up: true }) : base;
+      for (let v = 0; v < 3; v++) add('super' + v + '_' + d.name.slice(6), recolor(upPix, SUPER[v]), d.ax, d.ay);
+    }
+    // transformation: blue -> flash -> gold with the quills rising
+    for (let f = 0; f < 4; f++) {
+      const pix = sonicPose({ kind: 'transform', head: { up: f >= 2 } });
+      add('sonic_transform' + f, f === 0 ? pix : recolor(pix, f === 1 ? FLASH : f === 2 ? SUPER[2] : SUPER[0]), 24, 25);
+    }
     // Tails
     add('tails_idle', tailsPose({ kind: 'idle' }), 24, 29);
     add('tails_idle_blink', tailsPose({ kind: 'idle', head: { eyesClosed: true } }), 24, 29);

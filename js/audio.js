@@ -75,6 +75,7 @@
         case 'tally': T({ f0: 1400, dur: 0.04, vol: 0.05 }); break;
         case 'tallydone': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1319, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 1568, dur: 0.3, vol: 0.08, delay: 0.2 }); break;
         case 'pause': T({ f0: 880, dur: 0.06, vol: 0.06 }); T({ f0: 1109, dur: 0.1, vol: 0.06, delay: 0.06 }); break;
+        case 'transform': [523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => T({ f0: f, dur: 0.3, vol: 0.07, delay: i * 0.055 })); N({ dur: 0.6, vol: 0.04, freq: 5000, hp: true }); break;
       }
     }
 
@@ -86,7 +87,7 @@
       if (kind === 'stop') return;
       if (kind === 'clear') { this.jingle([[76, 0], [79, 0.12], [83, 0.24], [88, 0.36], [86, 0.6], [88, 0.72], [91, 0.9]], 0.22); return; }
       if (kind === 'gameover') { this.jingle([[71, 0], [69, 0.25], [67, 0.5], [66, 0.75], [62, 1.1]], 0.45, 'sawtooth'); return; }
-      this.track = kind === 'boss' ? TRACKS.boss : TRACKS.level;
+      this.track = TRACKS[kind] || TRACKS.level;
       this.step = 0; this.nextTime = this.ctx.currentTime + 0.05;
       this.timer = setInterval(() => this.schedule(), 25);
     }
@@ -153,6 +154,23 @@
       arp: [
         _, 76, 79, 82, _, 76, 79, 82, _, 76, 79, 82, _, 76, 79, 82,
         _, 74, 77, 81, _, 74, 77, 81, _, 74, 77, 81, _, 74, 77, 81,
+      ],
+    },
+    super: {   // bright, driving Super Sonic theme
+      bpm: 150, leadLen: 1.3, kick: true,
+      lead: [
+        76, _, 76, _, 80, _, 83, _, 88, _, _, _, 83, _, 80, _,
+        81, _, 80, _, 76, _, 80, _, 83, _, _, _, _, _, _, _,
+        76, _, 76, _, 80, _, 83, _, 88, _, _, _, 90, _, 88, _,
+        83, _, 81, _, 80, _, 76, _, 73, _, _, _, 76, _, _, _,
+      ],
+      bass: [
+        40, _, 40, 52, _, 40, _, 47, 40, _, 40, 52, _, 40, _, 47,
+        45, _, 45, 57, _, 45, _, 52, 47, _, 47, 59, _, 47, _, 54,
+      ],
+      arp: [
+        _, 80, 83, 88, _, 80, 83, 88, _, 80, 83, 88, _, 80, 83, 88,
+        _, 81, 85, 88, _, 81, 85, 88, _, 83, 86, 90, _, 83, 86, 90,
       ],
     },
   };

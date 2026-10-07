@@ -225,11 +225,13 @@ console.log('# 8. Super Sonic: 50 rings + a second jump press in the air');
   globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, set fillStyle(v) {} }), width: 0, height: 0 }) };
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'sprites.js'), 'utf8'), { filename: 'sprites.js' });
   G.buildSprites();
-  const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash1', 'sonic_skid1', 'sonic_push1', 'sonic_spring3', 'sonic_balance1', 'sonic_impatient1', 'sonic_victory1', 'sonic_transform3', 'sonic_hurt', 'sonic_dead', 'sonic_board'];
+  const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash5', 'sonic_skid3', 'sonic_push3', 'sonic_spring3', 'sonic_balance2', 'sonic_impatient1', 'sonic_victory3', 'sonic_transform4', 'sonic_hurt', 'sonic_dead', 'sonic_board0', 'sonic_board2', 'sonic_boardjump'];
   const need = base.slice();
   for (let v = 0; v < 3; v++) for (const n of base) if (!/transform|dead/.test(n)) need.push('super' + v + '_' + n.slice(6));
-  const missing = need.filter((n) => !G.sprites[n]);
-  assert(missing.length === 0, `all ${need.length} Sonic / Super Sonic frames generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+  const tailsNeed = ['tails_idle', 'tails_idle_blink', 'tails_idle_wag4', 'tails_lookup', 'tails_crouch', 'tails_walk7', 'tails_run3', 'tails_roll3', 'tails_spindash2', 'tails_fly3', 'tails_skid1', 'tails_push3', 'tails_spring1', 'tails_hurt', 'tails_dead'];
+  const missing = need.concat(tailsNeed).filter((n) => !G.sprites[n]);
+  assert(missing.length === 0, `all ${need.length + tailsNeed.length} Sonic / Super Sonic / Tails Genesis frames generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+  assert(G.sprites.sonic_idle.w === 29 && G.sprites.sonic_idle.h === 39 && G.sprites.tails_idle.w === 33 && G.sprites.tails_idle.h === 31, 'authentic Genesis Sonic (29x39) and Tails (33x31) idle dimensions verified');
 }
 
 console.log('# 9. Sound events emitted');

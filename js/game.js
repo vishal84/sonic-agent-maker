@@ -1,0 +1,311 @@
+// game.js — fixed-step game loop, input, camera, game states (title -> play -> results),
+// rings/score/lives, death & checkpoint respawn, boss flow.  Simulation is DOM-free so it can
+// run under Node for tests (pass {headless:true}).
+(function (G) {
+  'use strict';
+  const VIEW_W = 320, VIEW_H = 224;
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+
+  class Game {
+    constructor(opts) {
+      opts = opts || {};
+      this.headless = !!opts.headless;
+      this.level = G.buildLevel();
+      this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3;
+      this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
+      this.cam = { x: 0, y: 0 };
+      this.camBounds = Object.assign({}, this.level.bounds);
+      this.objs = []; this.pending = []; this.particles = [];
+      this.checkpoint = null; this.sfxQueue = [];
+      this.boss = null; this.bossArena = null; this.bossMusic = false;
+      this.results = null; this.titleCardT = 0; this.muted = false;
+      this.keys = {}; this.input = { left: false, right: false, up: false, down: false, jump: false, start: false };
+      this.prevStart = false; this.prevDebugKey = false;
+      this.sonic = new G.Player(this.level, this.level.start.x, this.level.start.y, 'sonic');
+      this.tails = new G.Player(this.level, this.level.start.x - 40, this.level.start.y, 'tails');
+      this.players = [this.sonic, this.tails];
+      this.tailsAI = new G.TailsAI(this);
+      this.resetLevel(true);
+      this.state = opts.skipTitle ? 'play' : 'title';
+      if (opts.skipTitle) this.titleCardT = 0;
+    }
+
+    // ----------------------------------------------------------- level setup --
+    resetLevel(fromStart) {
+      const L = this.level;
+      for (const d of L.dyn.slice()) L.removeDyn(d);
+      this.objs = []; this.pending = []; this.particles = [];
+      this.boss = null; this.bossArena = null; this.bossMusic = false;
+      this.camBounds = Object.assign({}, L.bounds);
+      let cpIndex = 0;
+      for (const s of L.spawns) {
+        const props = s;
+        if (s.type === 'checkpoint') { cpIndex++; props.id = cpIndex; props.on = !!(this.checkpoint && this.checkpoint.id === cpIndex && !fromStart); }
+        const o = G.makeObject(this, props);
+        if (o) this.objs.push(o);
+      }
+      const start = (!fromStart && this.checkpoint) ? this.checkpoint : L.start;
+      this.sonic.respawn(start.x, start.y);
+      this.tails.respawn(start.x - 32, start.y);
+      this.tails.flying = false; this.tails.noPhysics = false;
+      this.tailsAI = new G.TailsAI(this);
+      this.rings = 0;
+      if (fromStart) { this.checkpoint = null; this.time = 0; this.sonic.boarding = true; this.sonic.gsp = 2; this.sonic.facing = 1; }
+      else this.time = this.checkpoint ? this.checkpoint.time : 0;
+      this.snapCamera();
+      this.titleCardT = fromStart ? 150 : 0;
+      this.state = 'play'; this.stateT = 0;
+    }
+    snapCamera() {
+      this.cam.x = clamp(Math.round(this.sonic.x - 152), this.camBounds.x1, this.camBounds.x2 - VIEW_W);
+      this.cam.y = clamp(Math.round(this.sonic.y - 96), this.camBounds.y1, this.camBounds.y2 - VIEW_H);
+    }
+    restart() {
+      this.score = 0; this.lives = 3; this.checkpoint = null; this.results = null;
+      this.resetLevel(true);
+    }
+
+    // ---------------------------------------------------------------- hooks --
+    add(o) { this.pending.push(o); return o; }
+    sfx(name) { this.sfxQueue.push(name); }
+    addScore(n) { this.score += n; }
+    collectRing(n) {
+      const before = this.rings; this.rings += n; this.sfx('ring');
+      if (Math.floor(before / 100) !== Math.floor(this.rings / 100)) { this.lives++; this.sfx('1up'); }
+    }
+    setCheckpoint(cp) { this.checkpoint = { x: cp.x, y: cp.y - 20, id: cp.id, time: this.time }; }
+    killBadnik(obj, p) {
+      obj.destroy();
+      this.add(new G.Objects.Explosion(this, obj.x, obj.cy !== undefined ? obj.cy : (obj.yy !== undefined ? obj.yy : obj.y - 12)));
+      this.add(new G.Objects.Animal(this, obj.x, obj.cy !== undefined ? obj.cy : obj.y - 12));
+      const chain = p.chain = (p.chain || 0) + 1;
+      const pts = chain === 1 ? 100 : chain === 2 ? 200 : chain === 3 ? 500 : chain < 16 ? 1000 : 10000;
+      this.addScore(pts); this.sfx('badnik');
+      if (!p.grounded) { if (p.ysp > 0) p.ysp = -p.ysp; else p.ysp += 1; }
+    }
+    scatterRings(p) {
+      const n = Math.min(this.rings, 32);
+      let angle = 101.25 * Math.PI / 180, speed = 4, flip = false;
+      for (let i = 0; i < n; i++) {
+        if (i === 16) { speed = 2; angle = 101.25 * Math.PI / 180; }
+        let xsp = Math.cos(angle) * speed, ysp = -Math.sin(angle) * speed;
+        if (flip) { xsp = -xsp; angle += 22.5 * Math.PI / 180; }
+        flip = !flip;
+        this.add(new G.Objects.LostRing(this, p.x, p.y, xsp, ysp, p.layer));
+      }
+      this.rings = 0; this.sfx('ringloss');
+    }
+    startBoss(arena) {
+      this.bossArena = arena;
+      // lock the camera to the arena: ceiling to floor in view
+      this.camBounds = { x1: arena.x1, y1: arena.floorY - 192, x2: arena.x2, y2: arena.floorY + 32 };
+      this.boss = this.add(new G.Objects.Eggmobile(this, arena));
+      this.bossMusic = true; this.sfx('music:boss');
+    }
+    bossExploding() { this.sfx('music:stop'); }
+    bossDefeated() {
+      this.boss = null;
+      const A = this.bossArena, cx = Math.abs(this.sonic.x - (A.x1 + 96)) > Math.abs(this.sonic.x - (A.x2 - 96)) ? A.x1 + 96 : A.x2 - 96;
+      this.add(new G.Objects.Capsule(this, cx, A.floorY));
+      this.sfx('music:clear');
+    }
+    levelClear() {
+      if (this.state !== 'play') return;
+      this.state = 'results'; this.stateT = 0;
+      const secs = this.time / 60;
+      const timeBonus = secs < 30 ? 50000 : secs < 45 ? 10000 : secs < 60 ? 5000 : secs < 90 ? 4000 : secs < 120 ? 3000 : secs < 180 ? 2000 : secs < 240 ? 1000 : secs < 300 ? 500 : 0;
+      this.results = { timeBonus, ringBonus: this.rings * 100, total: 0, done: false };
+      this.sonic.lockInput = true; this.sonic.input.left = this.sonic.input.right = false;
+    }
+
+    // ---------------------------------------------------------------- input --
+    // Called by the host each frame with the raw key state; headless tests drive game.input directly.
+    readKeys(keys) {
+      const k = keys;
+      const i = this.input;
+      i.left = !!(k.ArrowLeft || k.KeyA); i.right = !!(k.ArrowRight || k.KeyD);
+      i.up = !!(k.ArrowUp || k.KeyW); i.down = !!(k.ArrowDown || k.KeyS);
+      i.jump = !!(k.Space || k.KeyZ || k.KeyX || k.KeyJ || k.KeyK);
+      i.start = !!(k.Enter);
+      if (k.Backquote && !this.prevDebugKey) this.debug = !this.debug;
+      this.prevDebugKey = !!k.Backquote;
+    }
+
+    // ----------------------------------------------------------------- step --
+    step() {
+      const startPressed = this.input.start && !this.prevStart;
+      this.prevStart = this.input.start;
+      if (this.state === 'title') {
+        this.stateT++;
+        if (startPressed || this.input.jump) { this.restart(); this.sfx('music:level'); }
+        return;
+      }
+      if (this.state === 'gameover' || this.state === 'end') {
+        this.stateT++;
+        if (startPressed && this.stateT > 60) { this.state = 'title'; this.stateT = 0; }
+        return;
+      }
+      if (this.state === 'play' && startPressed && this.titleCardT < 120) { this.paused = !this.paused; this.sfx('pause'); }
+      if (this.paused) return;
+
+      this.frame++;
+      if (this.titleCardT > 0) this.titleCardT--;
+      if (this.state === 'play' && !this.sonic.dead && this.titleCardT < 120) this.time++;
+      if (this.state === 'results') this.updateResults();
+
+      // player input (Sonic)
+      const s = this.sonic, si = s.input;
+      if (this.state === 'play' && this.titleCardT < 120) {
+        si.left = this.input.left; si.right = this.input.right; si.up = this.input.up; si.down = this.input.down; si.jump = this.input.jump;
+      } else { si.left = si.right = si.up = si.down = si.jump = false; }
+
+      // objects first (platforms carry players), then players
+      const camX1 = this.cam.x - 416, camX2 = this.cam.x + VIEW_W + 416;
+      for (let i = 0; i < this.objs.length; i++) {
+        const o = this.objs[i];
+        if (o.dead) continue;
+        if (!o.always && (o.x < camX1 || o.x > camX2)) continue;
+        o.update();
+      }
+      s.update();
+      this.tailsAI.update();
+      this.tails.update();
+      this.afterPlayer(s); this.afterPlayer(this.tails);
+      for (const p of this.players) for (const e of p.events) this.playerEvent(p, e);
+
+      // particles
+      for (let i = this.particles.length - 1; i >= 0; i--) {
+        const q = this.particles[i];
+        q.x += q.xsp; q.y += q.ysp; q.ysp += q.g; q.life--;
+        if (q.life <= 0) { this.particles[i] = this.particles[this.particles.length - 1]; this.particles.pop(); }
+      }
+      // integrate pending objects, compact dead ones
+      if (this.pending.length) { for (const o of this.pending) this.objs.push(o); this.pending.length = 0; }
+      if ((this.frame & 15) === 0) this.objs = this.objs.filter((o) => !o.dead);
+
+      this.updateCamera();
+      this.updateDeath();
+    }
+    afterPlayer(p) {
+      if (p.dead || p.noPhysics) return;
+      // level boundaries (camera-locked during the boss)
+      const b = this.camBounds;
+      if (p.x < b.x1 + 16) { p.x = b.x1 + 16; if (p.xsp < 0) p.xsp = 0; if (p.gsp < 0) p.gsp = 0; }
+      if (p.x > b.x2 - 16) { p.x = b.x2 - 16; if (p.xsp > 0) p.xsp = 0; if (p.gsp > 0) p.gsp = 0; }
+      if (p.landed) p.chain = 0;
+    }
+    playerEvent(p, e) {
+      switch (e) {
+        case 'jump': this.sfx('jump'); break;
+        case 'roll': this.sfx('roll'); break;
+        case 'skid': if ((this.frame & 7) === 0) this.sfx('skid'); break;
+        case 'spindash': this.sfx('spindash'); break;
+        case 'dashrelease': this.sfx('dashrelease'); break;
+        case 'hurt': this.sfx(p.kind === 'sonic' && this.rings === 0 && !p.shield ? 'hurt' : 'hurt'); break;
+        case 'die': if (p === this.sonic) { this.sfx('die'); this.sfx('music:stop'); } break;
+        case 'land': if (p.boarding && Math.abs(p.gsp) > 4) G.shards(this, p.x, p.y + p.hr, 4, ['#f8f8f8', '#d0e8ff'], { up: 1.5, speed: 1 }); break;
+      }
+    }
+    updateCamera() {
+      const s = this.sonic, cam = this.cam, b = this.camBounds;
+      if (s.dead) return;
+      // horizontal: 16px window in the middle of the screen
+      const relX = s.x - cam.x;
+      let dx = 0;
+      if (relX < 144) dx = relX - 144; else if (relX > 160) dx = relX - 160;
+      dx = clamp(dx, -16, 16);
+      cam.x += dx;
+      // vertical: focus 96px from the top when grounded; 32..96 window in the air
+      const relY = s.y - cam.y;
+      let dy = 0;
+      if (s.grounded) {
+        const maxV = Math.abs(s.gsp) >= 8 ? 16 : 6;
+        dy = clamp(relY - 96, -maxV, maxV);
+      } else {
+        if (relY < 32) dy = relY - 32; else if (relY > 96) dy = relY - 96;
+        dy = clamp(dy, -16, 16);
+      }
+      cam.y += dy;
+      cam.x = clamp(cam.x, b.x1, b.x2 - VIEW_W);
+      cam.y = clamp(cam.y, b.y1, b.y2 - VIEW_H);
+      cam.x = Math.round(cam.x); cam.y = Math.round(cam.y);
+    }
+    updateDeath() {
+      const s = this.sonic;
+      if (!s.dead) return;
+      if (s.deadTimer > 60 && s.y > this.cam.y + VIEW_H + 48) {
+        this.lives--;
+        if (this.lives <= 0) { this.state = 'gameover'; this.stateT = 0; this.sfx('music:gameover'); }
+        else { this.resetLevel(false); this.sfx('music:level'); }
+      }
+    }
+    updateResults() {
+      const r = this.results; this.stateT++;
+      if (this.stateT < 150 || r.done) {
+        if (r.done && this.stateT > 60 && this.input.start && !this.prevStart) { this.state = 'end'; this.stateT = 0; }
+        return;
+      }
+      let moved = false;
+      if (r.timeBonus > 0) { const d = Math.min(100, r.timeBonus); r.timeBonus -= d; r.total += d; this.score += d; moved = true; }
+      if (r.ringBonus > 0) { const d = Math.min(100, r.ringBonus); r.ringBonus -= d; r.total += d; this.score += d; moved = true; }
+      if (moved) { if ((this.frame & 3) === 0) this.sfx('tally'); }
+      else { r.done = true; this.stateT = 0; this.sfx('tallydone'); }
+    }
+    timeString() {
+      const t = Math.floor(this.time / 60), m = Math.floor(t / 60), s = t % 60;
+      return m + ':' + (s < 10 ? '0' : '') + s;
+    }
+  }
+  G.Game = Game; G.VIEW_W = VIEW_W; G.VIEW_H = VIEW_H;
+
+  // ------------------------------------------------------------ browser host --
+  G.boot = function (canvas) {
+    G.buildSprites();
+    const game = new Game({});
+    const renderer = new G.Renderer(game, canvas);
+    const audio = new G.Audio();
+    const keys = game.keys;
+    const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyX', 'KeyJ', 'KeyK', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Enter', 'KeyR', 'KeyM', 'Backquote'];
+    window.addEventListener('keydown', (e) => {
+      if (KEYS.indexOf(e.code) >= 0) e.preventDefault();
+      if (e.repeat) return;
+      keys[e.code] = true;
+      audio.resume();
+      if (e.code === 'KeyR') { game.restart(); audio.music('level'); }
+      if (e.code === 'KeyM') audio.toggleMute();
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+    // gamepad (optional)
+    const pollPad = () => {
+      const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      const p = pads && pads[0];
+      if (!p) return;
+      const ax = p.axes[0] || 0;
+      keys.ArrowLeft = keys.ArrowLeft || ax < -0.5 || (p.buttons[14] && p.buttons[14].pressed);
+      keys.ArrowRight = keys.ArrowRight || ax > 0.5 || (p.buttons[15] && p.buttons[15].pressed);
+      keys.ArrowUp = keys.ArrowUp || (p.axes[1] || 0) < -0.5 || (p.buttons[12] && p.buttons[12].pressed);
+      keys.ArrowDown = keys.ArrowDown || (p.axes[1] || 0) > 0.5 || (p.buttons[13] && p.buttons[13].pressed);
+      keys.KeyZ = keys.KeyZ || [0, 1, 2].some((b) => p.buttons[b] && p.buttons[b].pressed);
+      keys.Enter = keys.Enter || (p.buttons[9] && p.buttons[9].pressed);
+    };
+    let last = performance.now(), acc = 0;
+    const STEP = 1000 / 60;
+    function frame(now) {
+      acc += Math.min(100, now - last); last = now;
+      let n = 0;
+      while (acc >= STEP && n < 4) {
+        pollPad();
+        game.readKeys(keys);
+        game.step();
+        for (const s of game.sfxQueue) audio.play(s);
+        game.sfxQueue.length = 0;
+        acc -= STEP; n++;
+      }
+      renderer.render();
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+    return game;
+  };
+})(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

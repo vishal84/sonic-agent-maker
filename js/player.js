@@ -1,21 +1,27 @@
 // player.js — Genesis-style 360° player physics (Sonic Physics Guide constants, S3K rules).
+// Character-specific data (hitbox, physics overrides, abilities, animation scripts) comes from the
+// character profiles in js/characters/ (S3.Characters[kind]) and is read live every frame.
 (function (G) {
   'use strict';
   const TAU = Math.PI * 2, DEG = Math.PI / 180;
-  const C = G.PHYS = {
+  // Shared defaults; a profile's `physics` (and `abilities.superForm.physics` while super) override them.
+  G.PHYS = {
     acc: 0.046875, dec: 0.5, frc: 0.046875, top: 6,
     slp: 0.125, slpUp: 0.078125, slpDown: 0.3125,
     grv: 0.21875, hurtGrv: 0.1875, jmp: 6.5, airAcc: 0.09375,
-    rollFrc: 0.0234375, rollDec: 0.125, maxFall: 16, pushR: 10,
-    fallSpeed: 2.5, controlLockFrames: 30,
+    rollFrc: 0.0234375, rollDec: 0.125, maxFall: 16, maxSpeed: 16, pushR: 10,
+    fallSpeed: 2.5, controlLockFrames: 30, runSpeed: 6,
   };
-  // Super Sonic (S2/S3K values): 4x acceleration, 2x deceleration, top 10, jump 8, 4x air control.
-  const CS = G.PHYS_SUPER = { acc: 0.1875, dec: 1, frc: 0.046875, top: 10, airAcc: 0.375, jmp: 8 };
+  const NO_BOARD = { minSpeed: 0, push: 0, maxSpeed: 16 };
   const sgn = (v) => (v > 0 ? 1 : v < 0 ? -1 : 0);
 
   class Player {
-    constructor(level, x, y, kind) {
+    // opts.cpu: CPU-controlled sidekick (no ring loss / death from damage, like S3K's Tails)
+    constructor(level, x, y, kind, opts) {
       this.level = level; this.kind = kind || 'sonic';
+      this.def = G.Characters[this.kind];
+      if (!this.def) throw new Error('unknown character: ' + this.kind);
+      this.cpu = !!(opts && opts.cpu);
       this.x = x; this.y = y; this.prevX = x; this.prevY = y;
       this.xsp = 0; this.ysp = 0; this.gsp = 0;
       this.angle = 0;
@@ -27,20 +33,28 @@
       this.pushing = false; this.skidding = false; this.boarding = false; this.springAnim = 0;
       this.lookTimer = 0; this.groundObj = null; this.lockInput = false; this.noPhysics = false;
       this.super = false; this.transforming = 0; this.idleTimer = 0; this.balance = 0; this.victory = false;
-      this.standHR = this.kind === 'tails' ? 15 : 19; this.ballHR = 14;
-      this.standWR = 9; this.ballWR = 7;
       this.input = { left: false, right: false, up: false, down: false, jump: false, jumpPressed: false };
       this.prevJump = false; this.prevGrounded = false; this.landed = false; this.jumpedThisFrame = false;
       this.anim = 'idle'; this.animFrame = 0; this.animTimer = 0; this.spriteAngle = 0;
       this.events = []; // 'jump','land','roll','skid','spindash','dashrelease','hurt','die'
+      this.P = this.phys;
     }
+    get standHR() { return this.def.hitbox.standHR; }
+    get ballHR() { return this.def.hitbox.ballHR; }
+    get standWR() { return this.def.hitbox.standWR; }
+    get ballWR() { return this.def.hitbox.ballWR; }
     get hr() { return this.ball ? this.ballHR : this.standHR; }
     get wr() { return this.ball ? this.ballWR : this.standWR; }
     get speed() { return Math.hypot(this.xsp, this.ysp); }
     get canHurtEnemies() { return this.ball || this.invincible > 0 || this.super; }
     // immune to badniks, projectiles and spikes (not to crushing, pits or drowning)
     get protected() { return this.invuln > 0 || this.invincible > 0 || this.super || this.transforming > 0; }
-    get phys() { return this.super ? CS : C; }
+    get abilities() { return this.def.abilities; }
+    // effective physics: shared defaults <- character overrides <- Super form overrides
+    get phys() {
+      const d = this.def, sf = d.abilities.superForm;
+      return Object.assign({}, G.PHYS, d.physics, this.super && sf ? sf.physics : null);
+    }
     emit(e) { this.events.push(e); }
 
     // Open-side normal & tangent for the current ground angle.
@@ -60,6 +74,7 @@
 
     update() {
       this.events.length = 0;
+      this.P = this.phys;
       this.prevX = this.x; this.prevY = this.y; this.prevGrounded = this.grounded;
       this.landed = false; this.jumpedThisFrame = false;
       const inp = this.input;
@@ -82,7 +97,7 @@
       const inp = this.lockInput ? Player.NO_INPUT : this.input;
       if (this.controlLock > 0) this.controlLock--;
       this.pushing = false; this.skidding = false;
-      const shoes = this.speedShoes > 0, B = this.phys;
+      const shoes = this.speedShoes > 0, B = this.P;
       const top = shoes ? Math.max(12, B.top) : B.top, acc = shoes ? B.acc * 2 : B.acc, frc = shoes ? B.frc * 2 : B.frc, dec = B.dec;
 
       // --- spindash (crouch + jump), S3K revving / decay / release
@@ -98,7 +113,7 @@
           this.floorCheckGround();
           return;
         }
-      } else if (!this.ball && !this.boarding && inp.down && inp.jumpPressed && Math.abs(this.gsp) < 0.1) {
+      } else if (this.abilities.spindash && !this.ball && !this.boarding && inp.down && inp.jumpPressed && Math.abs(this.gsp) < 0.1) {
         this.gsp = 0; this.xsp = 0; this.ysp = 0; this.spindash = 0; this.spindashTimer = 0;
         this.setBall(true); this.emit('spindash');
         return;
@@ -112,41 +127,41 @@
       const sin = Math.sin(this.angle);
       // --- slope factor
       if (this.gsp !== 0 || Math.abs(sin) > 0.38) {
-        let slp = C.slp;
-        if (this.rolling || this.boarding) slp = (sgn(this.gsp) === sgn(sin)) ? C.slpUp : C.slpDown;
+        let slp = this.P.slp;
+        if (this.rolling || this.boarding) slp = (sgn(this.gsp) === sgn(sin)) ? this.P.slpUp : this.P.slpDown;
         this.gsp -= slp * sin;
       }
 
       // --- input / friction
-      const rolling = this.rolling;
+      const rolling = this.rolling, board = this.abilities.snowboard || NO_BOARD;
       if (this.boarding) {
-        if (this.gsp < 1.5) this.gsp += 0.05;
+        if (this.gsp < board.minSpeed) this.gsp += board.push;
       } else if (this.controlLock === 0) {
         if (inp.left && !inp.right) {
           if (this.gsp > 0) {
             if (!rolling && this.gsp >= 4.5) { this.skidding = true; }
-            this.gsp -= rolling ? C.rollDec : dec;
+            this.gsp -= rolling ? this.P.rollDec : dec;
             if (this.gsp <= 0) this.gsp = -0.5;
           } else if (!rolling && this.gsp > -top) this.gsp = Math.max(this.gsp - acc, -top);
           if (!rolling) this.facing = -1;
         } else if (inp.right && !inp.left) {
           if (this.gsp < 0) {
             if (!rolling && this.gsp <= -4.5) { this.skidding = true; }
-            this.gsp += rolling ? C.rollDec : dec;
+            this.gsp += rolling ? this.P.rollDec : dec;
             if (this.gsp >= 0) this.gsp = 0.5;
           } else if (!rolling && this.gsp < top) this.gsp = Math.min(this.gsp + acc, top);
           if (!rolling) this.facing = 1;
         }
         if (rolling || !(inp.left !== inp.right)) {
-          const f = rolling ? C.rollFrc : frc;
+          const f = rolling ? this.P.rollFrc : frc;
           this.gsp -= Math.min(Math.abs(this.gsp), f) * sgn(this.gsp);
         }
       } else if (rolling) {
-        this.gsp -= Math.min(Math.abs(this.gsp), C.rollFrc) * sgn(this.gsp);
+        this.gsp -= Math.min(Math.abs(this.gsp), this.P.rollFrc) * sgn(this.gsp);
       }
       if (this.skidding) this.emit('skid');
       // speed caps: classic 16px/f absolute, a gentler cap on the snowboard
-      const cap = this.boarding ? 11 : 16;
+      const cap = this.boarding ? board.maxSpeed : this.P.maxSpeed;
       if (Math.abs(this.gsp) > cap) this.gsp = cap * sgn(this.gsp);
 
       // --- rolling
@@ -158,14 +173,14 @@
       }
 
       // --- fall off walls/ceilings when too slow; slip on moderate slopes
-      if (Math.abs(this.gsp) < C.fallSpeed) {
+      if (Math.abs(this.gsp) < this.P.fallSpeed) {
         const d = this.angle / DEG;
         if (d >= 45 && d <= 315) {
-          this.detach(); this.controlLock = C.controlLockFrames;
+          this.detach(); this.controlLock = this.P.controlLockFrames;
           this.airMoveAndCollide();
           return;
         } else if (this.controlLock === 0 && (d >= 22.5 && d <= 337.5)) {
-          this.controlLock = C.controlLockFrames;
+          this.controlLock = this.P.controlLockFrames;
         }
       }
 
@@ -181,7 +196,7 @@
     }
 
     doJump() {
-      const a = this.angle, jmp = this.phys.jmp;
+      const a = this.angle, jmp = this.P.jmp;
       this.xsp = this.gsp * Math.cos(a) - jmp * Math.sin(a);
       this.ysp = -this.gsp * Math.sin(a) - jmp * Math.cos(a);
       this.grounded = false; this.groundObj = null; this.jumping = true; this.rolling = false;
@@ -211,11 +226,11 @@
       const [tx, ty] = this.tangent();
       let ox = this.x, oy = this.y;
       if (this.angle < 1e-6 || TAU - this.angle < 1e-6) { oy += 8; } // flat ground: probe lower
-      const hit = this.level.raycast(ox, oy, tx * dir, ty * dir, C.pushR, this.layer, { noPlatform: true });
+      const hit = this.level.raycast(ox, oy, tx * dir, ty * dir, this.P.pushR, this.layer, { noPlatform: true });
       if (!hit) return false;
       // breakable solids may consume the push (e.g. smashing through an ice wall keeps the speed)
       if (hit.seg.obj && hit.seg.obj.onPush && hit.seg.obj.onPush(this, dir) === true) return false;
-      const pen = C.pushR - hit.t;
+      const pen = this.P.pushR - hit.t;
       if (pen > 0) { this.x -= tx * dir * pen; this.y -= ty * dir * pen; }
       if (sgn(this.gsp) === dir) this.gsp = 0;
       const inp = this.lockInput ? Player.NO_INPUT : this.input;
@@ -243,9 +258,9 @@
     airStep() {
       const inp = this.lockInput ? Player.NO_INPUT : this.input;
       // S3K: pressing jump again mid-jump is the transformation input (the game checks the rings)
-      if (inp.jumpPressed && this.jumping && !this.super && !this.boarding && this.kind === 'sonic') this.emit('doublejump');
+      if (inp.jumpPressed && this.jumping && !this.super && !this.boarding && this.abilities.superForm) this.emit('doublejump');
       if (this.jumping && !inp.jump && this.ysp < -4) this.ysp = -4;
-      const shoes = this.speedShoes > 0, B = this.phys;
+      const shoes = this.speedShoes > 0, B = this.P;
       const top = shoes ? Math.max(12, B.top) : B.top, airAcc = shoes ? B.airAcc * 2 : B.airAcc;
       if (!this.boarding) {
         if (inp.left && !inp.right) { if (this.xsp > -top) this.xsp = Math.max(this.xsp - airAcc, -top); this.facing = -1; }
@@ -265,12 +280,12 @@
     airMoveAndCollide() {
       const speed = Math.max(Math.abs(this.xsp), Math.abs(this.ysp));
       const steps = Math.max(1, Math.ceil(speed / 8));
-      const grv = this.hurt ? C.hurtGrv : C.grv;
+      const grv = this.hurt ? this.P.hurtGrv : this.P.grv;
       for (let i = 0; i < steps; i++) {
         const px = this.x, py = this.y;
         this.x += this.xsp / steps; this.y += this.ysp / steps;
         this.checkSwappers(px, py);
-        if (i === steps - 1) { this.ysp += grv; if (this.ysp > C.maxFall) this.ysp = C.maxFall; }
+        if (i === steps - 1) { this.ysp += grv; if (this.ysp > this.P.maxFall) this.ysp = this.P.maxFall; }
         this.airWallCheck();
         if (this.ysp >= 0 || Math.abs(this.xsp) > Math.abs(this.ysp)) { if (this.airFloorCheck()) return; }
         if (this.ysp < 0) this.airCeilingCheck();
@@ -279,10 +294,10 @@
 
     airWallCheck() {
       for (const dir of [-1, 1]) {
-        const hit = this.level.raycast(this.x, this.y, dir, 0, C.pushR, this.layer, { noPlatform: true });
+        const hit = this.level.raycast(this.x, this.y, dir, 0, this.P.pushR, this.layer, { noPlatform: true });
         if (!hit) continue;
         if (hit.seg.obj && hit.seg.obj.onPush && hit.seg.obj.onPush(this, dir) === true) continue;
-        const pen = C.pushR - hit.t;
+        const pen = this.P.pushR - hit.t;
         if (pen > 0) this.x -= dir * pen;
         if (sgn(this.xsp) === dir) this.xsp = 0;
       }
@@ -354,7 +369,9 @@
     // ------------------------------------------------------- external -------
     springUp(topY, power) {
       this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
-      this.setBall(false); this.y = topY - this.hr; this.ysp = -power; this.springAnim = 48; this.controlLock = 0;
+      this.setBall(false); this.y = topY - this.hr; this.ysp = -power; this.controlLock = 0;
+      const sp = this.def.anims.spring;
+      this.springAnim = (sp && sp.duration) || 48;   // spring pose, then the walk animation (S3K)
       this.emit('spring');
     }
     springSide(dir, power) {
@@ -364,8 +381,8 @@
     }
     takeDamage(srcX, game) {
       if (this.protected || this.hurt || this.dead) return false;
-      const isSonic = this.kind === 'sonic';
-      if (isSonic) {
+      // the player character loses rings (or dies); a CPU sidekick only gets knocked back
+      if (!this.cpu) {
         if (this.shield) { this.shield = null; }
         else if (game.rings > 0) { game.scatterRings(this); }
         else { this.die(); return true; }
@@ -390,7 +407,7 @@
     // ---- Super Sonic: 50+ rings and a second jump press in the air (S3K-style freeze-frame
     // transformation, then gold palette, higher speeds and invulnerability; rings drain 1/sec).
     startTransform() {
-      this.transforming = 40; this.xsp = 0; this.ysp = 0; this.gsp = 0;
+      this.transforming = this.abilities.superForm.transformFrames; this.xsp = 0; this.ysp = 0; this.gsp = 0;
       this.jumping = false; this.rolling = false; this.spindash = -1;
       this.emit('transform');
     }
@@ -400,7 +417,7 @@
       this.updateAnim();
     }
     revertSuper() { if (!this.super) return; this.super = false; this.emit('unsuper'); }
-    updateDead() { this.y += this.ysp; this.ysp += C.grv; this.deadTimer++; }
+    updateDead() { this.y += this.ysp; this.ysp += this.P.grv; this.deadTimer++; }
     respawn(x, y) {
       this.x = x; this.y = y; this.xsp = this.ysp = this.gsp = 0; this.angle = 0; this.grounded = false;
       this.ball = false; this.rolling = false; this.jumping = false; this.dead = false; this.hurt = false;
@@ -412,8 +429,10 @@
     endBoarding() { this.boarding = false; if (!this.grounded) this.setBall(false); }
 
     // ---------------------------------------------------------- anims -------
+    // Picks the animation for the current state; frames and speeds come from this.def.anims
+    // (S3.spriteName() resolves the sprite name for the renderer).
     updateAnim() {
-      const inp = this.input;
+      const inp = this.input, ab = this.abilities;
       let next;
       const gs = Math.abs(this.gsp);
       if (this.dead) next = 'dead';
@@ -429,33 +448,25 @@
         if (this.victory) next = 'victory';
         else if (inp.up && !this.lockInput) next = 'lookup';
         else if (inp.down && !this.lockInput) next = 'crouch';
-        else if (this.kind === 'sonic' && this.balance === this.facing && this.spriteAngle === 0) next = 'balance';
-        else next = (this.kind === 'sonic' && this.idleTimer >= 180) ? 'impatient' : 'idle';
+        else if (ab.balance && this.balance === this.facing && this.spriteAngle === 0) next = 'balance';
+        else next = (ab.impatientAfter && this.idleTimer >= ab.impatientAfter) ? 'impatient' : 'idle';
       }
-      else if (gs >= (this.speedShoes > 0 ? 10 : 6)) next = 'run';
+      else if (gs >= (this.speedShoes > 0 ? 10 : this.P.runSpeed)) next = 'run';
       else next = 'walk';
       if (next === 'idle' || next === 'impatient') this.idleTimer++; else this.idleTimer = 0;
-      if (next !== this.anim) { this.anim = next; this.animFrame = 0; this.animTimer = 0; }
-      // frame timing
-      let dur;
-      switch (next) {
-        case 'walk': dur = Math.max(1, Math.floor(8 - gs)); break;
-        case 'run': dur = Math.max(1, Math.floor(8 - gs)); break;
-        case 'roll': dur = Math.max(1, Math.floor(4 - Math.min(gs, 3))); break;
-        case 'spindash': dur = 2; break;
-        case 'spring': case 'skid': dur = 4; break;
-        case 'impatient': dur = 12; break;
-        case 'victory': dur = 10; break;
-        default: dur = 8;
-      }
-      this.animTimer++;
-      if (this.animTimer >= dur) { this.animTimer = 0; this.animFrame++; }
+      this.setAnim(next);
+      this.stepAnim();
       // sprite angle: snap to 45° steps like the Genesis games; smooth decay in air
       if (this.grounded && !this.ball) {
         const step = 45 * DEG;
         this.spriteAngle = Math.round(this.angle / step) * step;
         if (this.spriteAngle >= TAU) this.spriteAngle = 0;
       } else this.spriteAngle = 0;
+    }
+    setAnim(name) { if (name !== this.anim) { this.anim = name; this.animFrame = 0; this.animTimer = 0; } }
+    stepAnim() {
+      const a = this.def.anims[this.anim] || this.def.anims.idle;
+      if (++this.animTimer >= G.anim.speed(a, this)) { this.animTimer = 0; this.animFrame++; }
     }
   }
   Player.NO_INPUT = { left: false, right: false, up: false, down: false, jump: false, jumpPressed: false };

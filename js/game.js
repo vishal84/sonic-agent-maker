@@ -22,7 +22,7 @@
       this.keys = {}; this.input = { left: false, right: false, up: false, down: false, jump: false, start: false };
       this.prevStart = false; this.prevDebugKey = false;
       this.sonic = new G.Player(this.level, this.level.start.x, this.level.start.y, 'sonic');
-      this.tails = new G.Player(this.level, this.level.start.x - 40, this.level.start.y, 'tails');
+      this.tails = new G.Player(this.level, this.level.start.x - 40, this.level.start.y, 'tails', { cpu: true });
       this.players = [this.sonic, this.tails];
       this.tailsAI = new G.TailsAI(this);
       this.resetLevel(true);
@@ -173,9 +173,10 @@
       this.tails.update();
       this.afterPlayer(s); this.afterPlayer(this.tails);
       for (const p of this.players) for (const e of p.events) this.playerEvent(p, e);
-      // Super Sonic: one ring per second, revert at zero; trailing sparkles while moving
-      if (s.super && this.state === 'play') {
-        if (++this.superTimer >= 60) { this.superTimer = 0; if (this.rings > 0) this.rings--; if (this.rings <= 0) s.revertSuper(); }
+      // Super form: lose a ring every superForm.ringDrainFrames, revert at zero; sparkles while moving
+      const sf = s.abilities.superForm;
+      if (s.super && sf && this.state === 'play') {
+        if (++this.superTimer >= sf.ringDrainFrames) { this.superTimer = 0; if (this.rings > 0) this.rings--; if (this.rings <= 0) s.revertSuper(); }
         if ((this.frame & 3) === 0 && s.speed > 2) this.add(new G.Objects.Sparkle(this, s.x + (Math.random() - 0.5) * 28, s.y + (Math.random() - 0.5) * 28));
       }
 
@@ -208,7 +209,12 @@
         case 'spindash': this.sfx('spindash'); break;
         case 'dashrelease': this.sfx('dashrelease'); break;
         case 'hurt': this.sfx('hurt'); break;
-        case 'doublejump': if (p === this.sonic && this.state === 'play' && this.rings >= 50) { p.startTransform(); this.sfx('transform'); } break;
+        case 'doublejump': {
+          // Super form: needs superForm.rings (50) rings; only the player character can transform
+          const sf = p.abilities.superForm;
+          if (sf && !p.cpu && this.state === 'play' && this.rings >= sf.rings) { p.startTransform(); this.sfx('transform'); }
+          break;
+        }
         case 'super': this.superTimer = 0; this.sfx('music:super'); break;
         case 'unsuper': this.sfx('music:' + (this.boss ? 'boss' : 'level')); break;
         case 'die': if (p === this.sonic) { this.sfx('die'); this.sfx('music:stop'); } break;

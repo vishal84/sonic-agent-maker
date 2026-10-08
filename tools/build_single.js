@@ -223,7 +223,7 @@ const fullZipBuf = buildZip([
 fs.writeFileSync(zipOut, fullZipBuf);
 
 // Also copy directly to ~/Downloads for immediate workstation access
-const userDownloads = path.join(process.env.HOME || '/usr/local/google/home/vishalapatel', 'Downloads');
+const userDownloads = path.join(require('os').homedir(), 'Downloads');
 if (fs.existsSync(userDownloads)) {
   fs.copyFileSync(out, path.join(userDownloads, 'sonic3-icecap.html'));
   fs.copyFileSync(zipOut, path.join(userDownloads, 'sonic3-icecap.zip'));

@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'terrain', 'player', 'level', 'objects', 'tails', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'objects', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -225,13 +225,93 @@ console.log('# 8. Super Sonic: 50 rings + a second jump press in the air');
   globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, set fillStyle(v) {} }), width: 0, height: 0 }) };
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'sprites.js'), 'utf8'), { filename: 'sprites.js' });
   G.buildSprites();
-  const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash5', 'sonic_skid3', 'sonic_push3', 'sonic_spring3', 'sonic_balance2', 'sonic_impatient1', 'sonic_victory3', 'sonic_transform4', 'sonic_hurt', 'sonic_dead', 'sonic_board0', 'sonic_board2', 'sonic_boardjump'];
+  const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash5', 'sonic_skid3', 'sonic_push3', 'sonic_spring', 'sonic_balance2', 'sonic_impatient1', 'sonic_victory3', 'sonic_transform4', 'sonic_hurt', 'sonic_dead', 'sonic_board0', 'sonic_board2', 'sonic_boardjump'];
   const need = base.slice();
   for (let v = 0; v < 3; v++) for (const n of base) if (!/transform|dead/.test(n)) need.push('super' + v + '_' + n.slice(6));
   const tailsNeed = ['tails_idle', 'tails_idle_blink', 'tails_idle_wag4', 'tails_lookup', 'tails_crouch', 'tails_walk7', 'tails_run3', 'tails_roll3', 'tails_spindash2', 'tails_fly3', 'tails_skid1', 'tails_push3', 'tails_spring1', 'tails_hurt', 'tails_dead'];
   const missing = need.concat(tailsNeed).filter((n) => !G.sprites[n]);
   assert(missing.length === 0, `all ${need.length + tailsNeed.length} Sonic / Super Sonic / Tails Genesis frames generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
   assert(G.sprites.sonic_idle.w === 29 && G.sprites.sonic_idle.h === 39 && G.sprites.tails_idle.w === 33 && G.sprites.tails_idle.h === 31, 'authentic Genesis Sonic (29x39) and Tails (33x31) idle dimensions verified');
+}
+
+console.log('# 10. Character profiles (js/characters/*) drive the players');
+{
+  const C = G.Characters;
+  assert(C && C.sonic && C.tails && C.robotnik, 'G.Characters registry has sonic, tails and robotnik');
+  for (const k of ['sonic', 'tails']) {
+    const d = C[k];
+    assert(d.hitbox && d.physics && d.abilities && d.anims && d.sprites && d.palettes && d.palettes.main, k + ' profile: hitbox, physics, abilities, anims, sprites, palettes');
+  }
+  assert(C.robotnik.boss && C.robotnik.sprites && C.robotnik.palettes && C.robotnik.deathEgg, 'robotnik profile: boss tunables, sprites, palettes, Death Egg');
+  const g = newGame();
+  assert(g.sonic.def === C.sonic && g.tails.def === C.tails, 'players are bound to their profiles');
+  assert(g.sonic.standHR === C.sonic.hitbox.standHR && g.tails.standHR === C.tails.hitbox.standHR && g.tails.standHR === 15 && g.sonic.standHR === 19, 'hitboxes come from the profiles (Sonic 19, Tails 15)');
+  assert(g.tails.cpu === true && g.sonic.cpu === false, 'Tails is the CPU sidekick, Sonic the player');
+  assert(typeof G.TailsAI === 'function' && C.tails.AI === G.TailsAI && C.tails.ai.delay === 16, 'Tails AI lives in the Tails profile (16-frame follow delay)');
+  const flat = { x: 1500, y: 1024 - 19 };
+  const place = (gg) => { for (const o of gg.objs) if (o instanceof G.Objects.Penguinator) o.destroy(); gg.sonic.respawn(flat.x, flat.y); gg.sonic.endBoarding(); gg.snapCamera(); run(gg, 40, () => ({})); };
+  // live tweak: top speed
+  C.sonic.physics.top = 4;
+  const g2 = newGame(); place(g2);
+  let maxG = 0; run(g2, 200, (i, gg) => { maxG = Math.max(maxG, Math.abs(gg.sonic.gsp)); return { right: true }; });
+  delete C.sonic.physics.top;
+  assert(maxG > 3.5 && maxG < 4.6, `editing G.Characters.sonic.physics.top changes Sonic's top speed (max ${maxG.toFixed(2)} px/f)`);
+  // live tweak: Super form ring threshold
+  const sf = C.sonic.abilities.superForm, rings0 = sf.rings; sf.rings = 30;
+  const g3 = newGame(); place(g3); g3.rings = 35;
+  run(g3, 60, (i) => ({ jump: i < 2 || (i >= 8 && i < 10) }));
+  sf.rings = rings0;
+  assert(g3.sonic.super, 'superForm.rings is read from the profile (35 rings transform when the threshold is 30)');
+  // Tails has no Super form: his double jump does not emit the transformation event
+  const t = g3.tails; t.respawn(flat.x - 40, flat.y); run(g3, 20, () => ({}));
+  let tailsDouble = false; t.jumping = true; t.grounded = false; t.input.jump = false; t.update(); t.input.jump = true; t.update(); tailsDouble = t.events.includes('doublejump');
+  assert(!tailsDouble, 'Tails has no Super-form double jump');
+}
+
+console.log('# 11. Springs: Sonic holds the S3K look-up spring pose ($8E), no twirl');
+{
+  const g = newGame();
+  for (const o of g.objs) if (o instanceof G.Objects.Penguinator) o.destroy();
+  const spr = g.objs.find((o) => o instanceof G.Objects.Spring);
+  g.sonic.respawn(spr.x, spr.y - 60); g.sonic.boarding = false; g.snapCamera();
+  let springFrames = 0, after = null; const names = new Set();
+  run(g, 140, (i, gg) => {
+    const s = gg.sonic;
+    if (s.anim === 'spring') { springFrames++; names.add(G.spriteName(s, gg.frame)); }
+    else if (springFrames > 0 && after === null && !s.grounded) after = s.anim;
+    return {};
+  });
+  assert(springFrames >= 40, `spring pose held while rising (${springFrames} frames)`);
+  assert(names.size === 1 && names.has('sonic_spring'), 'only the look-up frame is shown: ' + [...names].join(','));
+  assert(after === 'fall', 'then he switches to the airborne walk animation (' + after + ')');
+  const t = g.tails; t.springUp(t.y, 10); const tn = new Set();
+  for (let i = 0; i < 16; i++) { t.updateAnim(); tn.add(G.spriteName(t, i)); }
+  assert(tn.size === 2 && tn.has('tails_spring0') && tn.has('tails_spring1'), 'Tails alternates his two spring frames: ' + [...tn].join(','));
+}
+
+console.log('# 12. Robotnik: Sonic 3 Egg Mobile + Ice Cap end-boss machine, Death Egg');
+{
+  const R = G.Characters.robotnik;
+  const need = ['robotnik_head0', 'robotnik_head1', 'robotnik_head_hurt', 'robotnik_head_defeated', 'eggmobile', 'eggmobile_cockpit', 'eggmobile_flame',
+    'iczboss_body', 'iczboss_body_flash', 'iczboss_pole', 'iczboss_platform', 'iczboss_engine', 'iczboss_engine_broken', 'iczboss_half_l', 'iczboss_half_r', 'frost_ball', 'frost_cloud4', 'deathegg'];
+  const missing = need.filter((n) => !G.sprites[n]);
+  assert(!missing.length, `all ${need.length} Robotnik / boss / Death Egg frames generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+  assert(!G.sprites.sonic_spring1 && !G.sprites.freezeshot0 && G.sprites.eggmobile.w === 56 && G.sprites.eggmobile.h === 48 && G.sprites.robotnik_head0.w === 32 && G.sprites.deathegg.w === 128 && G.sprites.deathegg.h === 128,
+    'authentic dimensions (Egg Mobile 56x48, head 32x16, Death Egg 128x128); old twirl/procedural frames gone');
+  const g = newGame(), A = { x1: 7040, x2: 7360, floorY: 768, ceilY: 548 };
+  g.sonic.respawn(7100, A.floorY - 19); g.sonic.boarding = false; g.startBoss(A); g.snapCamera();
+  run(g, 2, () => ({}));
+  const b = g.boss;
+  assert(b && b.hp === R.boss.hp && b.hp === 8, 'boss HP comes from G.Characters.robotnik.boss.hp');
+  const heads = new Set(); run(g, 30, (i, gg) => { heads.add(b.headSprite()); return {}; });
+  assert(heads.size === 2 && heads.has('robotnik_head0') && heads.has('robotnik_head1'), 'Robotnik head animates frames 0/1 (' + [...heads].join(',') + ')');
+  b.hit(g.sonic);
+  assert(b.headSprite() === 'robotnik_head_hurt' && b.hp === 7, 'hit: hurt head frame while flashing');
+  b.flash = 0; b.hp = 1; b.hit(g.sonic);
+  assert(b.state === 'defeated' && b.headSprite() === 'robotnik_head_defeated', 'defeat: charred head frame');
+  let escaped = false, capsule = false;
+  run(g, 600, (i, gg) => { if (b.state === 'escape') escaped = true; if (gg.objs.some((o) => o instanceof G.Objects.Capsule)) capsule = true; return {}; });
+  assert(escaped && capsule && b.dead, 'machine breaks apart, Robotnik escapes in the Egg Mobile, capsule drops');
 }
 
 console.log('# 9. Sound events emitted');

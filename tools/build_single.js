@@ -125,8 +125,10 @@ const html = `<!DOCTYPE html>
 <div id="bar">
   <div id="hint">Enter start/pause · Arrows/WASD move · Z/X/Space jump · Down+Jump spin dash · R restart · M mute</div>
   <div class="dl-group">
-    <a id="dl-html" class="dl-btn" download="sonic3-icecap.html" href="#">⬇ Download HTML</a>
-    <a id="dl-zip" class="dl-btn secondary" download="sonic3-icecap-source.zip" href="#">⬇ Download .ZIP</a>
+    <button id="btn-copy" class="dl-btn" type="button" title="Copies the complete standalone game HTML to your clipboard so you can paste it into any file">📋 Copy HTML</button>
+    <a id="btn-tab" class="dl-btn secondary" target="_blank" href="http://127.0.0.1:8765/dist/sonic3-icecap.html" title="Open standalone outside iframe">↗ Open in Tab</a>
+    <a id="dl-html" class="dl-btn secondary" download="sonic3-icecap.html" href="#">⬇ Download HTML</a>
+    <a id="dl-zip" class="dl-btn secondary" download="sonic3-icecap-source.zip" href="#">⬇ .ZIP</a>
   </div>
 </div>
 <script>
@@ -151,13 +153,50 @@ ${js}
   });
   if (document.hasFocus()) { canvas.focus(); hide(); }
 
+  // 1-Click Copy Complete HTML to Clipboard (bypasses all iframe sandbox download restrictions)
+  const btnCopy = document.getElementById('btn-copy');
+  if (btnCopy) {
+    btnCopy.addEventListener('click', (e) => {
+      e.preventDefault();
+      const code = '<!DOCTYPE html>\\n' + document.documentElement.outerHTML;
+      const ok = () => {
+        btnCopy.textContent = '✓ Copied Game HTML!';
+        btnCopy.style.background = '#16a34a';
+        btnCopy.style.borderColor = '#22c55e';
+        setTimeout(() => {
+          btnCopy.textContent = '📋 Copy HTML';
+          btnCopy.style.background = '';
+          btnCopy.style.borderColor = '';
+        }, 3000);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(ok).catch(() => copyFallback(code, ok));
+      } else {
+        copyFallback(code, ok);
+      }
+    });
+  }
+  function copyFallback(text, cb) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); cb(); } catch (err) { alert('Could not auto-copy. Use Open in Tab -> Ctrl+S.'); }
+    document.body.removeChild(ta);
+  }
+
   // Prepare 1-click Blob download URLs for standalone HTML and full source ZIP
   const dlHtml = document.getElementById('dl-html');
   const dlZip = document.getElementById('dl-zip');
   try {
     const cleanDoc = '<!DOCTYPE html>\\n' + document.documentElement.outerHTML;
     const htmlBlob = new Blob([cleanDoc], { type: 'text/html;charset=utf-8' });
-    dlHtml.href = URL.createObjectURL(htmlBlob);
+    const blobUrl = URL.createObjectURL(htmlBlob);
+    dlHtml.href = blobUrl;
+    const btnTab = document.getElementById('btn-tab');
+    if (btnTab && location.protocol === 'file:') btnTab.href = blobUrl;
   } catch (e) {}
   try {
     const b64 = '${sourceZipB64}';
@@ -182,6 +221,14 @@ const fullZipBuf = buildZip([
   { name: 'sonic3-icecap/dist/sonic3-icecap.html', data: Buffer.from(html, 'utf8') },
 ]);
 fs.writeFileSync(zipOut, fullZipBuf);
+
+// Also copy directly to ~/Downloads for immediate workstation access
+const userDownloads = path.join(process.env.HOME || '/usr/local/google/home/vishalapatel', 'Downloads');
+if (fs.existsSync(userDownloads)) {
+  fs.copyFileSync(out, path.join(userDownloads, 'sonic3-icecap.html'));
+  fs.copyFileSync(zipOut, path.join(userDownloads, 'sonic3-icecap.zip'));
+  console.log(`synced to ${userDownloads}/sonic3-icecap.html and sonic3-icecap.zip`);
+}
 
 console.log(`wrote ${path.relative(process.cwd(), out)} (${(html.length / 1024).toFixed(0)} KB, ${scripts.length} scripts inlined)`);
 console.log(`wrote ${path.relative(process.cwd(), zipOut)} (${(fullZipBuf.length / 1024).toFixed(0)} KB zip archive)`);

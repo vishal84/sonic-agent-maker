@@ -93,7 +93,8 @@ per second; at zero he reverts to normal Sonic. Dying also reverts him.
 
 idle + blink, impatient foot-tap (after 3 s), look up, crouch, 8-frame walk, 4-frame run, 5-frame
 spin, spin dash, skid, push, ledge balance, the S3K spring pose (looks up with arms raised for 48
-frames, then the airborne walk — no twirl), hurt, death, snowboard, victory — and Super Sonic versions
+frames, then the airborne walk — no twirl), hurt (knocked back, falling backwards — S3 frame `$8D`;
+Tails `$8A`), death (arms out — `$A7`; Tails `$9C`), snowboard, victory — and Super Sonic versions
 of every pose. `spritesheet.html?filter=^sonic_&cols=8` previews them (`filter` is a regex, e.g.
 `^super0_`, `robotnik|egg|icz|death`).
 
@@ -148,7 +149,7 @@ a "never stuck" assertion (position must keep changing or he must be back on the
 
 ```bash
 node test/loop_test.js   # 20 assertions — loop physics / no-stuck guarantees
-node test/game_test.js   # 68 assertions — headless full game: boarding, ice wall, run to the boss,
+node test/game_test.js   # 75 assertions — headless full game: boarding, ice wall, run to the boss,
                          # boss defeat + capsule + results, damage/scatter/death/respawn,
                          # monitors/springs/spikes/badniks, Tails flight rescue, Super Sonic
                          # (transform, speed, drain, invulnerability, revert), sprite bank, SFX events
@@ -172,4 +173,5 @@ Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation ru
 | `js/audio.js` | Web Audio synth SFX + chiptune level/boss tracks and jingles |
 | `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
 | `tools/build_single.js` | Bundles everything into `dist/sonic3-icecap.html` (single file, iframe-friendly) |
+| `tools/s3_frames.py` | Re-extracts a Sonic 3 frame (`python3 tools/s3_frames.py sonic 8D`) from the skdisasm map/DPLC/art into a profile sprite entry |
 | `test/*.js` | Headless Node test suites |

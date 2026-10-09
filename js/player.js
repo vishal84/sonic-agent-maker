@@ -86,7 +86,11 @@
       if (this.dead) { this.updateDead(); return; }
       if (this.transforming > 0) { this.updateTransform(); return; }
       if (this.noPhysics) return;
-      if (this.hurt) { this.updateHurt(); this.updateAnim(); return; }
+      if (this.hurt) {
+        this.updateHurt();
+        if (this.y > this.level.height + 48) this.die();   // knocked into a pit: the level bottom still kills
+        this.updateAnim(); return;
+      }
       if (this.grounded) this.groundStep(); else this.airStep();
       if (this.y > this.level.height + 48) this.die();
       this.updateAnim();
@@ -390,6 +394,7 @@
       this.hurt = true; this.grounded = false; this.groundObj = null; this.rolling = false; this.jumping = false;
       this.spindash = -1; this.boarding = false; this.ball = false; this.controlLock = 0;
       this.xsp = this.x < srcX ? -2 : 2; this.ysp = -4; this.invuln = 120;
+      this.setAnim('hurt');            // S3K HurtCharacter: anim $1A (knocked-back frame) right away
       this.emit('hurt');
       return true;
     }
@@ -402,6 +407,7 @@
       this.dead = true; this.deadTimer = 0; this.xsp = 0; this.ysp = -7; this.grounded = false; this.ball = false;
       this.hurt = false; this.rolling = false; this.jumping = false; this.spindash = -1; this.boarding = false;
       this.super = false; this.transforming = 0;
+      this.setAnim('dead');            // S3K Kill_Character: anim $18 (arms-out death frame); updateAnim doesn't run while dead
       this.emit('die');
     }
     // ---- Super Sonic: 50+ rings and a second jump press in the air (S3K-style freeze-frame

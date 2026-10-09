@@ -10,3 +10,4 @@ Thumbs.db
 
 # generated bundle (node tools/build_single.js)
 dist/
+tools/.s3cache/

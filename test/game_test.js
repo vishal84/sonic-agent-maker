@@ -314,6 +314,38 @@ console.log('# 12. Robotnik: Sonic 3 Egg Mobile + Ice Cap end-boss machine, Deat
   assert(escaped && capsule && b.dead, 'machine breaks apart, Robotnik escapes in the Egg Mobile, capsule drops');
 }
 
+console.log('# 13. Getting hit vs dying: S3 hurt frame (falls backwards) and death frame (arms out)');
+{
+  const S = G.Characters.sonic.sprites, T = G.Characters.tails.sprites;
+  assert(S.sonic_hurt[4] !== S.sonic_dead[4] && T.tails_hurt[4] !== T.tails_dead[4], 'hurt and death are different frames for Sonic and Tails');
+  // Sonic 3 AniSonic1A / AniTails1A (hurt) = mapping frames $8D / $8A; AniSonic18 / AniTails18 (death) = $A7 / $9C
+  assert(S.sonic_hurt[0] === 39 && S.sonic_hurt[1] === 31 && T.tails_hurt[0] === 32 && T.tails_hurt[1] === 31,
+    `hurt = knocked-back pose (Sonic $8D ${S.sonic_hurt[0]}x${S.sonic_hurt[1]}, Tails $8A ${T.tails_hurt[0]}x${T.tails_hurt[1]})`);
+  assert(S.sonic_dead[0] === 33 && S.sonic_dead[1] === 40 && T.tails_dead[0] === 29 && T.tails_dead[1] === 32,
+    `death = arms-out pose (Sonic $A7 ${S.sonic_dead[0]}x${S.sonic_dead[1]}, Tails $9C ${T.tails_dead[0]}x${T.tails_dead[1]})`);
+  const g = newGame(), s = g.sonic, flat = { x: 1500, y: 1024 - 19 };
+  for (const o of g.objs) if (o instanceof G.Objects.Penguinator) o.destroy();
+  s.respawn(flat.x, flat.y); s.endBoarding(); g.snapCamera(); run(g, 40, () => ({}));
+  g.rings = 10; s.takeDamage(s.x + 12, g);
+  const hurt = new Set(); run(g, 12, (i, gg) => { hurt.add(G.spriteName(gg.sonic, gg.frame)); return {}; });
+  assert(hurt.size === 1 && hurt.has('sonic_hurt') && s.xsp < 0 && !s.grounded, 'hit from the right: knocked back left, showing only sonic_hurt (' + [...hurt].join(',') + ')');
+  run(g, 120, () => ({}));
+  assert(!s.hurt && s.grounded && !s.dead, 'hurt state ends when he lands');
+  s.invuln = 0; g.rings = 0; s.takeDamage(s.x + 12, g);
+  const dead = new Set(); run(g, 10, (i, gg) => { dead.add(G.spriteName(gg.sonic, gg.frame)); return {}; });
+  assert(s.dead && dead.size === 1 && dead.has('sonic_dead'), 'hit with no rings: dies showing the arms-out death frame (' + [...dead].join(',') + ')');
+  const g2 = newGame(), t = g2.tails;                     // fresh game: Tails isn't in his fly-back-in mode
+  t.respawn(flat.x - 40, flat.y); t.takeDamage(t.x + 12, g2); t.updateAnim();
+  assert(t.hurt && G.spriteName(t, g2.frame) === 'tails_hurt', 'Tails shows his own hurt frame when hit (' + G.spriteName(t, g2.frame) + ')');
+  // knocked back into a pit: the bottom of the level still kills him (no endless fall while hurt)
+  const s2 = g2.sonic;
+  for (const o of g2.objs) if (o instanceof G.Objects.Penguinator) o.destroy();
+  s2.respawn(flat.x, flat.y); s2.endBoarding(); g2.snapCamera(); run(g2, 40, () => ({}));
+  g2.rings = 5; s2.takeDamage(s2.x + 12, g2); s2.y = g2.level.height + 60;
+  run(g2, 3, () => ({}));
+  assert(s2.dead && G.spriteName(s2, g2.frame) === 'sonic_dead', 'falling out of the level while hurt kills him (death frame), no endless fall');
+}
+
 console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 

@@ -70,6 +70,7 @@
     row(2560, 992, 4);
     L.spawn('icicle', 2600, 836);
     // Run-up & loop 1.
+    L.spawn('monitor', 2920, 1024, { item: 'shoes' });
     L.spawn('monitor', 3800, 960, { item: 'shoes' });
     circleRings(3250, 1056, 72, 8);
     row(3420, 1120, 5);

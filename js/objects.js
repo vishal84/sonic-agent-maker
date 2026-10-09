@@ -111,20 +111,32 @@
   // --------------------------------------------------------------- monitor --
   class Monitor extends Obj {
     constructor(game, x, y, item) {
-      super(game, x, y); this.item = item || 'ring'; this.broken = false; this.t = 0; this.rec = {}; this.breaker = null;
+      super(game, x, y); this.item = item || 'ring'; this.broken = false; this.t = 0; this.rec = {}; this.breaker = null; this.applied = false;
       this.solid(x - 14, y - 32, 28, 32);
     }
+    // Rolling into a monitor from the side smashes straight through it without stopping/uncurling.
+    onPush(p) {
+      if (this.broken) return true;
+      if (p.canHurtEnemies || p.rolling || p.ball) { this.smash(p); return true; }
+      return false;
+    }
+    // Jumping into the bottom of a monitor smashes it.
+    onBump(p) {
+      if (this.broken) return;
+      if (p.canHurtEnemies || p.ball || p.jumping) { this.smash(p); p.ysp = 1.5; }
+    }
     // Called from Player.land(): a ball landing on top smashes the monitor and rebounds.
-    onLand(p) {
+    onLand(p, wasBall, prevYsp) {
       if (this.broken) return;
       const r = this.rec[p.kind];
-      if (r && (r.ball || p.invincible > 0 || p.super)) {
+      if (wasBall || p.canHurtEnemies || (r && r.ball)) {
+        const rebound = Math.max(3, prevYsp || (r && r.ysp) || 3);
         this.smash(p);
-        p.grounded = false; p.groundObj = null; p.setBall(true); p.ysp = -Math.max(2, r.ysp);
+        p.grounded = false; p.groundObj = null; p.jumping = true; p.setBall(true); p.ysp = -rebound;
       }
     }
     update() {
-      if (this.broken) { if (++this.t === 30) this.apply(); return; }
+      if (this.broken) { if (++this.t >= 16 && !this.applied) this.apply(); return; }
       for (const p of this.players) {
         this.rec[p.kind] = { ysp: p.ysp, ball: p.ball };
         if (!touchable(p) || !p.canHurtEnemies) continue;
@@ -137,27 +149,43 @@
       }
     }
     smash(p) {
-      this.broken = true; this.t = 0; this.breaker = p;
+      if (this.broken) return;
+      this.broken = true; this.t = 0; this.breaker = p; this.always = true;
       if (this.dyn) { this.level.removeDyn(this.dyn); this.dyn = null; }
       this.game.sfx('monitor');
       this.game.add(new Explosion(this.game, this.x, this.y - 16));
+      if (this.item !== 'ring') this.apply();
     }
     apply() {
-      const g = this.game, p = this.breaker || g.sonic;
+      if (this.applied) return;
+      this.applied = true;
+      // Always award monitor items to the player character (Sonic) even if CPU Tails broke it.
+      const g = this.game, p = g.sonic || this.breaker;
       switch (this.item) {
         case 'ring': g.collectRing(10); break;
         case 'shield': p.shield = 'basic'; g.sfx('shield'); break;
-        case 'shoes': p.speedShoes = 1200; g.sfx('shoes'); break;
+        case 'shoes': {
+          p.speedShoes = 1200;
+          const dir = sgn(p.gsp || p.xsp) || p.facing || 1;
+          if (p.grounded && Math.abs(p.gsp) < 9.5) p.gsp = 9.5 * dir;
+          else if (!p.grounded && Math.abs(p.xsp) < 8) p.xsp = 8 * dir;
+          g.sfx('shoes');
+          break;
+        }
         case '1up': g.lives++; g.sfx('1up'); break;
+        case 'invinc': p.invincible = Math.max(p.invincible, 1200); break;
       }
     }
     draw(ctx) {
-      if (!this.broken) { G.blit(ctx, 'monitor_' + this.item, this.x, this.y); return; }
+      if (!this.broken) {
+        const name = (this.game.frame & 31) === 31 ? 'monitor_static' : 'monitor_' + this.item;
+        G.blit(ctx, name, this.x, this.y);
+        return;
+      }
       G.blit(ctx, 'monitor_broken', this.x, this.y);
-      if (this.t < 30) {
-        const s = G.sprites['monitor_' + this.item];
-        const yy = Math.round(this.y - 40 - this.t);
-        ctx.drawImage(s.img, 8, 6, 16, 16, Math.round(this.x) - 8, yy, 16, 16);
+      if (this.t < 36) {
+        const yy = Math.round(this.y - 21 - Math.min(24, this.t));
+        G.blit(ctx, 'monitor_icon_' + this.item, this.x, yy);
       }
     }
   }
@@ -266,38 +294,81 @@
       }
     }
     draw(ctx) {
-      const n = this.state === 'slide' ? 'penguinator_slide' : 'penguinator' + ((this.frame >> 3) & 1);
+      let n;
+      if (this.state === 'slide') {
+        n = this.t < 6 ? 'penguinator_dive' : ((this.frame >> 2) & 1 ? 'penguinator_slide1' : 'penguinator_slide');
+      } else if (this.state === 'stand') {
+        n = 'penguinator0';
+      } else {
+        n = 'penguinator' + [0, 1, 0, 2][(this.frame >> 3) & 3];
+      }
       G.blit(ctx, n, this.x, this.y, { flip: this.dir < 0 });
     }
   }
 
   // ----------------------------------------------------------- star pointer --
   class StarPointer extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.cy0 = y + 16; this.yy = this.cy0; this.state = 'wait'; this.ysp = 0; this.t = 0; }
-    get spiky() { return this.state === 'drop'; }
+    constructor(game, x, y) {
+      super(game, x, y);
+      const fh = game.level && game.level.raycast(x, y + 8, 0, 1, 260, 1, {});
+      this.x0 = x;
+      this.cy0 = fh ? fh.y - 68 : y + 48;
+      this.yy = this.cy0;
+      this.y = this.cy0;
+      this.state = 'patrol';
+      this.t = 0;
+      this.angle = 0;
+      this.orbDist = 16;
+    }
+    get spiky() { return this.state !== 'launched'; }
     update() {
-      const g = this.game, L = this.level;
-      switch (this.state) {
-        case 'wait':
-          for (const p of this.players) if (touchable(p) && Math.abs(p.x - this.x) < 40 && p.y > this.yy && p.y < this.yy + 320) { this.state = 'drop'; this.ysp = 1; break; }
-          break;
-        case 'drop': {
-          this.ysp = Math.min(this.ysp + 0.25, 6);
-          const hit = L.raycast(this.x, this.yy, 0, 1, 16 + this.ysp + 1, 1, {});
-          if (hit && hit.t <= 16 + this.ysp) { this.yy = hit.y - 16; this.state = 'rest'; this.t = 0; g.sfx('thud'); }
-          else this.yy += this.ysp;
-          break;
+      const g = this.game;
+      this.t++;
+      if (this.state === 'patrol') {
+        this.x = this.x0 + Math.sin(this.t * 0.03) * 20;
+        this.yy = this.cy0 + Math.sin(this.t * 0.06) * 4;
+        this.angle += 0.05;
+        for (const p of this.players) {
+          if (touchable(p) && Math.abs(p.x - this.x) < 120 && Math.abs(p.y - this.yy) < 96) {
+            this.state = 'windup'; this.t = 0; break;
+          }
         }
-        case 'rest': if (++this.t > 60) this.state = 'rise'; break;
-        case 'rise': this.yy -= 1.5; if (this.yy <= this.cy0) { this.yy = this.cy0; this.state = 'wait'; } break;
+      } else if (this.state === 'windup') {
+        this.angle += 0.14;
+        if (this.t >= 20) { this.state = 'launched'; this.t = 0; }
+      } else {
+        this.orbDist += 3;
+        this.angle += 0.08;
+        this.yy = this.cy0 + Math.sin(this.t * 0.05) * 4;
       }
+      this.y = this.yy;
       for (const p of this.players) {
-        if (!touchable(p) || !overlap(p.x, p.y, p.wr, p.hr - 2, this.x, this.yy, 12, 12)) continue;
-        if (this.spiky || !p.canHurtEnemies) p.takeDamage(this.x, g);
-        else { g.killBadnik(this, p); return; }
+        if (!touchable(p)) continue;
+        // Central body: jumping/rolling ball destroys Star Pointer; uncurled touch hurts.
+        if (overlap(p.x, p.y, p.wr, p.hr - 2, this.x, this.yy, 8, 8)) {
+          if (p.canHurtEnemies) { g.killBadnik(this, p); return; }
+          p.takeDamage(this.x, g);
+          continue;
+        }
+        // Orbiting spiky ice orbs hurt on contact unless the player is invincible/Super.
+        if (this.orbDist < 160 && !p.protected) {
+          for (let k = 0; k < 4; k++) {
+            const a = this.angle + k * (Math.PI / 2);
+            const ox = this.x + Math.cos(a) * this.orbDist, oy = this.yy + Math.sin(a) * this.orbDist;
+            if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, ox, oy, 6, 6)) { p.takeDamage(ox, g); break; }
+          }
+        }
       }
     }
-    draw(ctx) { G.blit(ctx, this.spiky ? 'starpointer' : 'starpointer_in', this.x, this.yy); }
+    draw(ctx) {
+      G.blit(ctx, 'starpointer_in', this.x, this.yy, { flip: Math.cos(this.t * 0.03) > 0 });
+      if (this.orbDist < 180) {
+        for (let k = 0; k < 4; k++) {
+          const a = this.angle + k * (Math.PI / 2);
+          G.blit(ctx, 'starpointer_orb', this.x + Math.cos(a) * this.orbDist, this.yy + Math.sin(a) * this.orbDist);
+        }
+      }
+    }
   }
 
   // -------------------------------------------------------- moving platform --
@@ -370,7 +441,12 @@
   }
 
   class Animal extends Obj {
-    constructor(game, x, y, dir) { super(game, x, y); this.xsp = (dir || (Math.random() < 0.5 ? -1 : 1)) * (0.8 + Math.random() * 0.8); this.ysp = -4; this.life = 420; this.always = true; this.z = 2; }
+    constructor(game, x, y, dir, kind) {
+      super(game, x, y);
+      this.xsp = (dir || (Math.random() < 0.5 ? -1 : 1)) * (0.8 + Math.random() * 0.8);
+      this.ysp = -4; this.life = 420; this.always = true; this.z = 2;
+      this.kind = kind || (Math.random() < 0.5 ? 'animal' : 'seal');
+    }
     update() {
       this.ysp += 0.21875; this.x += this.xsp; this.y += this.ysp;
       if (this.ysp > 0) {
@@ -379,7 +455,7 @@
       }
       if (--this.life <= 0 || this.y > this.level.height) this.dead = true;
     }
-    draw(ctx) { G.blit(ctx, 'animal' + (this.ysp < 0 ? 0 : 1), this.x, this.y, { flip: this.xsp < 0 }); }
+    draw(ctx) { G.blit(ctx, this.kind + (this.ysp < 0 ? 0 : 1), this.x, this.y, { flip: this.xsp < 0 }); }
   }
 
   // ------------------------------------------------------------------ boss --
@@ -560,28 +636,34 @@
   class Capsule extends Obj {
     constructor(game, x, floorY) {
       super(game, x, floorY - 260); this.floorY = floorY; this.state = 'fall'; this.t = 0; this.always = true; this.z = 1; this.animals = 0;
-      this.solid(x - 24, this.y - 52, 48, 52);
+      this.solid(x - 28, this.y - 64, 56, 64);
     }
-    onLand(p) { if (this.state === 'idle' && Math.abs(p.x - this.x) < 22) this.open(); }
+    onLand(p) { if (this.state === 'idle' && Math.abs(p.x - this.x) < 24) this.open(); }
     update() {
       const g = this.game;
       if (this.state === 'fall') {
         this.y += 4;
         if (this.y >= this.floorY) { this.y = this.floorY; this.state = 'idle'; g.sfx('thud'); }
-        this.dyn.set(this.x - 24, this.y - 52, 48, 52);
+        this.dyn.set(this.x - 28, this.y - 64, 56, 64);
         return;
       }
       if (this.state === 'idle') {
-        for (const p of this.players) if (p.grounded && p.groundObj === this && Math.abs(p.x - this.x) < 22) { this.open(); break; }
+        for (const p of this.players) if (p.grounded && p.groundObj === this && Math.abs(p.x - this.x) < 24) { this.open(); break; }
         return;
       }
       this.t++;
-      if (this.t % 12 === 0 && this.animals < 8) { this.animals++; g.add(new Animal(g, this.x + (Math.random() - 0.5) * 24, this.y - 24, this.animals % 2 ? 1 : -1)); }
+      if (this.t % 12 === 0 && this.animals < 8) {
+        this.animals++;
+        const kind = this.animals % 2 ? 'animal' : 'seal';
+        g.add(new Animal(g, this.x + (Math.random() - 0.5) * 24, this.y - 28, this.animals % 2 ? 1 : -1, kind));
+      }
       if (this.t === 200) g.levelClear();
     }
     open() {
       this.state = 'open'; this.t = 0; this.game.sfx('capsule'); this.game.addScore(100);
       this.game.add(new Explosion(this.game, this.x, this.y - 60));
+      this.game.add(new Debris(this.game, 'capsule_door0', this.x - 16, this.y - 44, -2.5, -4, -0.2));
+      this.game.add(new Debris(this.game, 'capsule_door1', this.x + 16, this.y - 44, 2.5, -4, 0.2));
       G.shards(this.game, this.x, this.y - 56, 10, ['#f8d840', '#f8f8f8'], { up: 3 });
     }
     draw(ctx) { G.blit(ctx, this.state === 'open' ? 'capsule_open' : 'capsule', this.x, this.y); }

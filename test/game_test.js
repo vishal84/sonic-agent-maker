@@ -346,6 +346,58 @@ console.log('# 13. Getting hit vs dying: S3 hurt frame (falls backwards) and dea
   assert(s2.dead && G.spriteName(s2, g2.frame) === 'sonic_dead', 'falling out of the level while hurt kills him (death frame), no endless fall');
 }
 
+console.log('# 14. Authentic S3 Egg Capsule, Badniks (Penguinator / Star Pointer), Monitors & working Speed Boost');
+{
+  const S = G.sprites;
+  assert(S.capsule && S.capsule.w === 64 && S.capsule.h === 80 && S.capsule.ax === 32 && S.capsule.ay === 80 &&
+    S.capsule_open && S.capsule_open.w === 64 && S.capsule_open.h === 73 && S.capsule_door0 && S.capsule_door1,
+    `authentic S3 Egg Capsule sprites (closed ${S.capsule && S.capsule.w}x${S.capsule && S.capsule.h}, open ${S.capsule_open && S.capsule_open.w}x${S.capsule_open && S.capsule_open.h})`);
+  assert(S.penguinator0 && S.penguinator0.w === 24 && S.penguinator0.h === 32 && S.penguinator1.w === 24 && S.penguinator2 && S.penguinator2.w === 24 &&
+    S.penguinator_dive && S.penguinator_dive.w === 40 && S.penguinator_slide.w === 40 && S.penguinator_slide.h === 24 && S.penguinator_slide1,
+    `authentic S3 Penguinator sprites (walk 24x32, dive 40x32, slide ${S.penguinator_slide && S.penguinator_slide.w}x${S.penguinator_slide && S.penguinator_slide.h})`);
+  assert(S.starpointer && S.starpointer.w === 48 && S.starpointer.h === 48 && S.starpointer_in && S.starpointer_in.w === 16 && S.starpointer_in.h === 16 &&
+    S.starpointer_orb && S.starpointer_orb.w === 16 && S.starpointer_orb.h === 16,
+    `authentic S3 Star Pointer sprites (full ${S.starpointer && S.starpointer.w}x${S.starpointer && S.starpointer.h}, core 16x16, orb 16x16)`);
+  const monItems = ['ring', 'shield', 'shoes', '1up', 'invinc', 'super', 'eggman', 'static'];
+  assert(monItems.every((k) => S['monitor_' + k] && S['monitor_' + k].w === 32 && S['monitor_' + k].h === 32 && S['monitor_icon_' + k] && S['monitor_icon_' + k].w === 16) &&
+    S.monitor_broken && S.monitor_broken.w === 32 && S.monitor_broken.h === 16,
+    'authentic S3 Monitor shells (32x32 intact, 32x16 broken) + 16x16 CRT icons generated');
+  assert(S.animal0 && S.animal0.w === 16 && S.animal1 && S.seal0 && S.seal0.w === 16 && S.seal1,
+    'authentic S3 Animal sprites (Blue Flicky + Seal 16x16) generated');
+
+  // Speed Boost monitor test: (A) rolling along the ground into a shoes monitor smashes it via onPush without uncurling
+  const g = newGame(), flatY = 1024;
+  for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.Monitor) o.destroy();
+  const s = g.sonic;
+  s.respawn(1500, flatY - 19); s.endBoarding(); g.snapCamera(); run(g, 40, () => ({}));
+  const mRoll = new G.Objects.Monitor(g, 1580, flatY, 'shoes'); g.add(mRoll);
+  s.gsp = 5; s.rolling = true; s.setBall(true);
+  run(g, 30, () => ({ right: true }));
+  assert(mRoll.broken && s.speedShoes > 1100 && s.gsp >= 9, `rolling into Speed Shoes monitor smashes it and boosts Sonic immediately (speedShoes=${s.speedShoes}, gsp=${s.gsp.toFixed(2)})`);
+  s.rolling = false; s.setBall(false);
+  let maxG = 0;
+  run(g, 60, (i, gg) => { maxG = Math.max(maxG, gg.sonic.gsp); return { right: true }; });
+  assert(maxG > 10.5, `Speed Shoes top speed reached (${maxG.toFixed(2)} px/f > normal 6.0)`);
+
+  // (B) landing on top of a shoes monitor smashes it and rebounds Sonic
+  s.speedShoes = 0; s.respawn(1500, flatY - 80); s.grounded = false; s.jumping = true; s.setBall(true); s.ysp = 4;
+  const mLand = new G.Objects.Monitor(g, 1500, flatY, 'shoes'); g.add(mLand);
+  run(g, 20, () => ({}));
+  assert(mLand.broken && s.speedShoes > 1100, `landing on Speed Shoes monitor smashes it and grants Speed Shoes (${s.speedShoes})`);
+
+  // (C) jumping into a monitor from below (onBump) smashes it
+  s.speedShoes = 0; s.respawn(1500, flatY - 19); s.grounded = false; s.jumping = true; s.setBall(true); s.ysp = -6;
+  const mBump = new G.Objects.Monitor(g, 1500, flatY - 28, 'shoes'); g.add(mBump);
+  run(g, 10, () => ({}));
+  assert(mBump.broken && s.speedShoes > 1100, `bumping Speed Shoes monitor from below smashes it and grants Speed Shoes (${s.speedShoes})`);
+
+  // (D) if CPU Tails smashes a monitor, Sonic receives the power-up
+  s.speedShoes = 0;
+  const mTails = new G.Objects.Monitor(g, 1650, flatY, 'shoes'); g.add(mTails);
+  mTails.smash(g.tails);
+  assert(s.speedShoes === 1200, 'CPU Tails smashing a Speed Shoes monitor grants the boost to Sonic');
+}
+
 console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 

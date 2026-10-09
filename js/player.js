@@ -102,7 +102,7 @@
       if (this.controlLock > 0) this.controlLock--;
       this.pushing = false; this.skidding = false;
       const shoes = this.speedShoes > 0, B = this.P;
-      const top = shoes ? Math.max(12, B.top) : B.top, acc = shoes ? B.acc * 2 : B.acc, frc = shoes ? B.frc * 2 : B.frc, dec = B.dec;
+      const top = shoes ? Math.max(12, B.top * 2) : B.top, acc = shoes ? B.acc * 4 : B.acc, frc = shoes ? B.frc * 2 : B.frc, dec = B.dec;
 
       // --- spindash (crouch + jump), S3K revving / decay / release
       if (this.spindash >= 0) {
@@ -110,7 +110,7 @@
         if (inp.jumpPressed) { this.spindash = Math.min(8, this.spindash + 2); this.emit('spindash'); }
         else this.spindash -= Math.floor(this.spindash * 8) / 256;
         if (!inp.down) {
-          this.gsp = (8 + Math.floor(this.spindash) / 2) * this.facing;
+          this.gsp = ((shoes ? 11 : 8) + Math.floor(this.spindash) / 2) * this.facing;
           this.spindash = -1; this.rolling = true; this.emit('dashrelease');
         } else {
           this.gsp = 0; this.xsp = 0; this.ysp = 0;
@@ -321,7 +321,7 @@
     land(hit) {
       const seg = hit.seg;
       const ang = seg.angle, d = ang / DEG, sin = Math.sin(ang);
-      const wasBall = this.ball;
+      const wasBall = this.ball, prevYsp = this.ysp;
       this.y = hit.y - this.hr;
       if (d <= 23 || d >= 337) this.gsp = this.xsp;
       else {
@@ -337,7 +337,7 @@
       else if (this.rolling) { /* keep rolling */ }
       else this.setBall(false);
       this.xsp = this.gsp * Math.cos(ang); this.ysp = -this.gsp * sin;
-      if (seg.obj && seg.obj.onLand) seg.obj.onLand(this);
+      if (seg.obj && seg.obj.onLand) seg.obj.onLand(this, wasBall, prevYsp);
     }
 
     airCeilingCheck() {
@@ -346,9 +346,10 @@
       const b = this.level.raycast(this.x + wr, this.y, 0, -1, hr, this.layer, { noPlatform: true });
       const hit = (a && b) ? (a.t <= b.t ? a : b) : (a || b);
       if (!hit) return false;
+      const prevYsp = this.ysp;
       this.y = hit.y + hr;
       if (this.ysp < 0) this.ysp = 0;
-      if (hit.seg.obj && hit.seg.obj.onBump) hit.seg.obj.onBump(this);
+      if (hit.seg.obj && hit.seg.obj.onBump) hit.seg.obj.onBump(this, prevYsp);
       return true;
     }
 

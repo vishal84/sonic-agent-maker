@@ -32,6 +32,7 @@
     brass: { alg: 4, fb: 6, ops: [op(1, 16, 25, 30, 6, 8, 200), op(1, 0, 6, 8, 4, 4, 220), op(1, 20, 30, 20, 6, 6, 200), op(1, 4, 8, 8, 4, 4, 220, 7)] },
     brassLead: { alg: 4, fb: 6, glide: 18, scoop: -50, scoopMs: 50, vib: { depth: 14, rate: 6, delay: 150 }, ops: [op(1, 20, 20, 24, 6, 4, 140, 0, 0, 2), op(1, 0, 4, 6, 4, 2, 160, 0, 0, 2), op(1, 24, 25, 16, 6, 4, 140, 0, 0, 2), op(1, 5, 6, 6, 4, 2, 160, 7, 0, 2)] },
     synthLead: { alg: 4, fb: 4, glide: 15, scoop: -40, scoopMs: 45, vib: { depth: 22, rate: 5.8, delay: 200 }, ops: [op(1, 21, 0, 10, 6, 2, 120, 0, 0, 2), op(1, 0, 2, 4, 4, 2, 140, 0, 0, 2), op(1, 24, 0, 12, 8, 2, 120, 0, 0, 2), op(1, 5, 2, 4, 6, 2, 140, 7, 0, 2)] },
+    mournLead: { alg: 4, fb: 4, glide: 16, scoop: -25, scoopMs: 45, vib: { depth: 24, rate: 5.2, delay: 150 }, ops: [op(2, 21, 12, 20, 10, 3, 140, 0, 0, 3), op(1, 2, 10, 8, 5, 2, 150, 0, 0, 2), op(4, 27, 8, 30, 16, 4, 150, 0, 0, 5), op(1, 6, 10, 10, 6, 2, 150, 6, 0, 2)] },
     // PSG square tones (single envelope) and the noise kit for hi-hats
     psgArp: { tl: 5, ar: 0, d1: 90, sl: 24, d2: 30, rr: 200 },
     psgEcho: { tl: 8, ar: 0, d1: 10, sl: 8, d2: 3, rr: 70 },
@@ -181,49 +182,88 @@
     ],
   };
 
-  // Act Clear jingle — reference: Act Cleared (≈4.9 s, G major).
+  // Act Clear jingle — reference: Act Cleared (≈4.86 s, G major; syncopated G→A groove + 3-hit
+  // dotted-8th brass climb over a triple 16th-note tom fill landing on step 9 of bar 2).
   S.clear = {
-    title: 'Act Clear', bpm: 150, tail: 2.0, loudness: 0.2,
+    title: 'Act Clear', bpm: 150, tail: 0.35, loudness: 0.2,
     ref: { track: 'Act Cleared', file: '28-act_cleared.mp3', key: 'G major' },
-    sections: { main: { bars: 3, chords: 'G | C D | G' } },
+    sections: { main: { bars: 3, chords: 'G A7 | C D7 | G' } },
     form: ['main'],
     parts: [
-      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, oct: 2, gate: 0.8, by: { main: { bass: 'R.R.R.R.R.R.R.R.|R.R.R.R.R.R.R.R.|R---------------' } } },
-      { name: 'lead', type: 'fm', patch: 'synthLead', vol: 11, by: { main: { mml: 'o5 d8 g8 b8 >d8 g4 f+8 g8 | e8 g8 e8 c8 d8 f+8 a8 f+8 | g2. r4' } } },
-      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -6, patch: 'psgEcho', pan: -1 },
-      chordsPart({ main: { chord: 'X.......X.......|X.......X.......|X---------------' } }, { patch: 'brass', vol: 10, gate: 0.7, lo: 55, hi: 76 }),
-      { name: 'drums', type: 'dac', vol: 13, by: { main: { drums: 'K...S...K...S.ss|K...S...K.s.Ssss|C...............' } } },
-      { name: 'hats', type: 'noise', vol: 12, by: { main: { drums: 'h.h.h.h.h.h.h.h.|h.h.h.h.h.h.h.h.|................' } } },
+      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, gate: 0.85, by: {
+        main: { mml: 'o2 l16 g >g <g >d8 <g16 <g8 a16 >a16 <a16 >e8 <a16 <a8 | >c16 >c16 <c16 d16 >d16 <d16 f+16 >d16 <d16 <g4.^16 | ^2. r4' } } },
+      { name: 'lead', type: 'fm', patch: 'synthLead', vol: 13, pan: -0.15, gate: 0.8, by: {
+        main: { mml: 'o5 l16 d e f+ l8 g d e g f+ e8. | a8. b8. >c8. d4.^16 | ^2. r4' } } },
+      { name: 'brass1', type: 'fm', patch: 'brass', vol: 9, pan: 0.35, gate: 0.8, by: {
+        main: { mml: 'o4 l16 b >c d l8 <b g >c+ e d c+8. | f+8. g8. a8. b4.^16 | ^2. r4' } } },
+      { name: 'brass2', type: 'fm', patch: 'brass', vol: 9, pan: -0.35, gate: 0.8, by: {
+        main: { mml: 'o4 l16 g a b l8 g g a a a a8. | >c8. d8. f+8. g4.^16 | ^2. r4' } } },
+      { name: 'leadDbl', type: 'fm', copy: 'lead', delay: 1, vol: -4, patch: 'synthLead', pan: 0.25 },
+      { name: 'psg1', type: 'psg', patch: 'psgEcho', vol: 10, pan: -0.3, gate: 0.78, by: {
+        main: { mml: 'o5 l16 d e f+ l8 g d e g f+ e8. | a8. b8. >c8. d4.^16 | ^2. r4' } } },
+      { name: 'psg2', type: 'psg', patch: 'psgEcho', vol: 9, pan: 0.3, gate: 0.78, by: {
+        main: { mml: 'o4 l16 g a b l8 g g a a a a8. | >c8. d8. f+8. g4.^16 | ^2. r4' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        main: { drums: 'SkkSkkSkSkkSkkSK|tmftmftmfC......|................' } } },
+      { name: 'hats', type: 'noise', vol: 10, by: {
+        main: { drums: 'HHHh.h.h.h.h.o..|H..H..H..O......|................' } } },
     ],
   };
 
-  // 1-Up jingle — reference: S3 Extra Life (≈3 s, G major). Interrupts the music, which then resumes.
+  // 1-Up jingle — reference: S3 Extra Life (≈3.0 s, G major; bouncy step-up + chromatic legato scoop
+  // in bar 1, then repeated-note fanfare with high/low DAC timpani and 32nd-note glissando in bar 2).
   S.oneup = {
-    title: 'Extra Life', bpm: 150, tail: 1.4, loudness: 0.2,
+    title: 'Extra Life', bpm: 165, tail: 0.3, loudness: 0.2,
     ref: { track: 'S3 Extra Life', file: '38-s3_extra_life.mp3', key: 'G major' },
-    sections: { main: { bars: 2, chords: 'G C | D G' } },
+    sections: { main: { bars: 2, chords: 'G A | Bm D7' } },
     form: ['main'],
     parts: [
-      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, oct: 2, gate: 0.8, by: { main: { bass: 'R.R.R.R.R.R.R.R.|R.R.R.R.R-------' } } },
-      { name: 'lead', type: 'fm', patch: 'synthLead', vol: 11, by: { main: { mml: 'o4 g8 b8 >d8 <b8 >c8 e8 g8 e8 | f+8 a8 >d8 c8 <b2' } } },
-      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -6, patch: 'psgEcho', pan: -1 },
-      chordsPart({ main: { chord: 'X...X...X...X...|X...X...X-------' } }, { patch: 'brass', vol: 10, gate: 0.6, lo: 55, hi: 76 }),
-      { name: 'drums', type: 'dac', vol: 13, by: { main: { drums: 'K...S...K...S...|K...S...C.......' } } },
+      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, gate: 0.82, by: {
+        main: { mml: 'o2 l16 g r >g g <a r >a a <b r >b b <a r >a a | l8 g d g d g4. r8' } } },
+      { name: 'lead', type: 'fm', patch: 'synthLead', vol: 13, pan: -0.15, gate: 0.8, by: {
+        main: { mml: 'o5 d16 r16 d8 e16 r16 e8 f+16 &g24 &g+24 &a24 &b8. a8 | b16 r16 b16 b16 b8 a8 g4. r8' } } },
+      { name: 'harm', type: 'fm', patch: 'brass', vol: 9, pan: 0.25, gate: 0.8, by: {
+        main: { mml: 'o4 b16 r16 b8 >c+16 r16 c+8 d8. r16 f+8. r16 | g16 r16 g16 g16 g8 f+8 d4. r8' } } },
+      { name: 'sparkle', type: 'fm', patch: 'iceBell', vol: 10, pan: 0.4, gate: 0.85, by: {
+        main: { mml: 'o6 l16 d <b g b >d <b g b >d <b g b >e c+ <a >c+ | o5 l32 g &a &b &>c &d &e &f+ &g &a &g &f+ &e &d &c &<b &a g4. r8' } } },
+      { name: 'leadDbl', type: 'fm', copy: 'lead', delay: 1, vol: -4, patch: 'synthLead', pan: 0.2 },
+      { name: 'pad1', type: 'psg', patch: 'psgPad', vol: 10, pan: -0.3, gate: 0.95, by: {
+        main: { mml: 'o4 g2 a2 | b2. r4' } } },
+      { name: 'pad2', type: 'psg', patch: 'psgPad', vol: 10, pan: 0.3, gate: 0.95, by: {
+        main: { mml: 'o5 d2 f+2 | g2. r4' } } },
+      { name: 'drums', type: 'dac', vol: 14, by: {
+        main: { drums: '................|J.i.J.i.J.......' } } },
+      { name: 'hats', type: 'noise', vol: 10, by: {
+        main: { drums: 'HhxxHhxxHhxxHhxx|HhxxHhxxH.......' } } },
     ],
   };
 
-  // Game Over — reference: Game Over (≈8.3 s, C centre, chromatic bass C–B–(Bb)–Ab, half-time).
+  // Game Over — reference: Game Over (≈8.29 s, C minor, 146.75 BPM; slow 2-3-6 triplet drag in
+  // bars 1-2, chromatic 8th-triplet descent in bar 3, 12-triplet cascade + tom fill in bar 4, crash in bar 5).
   S.gameover = {
-    title: 'Game Over', bpm: 147, tail: 2.5, loudness: 0.18,
+    title: 'Game Over', bpm: 147, tail: 0.3, loudness: 0.18,
     ref: { track: 'Game Over', file: '49-game_over.mp3', bpm: 146.75, key: 'C minor' },
-    sections: { main: { bars: 5, chords: 'Cm | Cm/B | Cm/Bb | Abmaj7 G7 | Cm' } },
+    sections: { main: { bars: 5, chords: 'Cm | Dm7b5 G7 | Abmaj7 G7 | Fm7 G7b9 | Cm' } },
     form: ['main'],
     parts: [
-      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, oct: 2, gate: 0.95, by: { main: { bass: 'R---------------|R---------------|R---------------|R-------R-------|R---------------' } } },
-      { name: 'lead', type: 'fm', patch: 'iceBell', vol: 10, by: { main: { mml: 'o5 c4 e-4 g2 | f4 e-4 d2 | e-4 d4 c4 <b-4 | a-2 g2 | >c1' } } },
-      { name: 'echo', type: 'psg', copy: 'lead', delay: 3, vol: -5, patch: 'psgEcho', pan: 0.45 },
-      chordsPart({ main: { chord: 'X---------------|X---------------|X---------------|X-------X-------|X---------------' } }, { patch: 'strings', vol: 9, gate: 1, lo: 52, hi: 72 }),
-      { name: 'drums', type: 'dac', vol: 13, by: { main: { drums: '................|................|................|I.......I.I.J.JJ|I...............' } } },
+      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, pan: -0.2, gate: 0.92, by: {
+        main: { mml: 'o2 c2 g3 c6 | d2 a3 d6 | o3 l4 a- g f+ f | l12 e e- d d- c <b b- a a- g f+ g | c2. r4' } } },
+      { name: 'bassR', type: 'fm', patch: 'ePiano', vol: 12, pan: 0.25, gate: 0.9, by: {
+        main: { mml: 'o3 c2 g3 c6 | d2 a3 d6 | o4 l4 c <b b- a | l12 g f+ f e e- d d- c <b b- a b | <g2. r4' } } },
+      { name: 'lead', type: 'fm', patch: 'mournLead', vol: 11, pan: 0, gate: 0.92, by: {
+        main: { mml: 'o4 g2 >e-3 <g6 | f+2 >e-3 <f+6 | l12 f >c <a- e b g e- b- g- d a f | >e- d d- c <b b- a a- g f+ f d | c2. r4' } } },
+      { name: 'cascade', type: 'fm', patch: 'iceBell', vol: 10, pan: -0.45, gate: 0.9, by: {
+        main: { mml: 'o3 g2 >e-3 <g6 | f+2 >e-3 <f+6 | l12 f >c <a- e b g e- b- g- d a f | o6 l12 c <g >e- <d a- >c <<g >d b <c g >d | e-2. r4' } } },
+      { name: 'shimmer', type: 'fm', patch: 'strings', vol: 9, pan: 0.45, gate: 0.92, by: {
+        main: { mml: 'o5 c2 g3 c6 | <b2 >g3 <b6 | l12 c g e- <b >f+ d <b- >f d- <a >e c | g d b a- c f+ g <b >f e- <g >d | g2. r4' } } },
+      { name: 'psg1', type: 'psg', patch: 'psgPad', vol: 10, pan: -0.35, gate: 0.9, by: {
+        main: { mml: 'o4 e-1 | d1 | l12 f >c <a- e b g e- b- g- d a f | >e- d d- c <b b- a a- g f+ f d | c2. r4' } } },
+      { name: 'psg2', type: 'psg', patch: 'psgEcho', vol: 10, pan: 0.35, gate: 0.9, by: {
+        main: { mml: 'o4 g2 >e-3 <g6 | f+2 >e-3 <f+6 | r1 | r1 | e-2. r4' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        main: { drums: 'K.....S...k.|K...k.S.k.k.|KsskttkmMkff|ttkSmmkffSff|C...........' } } },
+      { name: 'hats', type: 'noise', vol: 10, by: {
+        main: { drums: 'H.h.h.H.h.o.|H.h.h.H.h.o.|H..h..H..h..|H..h..H..h..|o...........' } } },
     ],
   };
 

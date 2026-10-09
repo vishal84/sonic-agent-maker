@@ -319,7 +319,7 @@
   }
   function barPatterns(spec, nBars, what) {
     const list = spec.split('|').map((p) => steps(p.trim()));
-    for (const p of list) if (p.length !== 16) throw new Error(`${what}: pattern needs 16 steps, got ${p.length}`);
+    for (const p of list) if (p.length !== 16 && p.length !== 12) throw new Error(`${what}: pattern needs 16 or 12 steps, got ${p.length}`);
     return (b) => list[b % list.length];
   }
   function voiceLead(prev, ch, k, lo, hi) {
@@ -374,12 +374,12 @@
           const kind = spec.bass ? 'bass' : spec.arp ? 'arp' : spec.chord ? 'chord' : spec.drums ? 'drums' : null;
           const pat = barPatterns(spec[kind], sec.bars, `${song.title}/${part.name}/${sec.name}`);
           for (let b = 0; b < sec.bars; b++) {
-            const p = pat(b), bt = t0 + b * BAR;
-            for (let i = 0; i < 16; i++) {
+            const p = pat(b), nSteps = p.length, step = BAR / nSteps, bt = t0 + b * BAR;
+            for (let i = 0; i < nSteps; i++) {
               const st = p[i]; if (st.sym === '-' || st.sym === '.') continue;
-              let hold = 1; while (i + hold < 16 && p[i + hold].sym === '-') hold++;
-              const t = bt + i * STEP, d = Math.max(3, Math.round(hold * STEP * gate)), ch = chordAt(sec.chords, b, i);
-              if (kind === 'drums') { chans[0].events.push({ t, d: STEP, drum: st.sym, v: vol }); continue; }
+              let hold = 1; while (i + hold < nSteps && p[i + hold].sym === '-') hold++;
+              const t = bt + i * step, d = Math.max(3, Math.round(hold * step * gate)), ch = chordAt(sec.chords, b, i * 16 / nSteps);
+              if (kind === 'drums') { chans[0].events.push({ t, d: step, drum: st.sym, v: vol }); continue; }
               const baseC = 12 * (oct + 1);
               if (kind === 'bass') {
                 const root = baseC + ch.bass, ghost = st.sym !== st.sym.toUpperCase();   // lower case = ghost note
@@ -434,7 +434,7 @@
           acts.push({ s, on: true, e });
           if (!e.drum) acts.push({ s: Math.max(s + 1, at(e.t + e.d)), on: false, e });
         }
-        acts.sort((a, b) => a.s - b.s || (a.on ? 1 : 0) - (b.on ? 1 : 0));
+        acts.sort((a, b) => a.s - b.s || (b.on ? 1 : 0) - (a.on ? 1 : 0));
         const pan = ch.pan || 0;
         return { ch, voice, acts, idx: 0, cur: null, gl: Math.min(1, 1 - pan), gr: Math.min(1, 1 + pan), patchName: null, P };
       });

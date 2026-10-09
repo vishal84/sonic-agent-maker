@@ -398,6 +398,73 @@ console.log('# 14. Authentic S3 Egg Capsule, Badniks (Penguinator / Star Pointer
   assert(s.speedShoes === 1200, 'CPU Tails smashing a Speed Shoes monitor grants the boost to Sonic');
 }
 
+console.log('# 15. Double jump + Sonic 3 Jump Shield (Insta-Shield) + Chaos Emeralds & Super Sonic');
+{
+  const S = G.sprites, CS = G.Characters.sonic;
+  assert([0, 1, 2, 3, 4, 5].every((i) => CS.sprites['sonic_doublejump' + i] && S['sonic_doublejump' + i] && S['instashield' + i]) &&
+    S.sonic_doublejump3.w === 40 && S.sonic_doublejump3.h === 40 && S.instashield3.w === 32 && S.instashield3.h === 40,
+    'authentic Sonic 3 Insta-Shield / double-jump frames (sonic_doublejump0..5 + instashield0..5) generated');
+  assert([0, 1, 2, 3, 4, 5, 6].every((i) => S['emerald' + i] && S['emerald' + i].w === 8 && S['emerald' + i].h === 8),
+    'all 7 authentic Sonic 3 Chaos Emerald sprites (emerald0..6, 8x8) generated');
+
+  const g = newGame(), s = g.sonic, flat = { x: 1500, y: 1024 - 19 };
+  for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.Monitor) o.destroy();
+  const place = () => { s.respawn(flat.x, flat.y); s.endBoarding(); g.snapCamera(); run(g, 40, () => ({})); };
+
+  // (A) Single jump height baseline vs Double jump + Jump Shield (without power-up shield)
+  place(); g.rings = 10; s.shield = null;
+  let singleMinY = Infinity;
+  run(g, 60, (i) => { singleMinY = Math.min(singleMinY, s.y); return { jump: i < 12 }; });
+  const singleJumpHeight = flat.y - singleMinY;
+
+  place(); g.rings = 10; s.shield = null;
+  let doubleMinY = Infinity, sawJumpShield = false;
+  const djSprites = new Set();
+  run(g, 90, (i, gg) => {
+    doubleMinY = Math.min(doubleMinY, s.y);
+    if (s.hasJumpShield) { sawJumpShield = true; djSprites.add(G.spriteName(s, gg.frame)); }
+    return { jump: i < 12 || (i >= 18 && i < 26) };
+  });
+  const doubleJumpHeight = flat.y - doubleMinY;
+  assert(sawJumpShield && s.doubleJumped === false && doubleJumpHeight > singleJumpHeight + 18,
+    `double jump without power-up shield boosts height (${singleJumpHeight.toFixed(0)}px -> ${doubleJumpHeight.toFixed(0)}px) and activates Jump Shield`);
+  assert(djSprites.has('sonic_doublejump0') && djSprites.has('sonic_doublejump3') && sfxSeen.has('instashield'),
+    'Jump Shield animates authentic sonic_doublejump0..5 frames and emits instashield sfx: ' + [...djSprites].join(','));
+
+  // (B) Jump Shield protects Sonic and expands his attack reach (24px radius) to destroy nearby badniks
+  place(); g.rings = 10; s.shield = null;
+  const pen = new G.Objects.Penguinator(g, flat.x + 21, flat.y - 44, { dir: -1 });
+  pen.move = () => true; g.add(pen);
+  run(g, 1, () => ({ jump: true }));
+  run(g, 5, () => ({}));
+  run(g, 1, () => ({ jump: true })); // activate Jump Shield in mid-air near the Penguinator
+  assert(s.hasJumpShield && s.protected && s.canHurtEnemies && s.attackPad >= 10,
+    `Jump Shield grants temporary invulnerability and +${s.attackPad}px attack reach`);
+  run(g, 12, () => ({}));
+  assert(pen.dead && !s.hurt && g.rings === 10, 'expanded Jump Shield slash destroyed nearby Penguinator without Sonic taking damage');
+
+  // (C) When Sonic has a power-up shield, pressing jump in the air does NOT activate the Jump Shield
+  place(); g.rings = 10; s.shield = 'basic';
+  let shieldJumpShield = false;
+  run(g, 30, (i) => { if (s.hasJumpShield || s.anim === 'doublejump') shieldJumpShield = true; return { jump: i < 2 || (i >= 8 && i < 10) }; });
+  assert(!shieldJumpShield && s.shield === 'basic', 'Jump Shield does NOT activate when Sonic is using a power-up shield');
+
+  // (D) With 50+ rings but fewer than 7 Chaos Emeralds, double-jumping uses Jump Shield instead of Super Sonic;
+  //     once all 7 Chaos Emeralds are held + 50+ rings, double-jumping transforms into Super Sonic!
+  place(); s.shield = null; g.rings = 60; g.emeralds = 6;
+  let djWith6Emeralds = false;
+  run(g, 30, (i) => { if (s.hasJumpShield) djWith6Emeralds = true; return { jump: i < 2 || (i >= 8 && i < 10) }; });
+  assert(!s.super && s.transforming === 0 && djWith6Emeralds,
+    'with 60 rings but only 6/7 Chaos Emeralds, double jump activates Jump Shield instead of Super Sonic');
+  run(g, 40, () => ({}));
+  // Collect the 7th Chaos Emerald object, then double-jump with 60 rings -> Super Sonic!
+  const em = new G.Objects.ChaosEmerald(g, s.x, s.y, 6); g.add(em);
+  run(g, 5, () => ({}));
+  assert(em.dead && g.emeralds === 7, 'collecting the 7th Chaos Emerald brings g.emeralds to 7/7');
+  run(g, 60, (i) => ({ jump: i < 2 || (i >= 8 && i < 10) }));
+  assert(s.super, 'with 50+ rings AND all 7 Chaos Emeralds, double-jumping transforms Sonic into Super Sonic');
+}
+
 console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 

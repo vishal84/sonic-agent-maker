@@ -141,7 +141,8 @@
         this.rec[p.kind] = { ysp: p.ysp, ball: p.ball };
         if (!touchable(p) || !p.canHurtEnemies) continue;
         if (p.grounded && p.groundObj === this) continue;
-        if (overlap(p.x, p.y, p.wr + 6, p.hr + 4, this.x, this.y - 16, 14, 16)) {
+        const pad = p.attackPad || 0;
+        if (overlap(p.x, p.y, p.wr + 6 + pad, p.hr + 4 + pad, this.x, this.y - 16, 14, 16)) {
           this.smash(p);
           if (!p.grounded && p.ysp > 0 && p.y < this.y - 16) p.ysp = -p.ysp;
           return;
@@ -288,7 +289,8 @@
         if (++this.t > 30) { this.state = 'walk'; this.cool = 120; }
       }
       for (const p of this.players) {
-        if (!touchable(p) || !overlap(p.x, p.y, p.wr, p.hr - 2, this.x, this.cy, 10, 12)) continue;
+        const pad = p.attackPad || 0;
+        if (!touchable(p) || !overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, this.x, this.cy, 10, 12)) continue;
         if (p.canHurtEnemies) { g.killBadnik(this, p); return; }
         p.takeDamage(this.x, g);
       }
@@ -344,8 +346,9 @@
       this.y = this.yy;
       for (const p of this.players) {
         if (!touchable(p)) continue;
-        // Central body: jumping/rolling ball destroys Star Pointer; uncurled touch hurts.
-        if (overlap(p.x, p.y, p.wr, p.hr - 2, this.x, this.yy, 8, 8)) {
+        const pad = p.attackPad || 0;
+        // Central body: jumping/rolling/Insta-Shield destroys Star Pointer; uncurled touch hurts.
+        if (overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, this.x, this.yy, 8, 8)) {
           if (p.canHurtEnemies) { g.killBadnik(this, p); return; }
           p.takeDamage(this.x, g);
           continue;
@@ -536,8 +539,9 @@
       if (this.state === 'defeated' || this.state === 'escape') return;
       for (const p of this.players) {
         if (!touchable(p)) continue;
+        const pad = p.attackPad || 0;
         const hb = this.box(this.tucked ? B.hitboxTucked : B.hitbox);
-        if (overlap(p.x, p.y, p.wr, p.hr - 2, hb.x, hb.y, hb.w, hb.h)) {
+        if (overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, hb.x, hb.y, hb.w, hb.h)) {
           if (p.canHurtEnemies) { if (this.flash === 0) this.hit(p); }
           else p.takeDamage(this.x, g);
         } else if (!this.tucked) {
@@ -669,6 +673,27 @@
     draw(ctx) { G.blit(ctx, this.state === 'open' ? 'capsule_open' : 'capsule', this.x, this.y); }
   }
 
+  class ChaosEmerald extends Obj {
+    constructor(game, x, y, index) {
+      super(game, x, y); this.index = (index || 0) % 7; this.y0 = y; this.t = 0; this.always = true; this.z = 2;
+    }
+    update() {
+      this.t++;
+      this.y = this.y0 + Math.sin(this.t * 0.08) * 3;
+      for (const p of this.players) {
+        if (hitsPlayer(p, this.x, this.y, 8, 8)) {
+          this.dead = true;
+          this.game.emeralds = Math.min(7, (this.game.emeralds || 0) + 1);
+          this.game.addScore(1000);
+          this.game.sfx('emerald');
+          this.game.add(new Sparkle(this.game, this.x, this.y));
+          return;
+        }
+      }
+    }
+    draw(ctx) { G.blit(ctx, 'emerald' + this.index, this.x, this.y); }
+  }
+
   // --------------------------------------------------------------- factory --
   G.makeObject = function (game, s) {
     switch (s.type) {
@@ -683,8 +708,9 @@
       case 'platform': return new MovingPlatform(game, s.x, s.y, s);
       case 'icewall': return new IceWall(game, s.x, s.y);
       case 'bosstrigger': return new BossTrigger(game, s.x, s.y, s);
+      case 'emerald': return new ChaosEmerald(game, s.x, s.y, s.index);
       default: return null;
     }
   };
-  G.Objects = { Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Icicle, Checkpoint, Penguinator, StarPointer, MovingPlatform, IceWall, IceBlock, Debris, Explosion, Animal, BossTrigger, Eggmobile, FreezeShot, FrostCloud, Capsule };
+  G.Objects = { Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Icicle, Checkpoint, Penguinator, StarPointer, MovingPlatform, IceWall, IceBlock, Debris, Explosion, Animal, BossTrigger, Eggmobile, FreezeShot, FrostCloud, Capsule, ChaosEmerald };
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

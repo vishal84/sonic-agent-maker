@@ -325,6 +325,16 @@
       else G.blit(ctx, name, p.x, p.y, { flip, angle: rot });
       // spindash dust
       if (p.spindash >= 0) { const dir = -p.facing; for (let i = 0; i < 3; i++) { ctx.fillStyle = i % 2 ? '#ffffff' : '#c8e0ff'; ctx.fillRect(Math.round(p.x + dir * (10 + ((g.frame * 3 + i * 7) % 18))), Math.round(p.y + 12 - ((g.frame + i * 5) % 6)), 3, 3); } }
+      // 7 Chaos Emeralds swirling around Sonic during Super transformation
+      if (p.transforming > 0) {
+        const tf = (p.abilities.superForm && p.abilities.superForm.transformFrames) || 40;
+        const prog = 1 - p.transforming / tf;
+        const rad = 26 * (1 - prog * 0.55);
+        for (let i = 0; i < 7; i++) {
+          const a = prog * TAU * 2.5 + i * (TAU / 7);
+          G.blit(ctx, 'emerald' + i, p.x + Math.cos(a) * rad, p.y - 4 + Math.sin(a) * rad * 0.65);
+        }
+      }
       if (p.shield) G.blit(ctx, 'shield' + ((g.frame >> 2) & 1), p.x, p.y, { alpha: 0.75 });
       if (p.speedShoes > 0 && Math.abs(p.gsp) > 6 && (g.frame & 1)) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(Math.round(p.x - p.facing * 20), Math.round(p.y - 8), 10, 16); }
     }
@@ -338,6 +348,11 @@
       T('TIME', 16, 24, g.time >= 60 * 60 * 9 ? '#f04020' : Y); R(g.timeString(), 136, 24, Wt);
       const ringsCol = g.rings === 0 && (g.frame & 16) ? '#f04020' : Y;
       T('RINGS', 16, 40, ringsCol); R(String(g.rings), 136, 40, Wt);
+      // 7 Chaos Emeralds indicator under RINGS
+      const em = g.emeralds !== undefined ? g.emeralds : 7;
+      for (let i = 0; i < 7; i++) {
+        G.blit(ctx, 'emerald' + i, 20 + i * 10, 56, { alpha: i < em ? 1 : 0.25 });
+      }
       // lives
       G.blit(ctx, 'life_sonic', 16, H - 24);
       T('SONIC', 36, H - 22, Wt); R('X' + g.lives, 96, H - 22, Wt);

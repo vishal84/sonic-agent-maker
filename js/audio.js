@@ -79,6 +79,8 @@
         case 'tally': T({ f0: 1400, dur: 0.04, vol: 0.05 }); break;
         case 'tallydone': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1319, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 1568, dur: 0.3, vol: 0.08, delay: 0.2 }); break;
         case 'pause': T({ f0: 880, dur: 0.06, vol: 0.06 }); T({ f0: 1109, dur: 0.1, vol: 0.06, delay: 0.06 }); break;
+        case 'instashield': N({ dur: 0.14, vol: 0.09, freq: 3200, hp: true }); T({ f0: 1150, f1: 380, dur: 0.13, vol: 0.08, type: 'sawtooth' }); T({ f0: 760, f1: 1680, dur: 0.11, vol: 0.06, type: 'triangle', delay: 0.02 }); break;
+        case 'emerald': [659, 784, 988, 1319, 1568, 1976].forEach((f, i) => T({ f0: f, dur: 0.18, vol: 0.07, delay: i * 0.045 })); break;
         case 'transform': [523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => T({ f0: f, dur: 0.3, vol: 0.07, delay: i * 0.055 })); N({ dur: 0.6, vol: 0.04, freq: 5000, hp: true }); break;
       }
     }

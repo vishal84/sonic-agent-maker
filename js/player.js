@@ -30,6 +30,7 @@
       this.controlLock = 0; this.spindash = -1; this.spindashTimer = 0;
       this.hurt = false; this.invuln = 0; this.dead = false; this.deadTimer = 0;
       this.shield = null; this.speedShoes = 0; this.invincible = 0;
+      this.doubleJumped = false; this.jumpShield = 0;
       this.pushing = false; this.skidding = false; this.boarding = false; this.springAnim = 0;
       this.lookTimer = 0; this.groundObj = null; this.lockInput = false; this.noPhysics = false;
       this.super = false; this.transforming = 0; this.idleTimer = 0; this.balance = 0; this.victory = false;
@@ -46,9 +47,11 @@
     get hr() { return this.ball ? this.ballHR : this.standHR; }
     get wr() { return this.ball ? this.ballWR : this.standWR; }
     get speed() { return Math.hypot(this.xsp, this.ysp); }
-    get canHurtEnemies() { return this.ball || this.invincible > 0 || this.super; }
+    get hasJumpShield() { return this.jumpShield > 0 && !this.shield; }
+    get attackPad() { return this.hasJumpShield ? ((this.abilities.doubleJump && this.abilities.doubleJump.attackPad) || 10) : 0; }
+    get canHurtEnemies() { return this.ball || this.hasJumpShield || this.invincible > 0 || this.super; }
     // immune to badniks, projectiles and spikes (not to crushing, pits or drowning)
-    get protected() { return this.invuln > 0 || this.invincible > 0 || this.super || this.transforming > 0; }
+    get protected() { return this.invuln > 0 || this.invincible > 0 || this.super || this.transforming > 0 || this.hasJumpShield; }
     get abilities() { return this.def.abilities; }
     // effective physics: shared defaults <- character overrides <- Super form overrides
     get phys() {
@@ -83,6 +86,7 @@
       if (this.speedShoes > 0) this.speedShoes--;
       if (this.invincible > 0) this.invincible--;
       if (this.springAnim > 0) this.springAnim--;
+      if (this.jumpShield > 0) this.jumpShield--;
       if (this.dead) { this.updateDead(); return; }
       if (this.transforming > 0) { this.updateTransform(); return; }
       if (this.noPhysics) return;
@@ -204,6 +208,7 @@
       this.xsp = this.gsp * Math.cos(a) - jmp * Math.sin(a);
       this.ysp = -this.gsp * Math.sin(a) - jmp * Math.cos(a);
       this.grounded = false; this.groundObj = null; this.jumping = true; this.rolling = false;
+      this.doubleJumped = false; this.jumpShield = 0;
       if (!this.boarding) this.setBall(true);
       this.jumpedThisFrame = true; this.emit('jump');
       this.airMoveAndCollide();
@@ -261,8 +266,8 @@
     // --------------------------------------------------------------- air ----
     airStep() {
       const inp = this.lockInput ? Player.NO_INPUT : this.input;
-      // S3K: pressing jump again mid-jump is the transformation input (the game checks the rings)
-      if (inp.jumpPressed && this.jumping && !this.super && !this.boarding && this.abilities.superForm) this.emit('doublejump');
+      // S3K: pressing jump again mid-jump triggers Super Sonic (50+ rings + 7 Emeralds) or Sonic's double jump + Jump Shield (Insta-Shield) when unshielded
+      if (inp.jumpPressed && this.jumping && !this.doubleJumped && !this.super && !this.boarding && (this.abilities.superForm || this.abilities.doubleJump)) this.emit('doublejump');
       if (this.jumping && !inp.jump && this.ysp < -4) this.ysp = -4;
       const shoes = this.speedShoes > 0, B = this.P;
       const top = shoes ? Math.max(12, B.top) : B.top, airAcc = shoes ? B.airAcc * 2 : B.airAcc;
@@ -332,7 +337,7 @@
       this.grounded = true; this.angle = ang; this.groundObj = seg.obj || null;
       this.landed = true; this.emit('land');
       const wasJumping = this.jumping;
-      this.jumping = false; this.springAnim = 0;
+      this.jumping = false; this.springAnim = 0; this.doubleJumped = false; this.jumpShield = 0;
       if (wasJumping || this.hurt || !wasBall) { this.rolling = false; this.setBall(false); }
       else if (this.rolling) { /* keep rolling */ }
       else this.setBall(false);
@@ -374,6 +379,7 @@
     // ------------------------------------------------------- external -------
     springUp(topY, power) {
       this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
+      this.doubleJumped = false; this.jumpShield = 0;
       this.setBall(false); this.y = topY - this.hr; this.ysp = -power; this.controlLock = 0;
       const sp = this.def.anims.spring;
       this.springAnim = (sp && sp.duration) || 48;   // spring pose, then the walk animation (S3K)
@@ -411,11 +417,25 @@
       this.setAnim('dead');            // S3K Kill_Character: anim $18 (arms-out death frame); updateAnim doesn't run while dead
       this.emit('die');
     }
-    // ---- Super Sonic: 50+ rings and a second jump press in the air (S3K-style freeze-frame
-    // transformation, then gold palette, higher speeds and invulnerability; rings drain 1/sec).
+    // ---- Double Jump + Sonic 3 Jump Shield (Insta-Shield) when not using a power-up shield
+    triggerDoubleJump() {
+      const dj = this.abilities.doubleJump;
+      if (!dj || this.doubleJumped || this.shield || this.super || this.boarding) return false;
+      this.doubleJumped = true;
+      this.jumping = true;
+      this.springAnim = 0;
+      this.setBall(true);
+      this.ysp = Math.min(this.ysp, -(dj.jmp || 5.5));
+      this.jumpShield = dj.shieldFrames || 18;
+      if (this.def.anims.doublejump) this.setAnim('doublejump');
+      this.emit('instashield');
+      return true;
+    }
+    // ---- Super Sonic: 50+ rings, all 7 Chaos Emeralds, and a second jump press in the air
+    // (S3K-style freeze-frame transformation, then gold palette, higher speeds and invulnerability; rings drain 1/sec).
     startTransform() {
       this.transforming = this.abilities.superForm.transformFrames; this.xsp = 0; this.ysp = 0; this.gsp = 0;
-      this.jumping = false; this.rolling = false; this.spindash = -1;
+      this.jumping = false; this.rolling = false; this.spindash = -1; this.jumpShield = 0;
       this.emit('transform');
     }
     updateTransform() {
@@ -430,6 +450,7 @@
       this.ball = false; this.rolling = false; this.jumping = false; this.dead = false; this.hurt = false;
       this.invuln = 0; this.layer = 1; this.facing = 1; this.controlLock = 0; this.spindash = -1;
       this.shield = null; this.speedShoes = 0; this.invincible = 0; this.boarding = false; this.lockInput = false;
+      this.doubleJumped = false; this.jumpShield = 0;
       this.super = false; this.transforming = 0; this.victory = false; this.idleTimer = 0; this.balance = 0;
       this.anim = 'idle'; this.animFrame = 0;
     }
@@ -447,7 +468,7 @@
       else if (this.hurt) next = 'hurt';
       else if (this.boarding) next = this.grounded ? 'board' : 'boardjump';
       else if (this.spindash >= 0) next = 'spindash';
-      else if (!this.grounded) next = this.springAnim > 0 && !this.ball ? 'spring' : (this.ball ? 'roll' : 'fall');
+      else if (!this.grounded) next = this.hasJumpShield && this.def.anims.doublejump ? 'doublejump' : (this.springAnim > 0 && !this.ball ? 'spring' : (this.ball ? 'roll' : 'fall'));
       else if (this.rolling) next = 'roll';
       else if (this.skidding) next = 'skid';
       else if (this.pushing && gs < 0.5) next = 'push';

@@ -12,6 +12,7 @@
       this.headless = !!opts.headless;
       this.level = G.buildLevel();
       this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
+      this.emeralds = opts.emeralds !== undefined ? opts.emeralds : 7;   // all 7 Chaos Emeralds collected by Act 3
       this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
       this.cam = { x: 0, y: 0 };
       this.camBounds = Object.assign({}, this.level.bounds);
@@ -20,7 +21,7 @@
       this.boss = null; this.bossArena = null; this.bossMusic = false;
       this.results = null; this.titleCardT = 0; this.muted = false;
       this.keys = {}; this.input = { left: false, right: false, up: false, down: false, jump: false, start: false };
-      this.prevStart = false; this.prevDebugKey = false;
+      this.prevStart = false; this.prevDebugKey = false; this.prevEmeraldKey = false;
       this.sonic = new G.Player(this.level, this.level.start.x, this.level.start.y, 'sonic');
       this.tails = new G.Player(this.level, this.level.start.x - 40, this.level.start.y, 'tails', { cpu: true });
       this.players = [this.sonic, this.tails];
@@ -130,6 +131,8 @@
       i.start = !!(k.Enter);
       if (k.Backquote && !this.prevDebugKey) this.debug = !this.debug;
       this.prevDebugKey = !!k.Backquote;
+      if (k.KeyE && !this.prevEmeraldKey) { this.emeralds = this.emeralds >= 7 ? 0 : 7; this.sfx('emerald'); }
+      this.prevEmeraldKey = !!k.KeyE;
     }
 
     // ----------------------------------------------------------------- step --
@@ -210,9 +213,18 @@
         case 'dashrelease': this.sfx('dashrelease'); break;
         case 'hurt': this.sfx('hurt'); break;
         case 'doublejump': {
-          // Super form: needs superForm.rings (50) rings; only the player character can transform
+          // 1) Super Sonic: 50+ rings AND all 7 Chaos Emeralds -> transform
           const sf = p.abilities.superForm;
-          if (sf && !p.cpu && this.state === 'play' && this.rings >= sf.rings) { p.startTransform(); this.sfx('transform'); }
+          if (sf && !p.cpu && this.state === 'play' && this.rings >= sf.rings && this.emeralds >= (sf.emeralds || 7)) {
+            p.doubleJumped = true;
+            p.startTransform();
+            this.sfx('transform');
+            break;
+          }
+          // 2) Otherwise: mid-air double jump + Sonic 3 Jump Shield (Insta-Shield) when not using a power-up shield
+          if (p.abilities.doubleJump && !p.shield && !p.doubleJumped && !p.super) {
+            if (p.triggerDoubleJump()) this.sfx('instashield');
+          }
           break;
         }
         case 'super': this.superTimer = 0; this.sfx('music:super'); break;
@@ -280,7 +292,7 @@
     const renderer = new G.Renderer(game, canvas);
     const audio = game.audio = new G.Audio();
     const keys = game.keys;
-    const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyX', 'KeyJ', 'KeyK', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Enter', 'KeyR', 'KeyM', 'Backquote'];
+    const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyX', 'KeyJ', 'KeyK', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Enter', 'KeyR', 'KeyM', 'KeyE', 'Backquote'];
     window.addEventListener('keydown', (e) => {
       if (KEYS.indexOf(e.code) >= 0) e.preventDefault();
       if (e.repeat) return;

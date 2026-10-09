@@ -7,7 +7,8 @@ Star Pointer), and Dr. Robotnik's Ice Cap end-boss machine. Vanilla JS, no build
 > **Artwork note.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, the Ice Cap end-boss
 > machine) and the Death Egg use the original Sega Genesis *Sonic 3* frames and palettes, decoded from
 > the community Sonic 3 & Knuckles disassembly and stored RLE-packed in `js/characters/*.js`. Tiles,
-> badniks, objects and music are original procedural art / chiptune (`js/sprites.js`, `js/audio.js`).
+> badniks and objects are original procedural art (`js/sprites.js`); the music is an original Genesis-style FM
+> soundtrack synthesised in the browser (`js/synth.js`, `js/soundtrack.js`).
 > Personal fan project; Sonic, Tails, Dr. Robotnik and all related art are © SEGA.
 
 ## Run
@@ -19,7 +20,8 @@ python3 -m http.server 8765
 # then open http://localhost:8765/index.html
 ```
 
-`spritesheet.html` shows every generated sprite (handy for tweaking art).
+`spritesheet.html` shows every generated sprite (handy for tweaking art); `soundtest.html` plays every
+music track (also built as a single file: `dist/soundtest.html`).
 
 ### Single-file build (for chat embeds, e-mail, USB sticks…)
 
@@ -123,6 +125,35 @@ S3.Characters.tails.ai.delay = 8;                     // Tails follows more tigh
 S3.Characters.robotnik.boss.fireEvery = 90;           // boss shoots more often (next fight)
 ```
 
+## Soundtrack (Genesis-style FM synthesis)
+
+All music is generated in the browser — no audio files. `js/synth.js` is a small sound-chip engine:
+YM2612-style 4-operator FM voices (the chip's 8 algorithms, operator-1 feedback, multiple/detune,
+dB-domain ADSR, rate and level key scaling, delayed vibrato, glide/scoop bends), SN76489-style PSG
+squares (2 dB volume steps) plus a 15-bit LFSR noise channel for hi-hats, 8-bit ~11 kHz "DAC" drum
+samples (kick, snare, toms, clap, crash, timpani), Genesis-style hard L/R/centre panning and a Model 1
+style output low-pass. Each song stays inside the console's channel budget (≤6 FM incl. DAC, 3 PSG,
+1 noise).
+
+`js/soundtrack.js` holds the patches and the songs, written as chord charts + 16-step patterns + MML
+melodies. They are **original compositions in the style of Sonic 3 & Knuckles**; tempo and key centre
+of each were measured from the matching reference track on the
+[sonichq.net track list](https://sonichq.net/track-list/sonic-the-hedgehog-3-and-knuckles/)
+(`python3 tools/analyze_reference.py`) and are checked by `test/music_test.js`:
+
+| Cue | Song | Reference | Tempo | Key centre |
+| --- | --- | --- | --- | --- |
+| title screen | Title | S3 Title Screen | 150 | D major |
+| level | Ice Cap Zone Act 3 | Ice Cap Act 1 / 2 | 138 (swung 16ths) | C minor |
+| boss | Ice Cap Boss | Act 2 Boss | 150 | B minor |
+| Super Sonic | Super Sonic | S3 Super Sonic | 124 | D major |
+| act clear | Act Clear (jingle) | Act Cleared | — | G major |
+| 1-up | Extra Life (jingle; the music fades back in after it) | S3 Extra Life | — | G major |
+| game over | Game Over (jingle) | Game Over | 147 | C minor |
+
+`js/audio.js` renders the songs to PCM in the background (≈50× real time; the requested song first)
+and plays them as seamless looping buffers.
+
 ## How the loops never trap Sonic
 
 Loops use the authentic Genesis **two-collision-layer path-swapper** technique plus the
@@ -149,10 +180,12 @@ a "never stuck" assertion (position must keep changing or he must be back on the
 
 ```bash
 node test/loop_test.js   # 20 assertions — loop physics / no-stuck guarantees
-node test/game_test.js   # 75 assertions — headless full game: boarding, ice wall, run to the boss,
+node test/game_test.js   # 76 assertions — headless full game: boarding, ice wall, run to the boss,
                          # boss defeat + capsule + results, damage/scatter/death/respawn,
                          # monitors/springs/spikes/badniks, Tails flight rescue, Super Sonic
                          # (transform, speed, drain, invulnerability, revert), sprite bank, SFX events
+node test/music_test.js  # 44 assertions — soundtrack: cues, channel budget, tempo/key vs references,
+                         # finite/normalised/stereo renders, seamless loops, determinism, speed
 ```
 
 Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation runs in Node.
@@ -170,8 +203,11 @@ Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation ru
 | `js/sprites.js` | Sprite bank: decodes the character frames from the profiles (+ flash / Super palette variants), procedural object art, 5×7 HUD font |
 | `js/objects.js` | Rings, monitors, springs, spikes, icicles, checkpoints, badniks, ice wall/blocks, Robotnik's Ice Cap boss, frost balls, capsule |
 | `js/render.js` | 320×224 renderer, parallax, terrain styling, loop band, HUD, title card, results |
-| `js/audio.js` | Web Audio synth SFX + chiptune level/boss tracks and jingles |
+| `js/synth.js` | Genesis-style sound engine: YM2612-like FM, SN76489-like PSG/noise, DAC drums, song compiler + offline renderer |
+| `js/soundtrack.js` | FM/PSG patches and the songs (chord charts, patterns, MML), with their reference measurements |
+| `js/audio.js` | Web Audio output: synthesized SFX, background music rendering, looping playback, 1-up jingle interrupt |
 | `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
 | `tools/build_single.js` | Bundles everything into `dist/sonic3-icecap.html` (single file, iframe-friendly) |
 | `tools/s3_frames.py` | Re-extracts a Sonic 3 frame (`python3 tools/s3_frames.py sonic 8D`) from the skdisasm map/DPLC/art into a profile sprite entry |
+| `tools/analyze_reference.py` | Measures tempo / key / bass-root motion of the reference tracks the songs are matched to |
 | `test/*.js` | Headless Node test suites |

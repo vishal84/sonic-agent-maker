@@ -73,9 +73,13 @@ const repoFiles = [
   'README.md',
   'index.html',
   'spritesheet.html',
+  'soundtest.html',
   ...scripts,
   'test/loop_test.js',
   'test/game_test.js',
+  'test/music_test.js',
+  'tools/s3_frames.py',
+  'tools/analyze_reference.py',
   'tools/build_single.js',
 ].filter((f) => fs.existsSync(path.join(root, f)));
 
@@ -229,6 +233,13 @@ if (fs.existsSync(userDownloads)) {
   fs.copyFileSync(zipOut, path.join(userDownloads, 'sonic3-icecap.zip'));
   console.log(`synced to ${userDownloads}/sonic3-icecap.html and sonic3-icecap.zip`);
 }
+
+// dist/soundtest.html: the Sound Test page with its scripts inlined (single file)
+const stSrc = fs.readFileSync(path.join(root, 'soundtest.html'), 'utf8');
+const stHtml = stSrc.replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>\n' + fs.readFileSync(path.join(root, f), 'utf8').replace(/<\/script/gi, '<\\/script') + '\n</script>');
+const stOut = path.join(path.dirname(out), 'soundtest.html');
+fs.writeFileSync(stOut, stHtml);
+console.log(`wrote ${path.relative(process.cwd(), stOut)} (${(stHtml.length / 1024).toFixed(0)} KB)`);
 
 console.log(`wrote ${path.relative(process.cwd(), out)} (${(html.length / 1024).toFixed(0)} KB, ${scripts.length} scripts inlined)`);
 console.log(`wrote ${path.relative(process.cwd(), zipOut)} (${(fullZipBuf.length / 1024).toFixed(0)} KB zip archive)`);

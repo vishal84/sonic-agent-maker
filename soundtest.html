@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sonic 3 — Ice Cap Zone Act 3 · Sound Test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; background: #06081c; color: #cfe0ff; font: 13px/1.45 monospace; }
+  .wrap { max-width: 660px; margin: 16px auto; padding: 0 12px; }
+  h1 { font-size: 16px; color: #f8d840; letter-spacing: 1px; margin: 4px 0 6px; }
+  .note { color: #8aa2e8; font-size: 11px; margin: 0 0 10px; }
+  .t { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 6px 0; background: #101848; border: 1px solid #2848a8; border-radius: 6px; }
+  .t button { font: inherit; background: #1838c0; color: #fff; border: 0; border-radius: 4px; padding: 6px 12px; cursor: pointer; min-width: 64px; }
+  .t button.on { background: #c02828; }
+  .name { flex: 1; } .name b { color: #fff; } .meta { color: #8aa2e8; font-size: 11px; }
+  .st { color: #7fe08a; font-size: 11px; min-width: 76px; text-align: right; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>SOUND TEST · ICE CAP ZONE ACT 3</h1>
+  <p class="note">Original tracks for YM2612-style FM + SN76489-style PSG + 8-bit DAC drums, synthesised in your browser by
+    js/synth.js. Written in the style of the Sonic 3 &amp; Knuckles soundtrack: tempo, key centre and groove of each
+    track were measured from the matching reference on the sonichq.net track list. No SEGA melodies are reproduced.</p>
+  <div id="list"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/synth.js"></script>
+<script src="js/soundtrack.js"></script>
+<script>
+(function () {
+  const ST = S3.Soundtrack, list = document.getElementById('list'), cache = {};
+  let ctx = null, out = null, cur = null;
+  const order = ['title', 'level', 'boss', 'super', 'clear', 'oneup', 'gameover'];
+  function track(k) {
+    if (!cache[k]) {
+      const r = S3.Synth.renderSong(ST.songs[k], ST.sampleRate, ST.patches);
+      const b = ctx.createBuffer(2, r.length, r.sampleRate);
+      b.getChannelData(0).set(r.left); b.getChannelData(1).set(r.right);
+      cache[k] = { b, loopStart: r.loopStart, len: r.length, sr: r.sampleRate };
+    }
+    return cache[k];
+  }
+  function stop() {
+    if (!cur) return;
+    try { cur.src.stop(); } catch (e) { /* already stopped */ }
+    cur.btn.textContent = 'PLAY'; cur.btn.classList.remove('on'); cur = null;
+  }
+  for (const k of order) {
+    const s = ST.songs[k], row = document.createElement('div'), btn = document.createElement('button');
+    const name = document.createElement('div'), st = document.createElement('span');
+    row.className = 't'; name.className = 'name'; st.className = 'st'; btn.textContent = 'PLAY';
+    const kind = ST.jingles.indexOf(k) >= 0 ? 'jingle' : 'loops';
+    name.innerHTML = `<b>${s.title}</b><br><span class="meta">${s.bpm} BPM · ${(s.ref && s.ref.key) || ''} · ${kind} · ref: ${(s.ref && s.ref.track) || '-'}</span>`;
+    btn.onclick = () => {
+      if (cur && cur.k === k) { stop(); return; }
+      stop();
+      if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); out = ctx.createGain(); out.gain.value = 0.8; out.connect(ctx.destination); }
+      if (ctx.state === 'suspended') ctx.resume();
+      st.textContent = cache[k] ? '' : 'rendering…';
+      setTimeout(() => {
+        const tr = track(k), src = ctx.createBufferSource();
+        st.textContent = (tr.len / tr.sr).toFixed(1) + ' s';
+        src.buffer = tr.b;
+        if (tr.loopStart !== null) { src.loop = true; src.loopStart = tr.loopStart / tr.sr; src.loopEnd = tr.len / tr.sr; }
+        src.connect(out); src.start();
+        src.onended = () => { if (cur && cur.src === src) stop(); };
+        cur = { k, src, btn }; btn.textContent = 'STOP'; btn.classList.add('on');
+      }, 20);
+    };
+    row.append(btn, name, st); list.appendChild(row);
+  }
+})();
+</script>
+</body>
+</html>

@@ -143,7 +143,7 @@
       }
       if (this.state === 'gameover' || this.state === 'end') {
         this.stateT++;
-        if (startPressed && this.stateT > 60) { this.state = 'title'; this.stateT = 0; }
+        if (startPressed && this.stateT > 60) { this.state = 'title'; this.stateT = 0; this.sfx('music:title'); }
         return;
       }
       if (this.state === 'play' && startPressed && this.titleCardT < 120) { this.paused = !this.paused; this.sfx('pause'); }
@@ -278,7 +278,7 @@
     G.buildSprites();
     const game = new Game({});
     const renderer = new G.Renderer(game, canvas);
-    const audio = new G.Audio();
+    const audio = game.audio = new G.Audio();
     const keys = game.keys;
     const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyX', 'KeyJ', 'KeyK', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Enter', 'KeyR', 'KeyM', 'Backquote'];
     window.addEventListener('keydown', (e) => {
@@ -290,6 +290,7 @@
       if (e.code === 'KeyM') audio.toggleMute();
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('pointerdown', () => audio.resume());   // a click also unlocks audio (title music)
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     // gamepad (optional; getGamepads throws in iframes without the gamepad permission)
     const pollPad = () => {

@@ -1,10 +1,14 @@
-// audio.js — Web Audio synthesized SFX and a small original chiptune sequencer (no sampled assets).
+// audio.js — Web Audio output: synthesized SFX, and the Genesis-style FM soundtrack (js/synth.js +
+// js/soundtrack.js) rendered to PCM in the background and played as looping buffers. Jingles (act
+// clear, game over) replace the music; the 1-up jingle interrupts it and the music then resumes.
 (function (G) {
   'use strict';
-  const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
   class Audio {
-    constructor() { this.ctx = null; this.muted = false; this.pending = 'level'; this.track = null; this.timer = null; this.step = 0; this.nextTime = 0; }
+    constructor() {
+      this.ctx = null; this.muted = false; this.pending = 'title'; this.cur = null; this.resumeTimer = null;
+      this.bank = new MusicBank(); this.bank.start(() => this.pending);
+    }
     resume() {
       if (!this.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -69,7 +73,7 @@
         case 'shield': T({ f0: 400, f1: 800, dur: 0.2, vol: 0.06, type: 'triangle' }); T({ f0: 800, f1: 1200, dur: 0.2, vol: 0.05, type: 'triangle', delay: 0.1 }); break;
         case 'shoes': for (let i = 0; i < 4; i++) T({ f0: 600 + i * 200, dur: 0.08, vol: 0.06, delay: i * 0.06 }); break;
         case 'checkpoint': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1568, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 2093, dur: 0.2, vol: 0.08, delay: 0.2 }); break;
-        case '1up': [784, 988, 1175, 1568, 1175, 1568, 1976].forEach((f, i) => T({ f0: f, dur: 0.12, vol: 0.08, delay: i * 0.09 })); break;
+        case '1up': this.interrupt('oneup'); break;
         case 'bosshit': N({ dur: 0.15, vol: 0.1, freq: 2500, hp: true }); T({ f0: 350, f1: 90, dur: 0.25, vol: 0.12, type: 'square' }); T({ f0: 1200, f1: 400, dur: 0.1, vol: 0.05 }); break;
         case 'capsule': N({ dur: 0.3, vol: 0.1, freq: 1200 }); [523, 659, 784, 1047].forEach((f, i) => T({ f0: f, dur: 0.15, vol: 0.07, delay: 0.1 + i * 0.08 })); break;
         case 'tally': T({ f0: 1400, dur: 0.04, vol: 0.05 }); break;
@@ -82,98 +86,101 @@
     // ---- music ----------------------------------------------------------------
     music(kind) {
       this.pending = kind;
+      if (this.resumeTimer) { clearTimeout(this.resumeTimer); this.resumeTimer = null; }
+      this.resumeAfter = null;
       if (!this.ctx) return;
       this.stopMusic();
-      if (kind === 'stop') return;
-      if (kind === 'clear') { this.jingle([[76, 0], [79, 0.12], [83, 0.24], [88, 0.36], [86, 0.6], [88, 0.72], [91, 0.9]], 0.22); return; }
-      if (kind === 'gameover') { this.jingle([[71, 0], [69, 0.25], [67, 0.5], [66, 0.75], [62, 1.1]], 0.45, 'sawtooth'); return; }
-      this.track = TRACKS[kind] || TRACKS.level;
-      this.step = 0; this.nextTime = this.ctx.currentTime + 0.05;
-      this.timer = setInterval(() => this.schedule(), 25);
+      if (kind === 'stop' || !G.Soundtrack.songs[kind]) return;
+      this.startTrack(kind, 0);
     }
-    stopMusic() { if (this.timer) { clearInterval(this.timer); this.timer = null; } this.track = null; }
-    jingle(notes, dur, type) {
-      for (const [n, d] of notes) this.tone({ f0: mtof(n), dur, vol: 0.09, delay: d, type: type || 'square', bus: this.musBus });
+    startTrack(kind, offset, fadeIn) {
+      const c = this.ctx, tr = this.bank.get(kind, c), t0 = c.currentTime + 0.02;
+      const src = c.createBufferSource(), g = c.createGain();
+      src.buffer = tr.buffer;
+      if (tr.loopStart !== null) { src.loop = true; src.loopStart = tr.loopStart / tr.sampleRate; src.loopEnd = tr.length / tr.sampleRate; }
+      if (fadeIn) { g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(1, t0 + fadeIn); }
+      src.connect(g); g.connect(this.musBus);
+      src.start(t0, offset);
+      this.cur = { kind, src, track: tr, startedAt: t0 - offset };
+      return tr;
     }
-    schedule() {
-      const c = this.ctx, tr = this.track; if (!tr) return;
-      const spb = 60 / tr.bpm / 4; // seconds per 16th
-      while (this.nextTime < c.currentTime + 0.12) {
-        const i = this.step, t = this.nextTime - c.currentTime;
-        const lead = tr.lead[i % tr.lead.length], bass = tr.bass[i % tr.bass.length], arp = tr.arp ? tr.arp[i % tr.arp.length] : 0;
-        if (lead) this.tone({ f0: mtof(lead), dur: spb * (tr.leadLen || 1.6), vol: 0.07, type: 'square', delay: t, bus: this.musBus, att: 0.01 });
-        if (bass) this.tone({ f0: mtof(bass), dur: spb * 1.8, vol: 0.11, type: 'triangle', delay: t, bus: this.musBus });
-        if (arp) this.tone({ f0: mtof(arp), dur: spb * 0.9, vol: 0.03, type: 'sawtooth', delay: t, bus: this.musBus });
-        if (i % 2 === 0) this.noise({ dur: i % 4 === 0 ? 0.05 : 0.025, vol: i % 4 === 0 ? 0.035 : 0.02, freq: 6000, hp: true, delay: t, bus: this.musBus });
-        if (tr.kick && i % 8 === 0) this.tone({ f0: 110, f1: 40, dur: 0.12, vol: 0.12, type: 'sine', delay: t, bus: this.musBus });
-        this.nextTime += spb; this.step++;
-      }
+    stopMusic() { if (this.cur) { try { this.cur.src.stop(); } catch (e) { /* already stopped */ } this.cur = null; } }
+    // playback position of the current track in seconds (wrapped into the loop)
+    position() {
+      const cur = this.cur; if (!cur) return 0;
+      const tr = cur.track, sr = tr.sampleRate, end = tr.length / sr;
+      let t = this.ctx.currentTime - cur.startedAt;
+      if (tr.loopStart !== null && t >= end) { const ls = tr.loopStart / sr; t = ls + (t - ls) % (end - ls); }
+      return Math.max(0, Math.min(t, end));
+    }
+    // play a jingle instead of the music, then fade the music back in where it stopped (S3K 1-up)
+    interrupt(kind) {
+      if (!this.ctx) return;
+      const looping = this.cur && G.Soundtrack.jingles.indexOf(this.cur.kind) < 0;
+      const prev = looping ? { kind: this.cur.kind, at: this.position() } : this.resumeAfter || null;
+      this.stopMusic();
+      const tr = this.startTrack(kind, 0);
+      if (this.resumeTimer) clearTimeout(this.resumeTimer);
+      this.resumeAfter = prev;
+      if (!prev) return;
+      this.resumeTimer = setTimeout(() => {                  // at the jingle's last bar line; its tail keeps ringing
+        this.resumeTimer = null; this.resumeAfter = null;
+        if (this.cur && this.cur.kind === kind) { this.cur = null; this.startTrack(prev.kind, prev.at, 0.6); }
+      }, tr.musicalEnd / tr.sampleRate * 1000);
     }
   }
 
-  // Original compositions (MIDI note numbers; 0 = rest; one entry per 16th note).
-  const _ = 0;
-  const TRACKS = {
-    level: {
-      bpm: 126, leadLen: 1.5,
-      lead: [
-        71, _, 74, _, 76, _, 78, _, 81, _, 78, _, 76, _, 74, _,
-        76, _, _, _, 74, _, 71, _, _, _, _, _, 69, _, 71, _,
-        71, _, 74, _, 76, _, 78, _, 83, _, 81, _, 78, _, 76, _,
-        78, _, _, _, 76, _, 74, _, 71, _, _, _, _, _, _, _,
-        74, _, 76, _, 78, _, 81, _, 83, _, _, _, 81, _, 78, _,
-        76, _, _, _, 78, _, 74, _, 71, _, _, _, 69, _, 66, _,
-        69, _, 71, _, 74, _, 76, _, 78, _, 76, _, 74, _, 71, _,
-        69, _, _, _, 71, _, _, _, _, _, _, _, _, _, _, _,
-      ],
-      bass: [
-        47, _, _, _, 47, _, 59, _, 47, _, _, _, 54, _, 55, _,
-        43, _, _, _, 43, _, 55, _, 43, _, _, _, 50, _, 52, _,
-        45, _, _, _, 45, _, 57, _, 45, _, _, _, 52, _, 54, _,
-        42, _, _, _, 42, _, 54, _, 45, _, _, _, 47, _, 50, _,
-      ],
-      arp: [
-        _, 83, _, 86, _, 90, _, 86, _, 83, _, 86, _, 90, _, 86,
-        _, 79, _, 83, _, 86, _, 83, _, 79, _, 83, _, 86, _, 83,
-        _, 81, _, 84, _, 88, _, 84, _, 81, _, 84, _, 88, _, 84,
-        _, 78, _, 81, _, 85, _, 81, _, 78, _, 81, _, 85, _, 81,
-      ],
-    },
-    boss: {
-      bpm: 160, leadLen: 1.2, kick: true,
-      lead: [
-        64, _, 64, _, 67, _, 64, _, 70, _, 69, _, 67, _, 64, _,
-        62, _, 62, _, 64, _, 62, _, 59, _, _, _, 62, _, 64, _,
-        64, _, 64, _, 67, _, 64, _, 70, _, 72, _, 70, _, 67, _,
-        69, _, _, _, 67, _, 64, _, 62, _, _, _, _, _, _, _,
-      ],
-      bass: [
-        40, 40, _, 40, _, 40, 43, _, 40, 40, _, 40, _, 46, 45, _,
-        38, 38, _, 38, _, 38, 41, _, 38, 38, _, 38, _, 43, 41, _,
-      ],
-      arp: [
-        _, 76, 79, 82, _, 76, 79, 82, _, 76, 79, 82, _, 76, 79, 82,
-        _, 74, 77, 81, _, 74, 77, 81, _, 74, 77, 81, _, 74, 77, 81,
-      ],
-    },
-    super: {   // bright, driving Super Sonic theme
-      bpm: 150, leadLen: 1.3, kick: true,
-      lead: [
-        76, _, 76, _, 80, _, 83, _, 88, _, _, _, 83, _, 80, _,
-        81, _, 80, _, 76, _, 80, _, 83, _, _, _, _, _, _, _,
-        76, _, 76, _, 80, _, 83, _, 88, _, _, _, 90, _, 88, _,
-        83, _, 81, _, 80, _, 76, _, 73, _, _, _, 76, _, _, _,
-      ],
-      bass: [
-        40, _, 40, 52, _, 40, _, 47, 40, _, 40, 52, _, 40, _, 47,
-        45, _, 45, 57, _, 45, _, 52, 47, _, 47, 59, _, 47, _, 54,
-      ],
-      arp: [
-        _, 80, 83, 88, _, 80, 83, 88, _, 80, 83, 88, _, 80, 83, 88,
-        _, 81, 85, 88, _, 81, 85, 88, _, 83, 86, 90, _, 83, 86, 90,
-      ],
-    },
-  };
+  // Renders the soundtrack in the background (a few ms per tick, the requested song first) and
+  // hands out AudioBuffers; a song that isn't finished when it's needed is completed synchronously.
+  class MusicBank {
+    constructor() { this.jobs = {}; this.done = {}; this.timer = null; }
+    start(wanted) {
+      this.wanted = wanted;
+      const tick = () => {
+        this.timer = null;
+        const next = this.next();
+        if (!next) return;
+        const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
+        while ((typeof performance !== 'undefined' ? performance : Date).now() - t0 < 6) { if (this.step(next, 4096)) break; }
+        this.timer = setTimeout(tick, 4);
+      };
+      this.timer = setTimeout(tick, 0);
+    }
+    next() {
+      const order = [this.wanted && this.wanted(), 'title', 'level', 'boss', 'super', 'clear', 'oneup', 'gameover'];
+      return order.find((k) => k && G.Soundtrack.songs[k] && !this.done[k]) || null;
+    }
+    job(kind) {
+      let j = this.jobs[kind];
+      if (!j) {
+        const r = new G.Synth.SongRenderer(G.Soundtrack.songs[kind], G.Soundtrack.sampleRate, G.Soundtrack.patches);
+        j = this.jobs[kind] = { r, L: new Float32Array(r.length), R: new Float32Array(r.length) };
+      }
+      return j;
+    }
+    // render up to n more samples of a song; returns true when it is complete
+    step(kind, n) {
+      if (this.done[kind]) return true;
+      const j = this.job(kind), r = j.r;
+      if (!r.render(j.L, j.R, r.pos + n)) return false;
+      const len = r.finish(j.L, j.R);
+      // keep 16-bit PCM until an AudioBuffer is needed (half the memory of Float32)
+      const q = (x) => { const o = new Int16Array(len); for (let i = 0; i < len; i++) o[i] = Math.round(x[i] * 32767); return o; };
+      this.done[kind] = { L: q(j.L), R: q(j.R), length: len, loopStart: r.loopStart, musicalEnd: r.loopEnd, sampleRate: r.sr, buffer: null };
+      delete this.jobs[kind];
+      return true;
+    }
+    get(kind, ctx) {
+      while (!this.step(kind, 1 << 16)) { /* finish synchronously */ }
+      const d = this.done[kind];
+      if (!d.buffer) {
+        const buf = ctx.createBuffer(2, d.length, d.sampleRate);
+        for (const [ch, src] of [[0, d.L], [1, d.R]]) { const o = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) o[i] = src[i] / 32767; }
+        d.buffer = buf; d.L = d.R = null;
+      }
+      return d;
+    }
+  }
 
   G.Audio = Audio;
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

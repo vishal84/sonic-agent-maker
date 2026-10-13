@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'objects', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'objects', 'badniks/base', 'bosses/base', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -463,6 +463,40 @@ console.log('# 15. Double jump + Sonic 3 Jump Shield (Insta-Shield) + Chaos Emer
   assert(em.dead && g.emeralds === 7, 'collecting the 7th Chaos Emerald brings g.emeralds to 7/7');
   run(g, 60, (i) => ({ jump: i < 2 || (i >= 8 && i < 10) }));
   assert(s.super, 'with 50+ rings AND all 7 Chaos Emeralds, double-jumping transforms Sonic into Super Sonic');
+}
+
+console.log('# 16. Modularity: Pluggable Badnik, Boss and Object registries');
+{
+  assert(typeof G.registerBadnik === 'function' && typeof G.Badniks === 'object', 'Badnik registry G.Badniks and G.registerBadnik exist');
+  assert(G.Badniks.penguinator && G.Badniks.starpointer, 'default Badniks (Penguinator, StarPointer) registered in G.Badniks');
+  assert(G.Objects.Penguinator.prototype instanceof G.Badnik, 'Penguinator extends G.Badnik base class');
+  assert(G.Objects.StarPointer.prototype instanceof G.Badnik, 'StarPointer extends G.Badnik base class');
+
+  assert(typeof G.registerBoss === 'function' && typeof G.Bosses === 'object', 'Boss registry G.Bosses and G.registerBoss exist');
+  assert(G.Bosses.eggmobile && G.Bosses.iczboss, 'default Boss (Eggmobile) registered in G.Bosses');
+  assert(G.Objects.Eggmobile.prototype instanceof G.Boss, 'Eggmobile extends G.Boss base class');
+
+  // Test dynamic Badnik registration and factory dispatch
+  class MockBadnik extends G.Badnik {
+    constructor(game, x, y, props) { super(game, x, y, props); this.custom = true; }
+  }
+  G.registerBadnik('mock_badnik', MockBadnik);
+  const mb = G.makeObject({}, { type: 'mock_badnik', x: 100, y: 200 });
+  assert(mb instanceof MockBadnik && mb.custom && mb.x === 100, 'G.makeObject dynamically instantiates new badniks from G.Badniks');
+
+  // Test dynamic Boss registration and factory dispatch
+  class MockBoss extends G.Boss {
+    constructor(game, arena, props) { super(game, arena, props); this.customBoss = true; }
+  }
+  G.registerBoss('mock_boss', MockBoss);
+  const testG = newGame();
+  testG.startBoss({ x1: 7000, x2: 7300, floorY: 768 }, 'mock_boss');
+  assert(testG.boss instanceof MockBoss && testG.boss.customBoss, 'startBoss dynamically instantiates new bosses from G.Bosses');
+
+  // Test dynamic Object registration
+  G.registerObject('custom_item', (game, s) => ({ customItem: true, x: s.x, y: s.y }));
+  const ci = G.makeObject({}, { type: 'custom_item', x: 50, y: 75 });
+  assert(ci && ci.customItem && ci.x === 50, 'G.registerObject custom factories dispatch via G.makeObject');
 }
 
 console.log('# 9. Sound events emitted');

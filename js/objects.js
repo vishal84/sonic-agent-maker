@@ -254,127 +254,7 @@
     }
   }
 
-  // ----------------------------------------------------------- penguinator --
-  class Penguinator extends Obj {
-    constructor(game, x, y, props) {
-      super(game, x, y); this.dir = (props && props.dir) || -1; this.state = 'walk'; this.t = 0; this.cool = 60; this.frame = 0;
-    }
-    get cy() { return this.y - 12; }
-    footing(dx) {
-      const L = this.level;
-      const wall = L.raycast(this.x, this.y - 10, this.dir, 0, 14, 1, { noPlatform: true });
-      const ground = L.raycast(this.x + this.dir * 10, this.y - 16, 0, 1, 28, 1, {});
-      return !wall && !!ground;
-    }
-    move(speed) {
-      if (!this.footing()) return false;
-      this.x += this.dir * speed;
-      const g = this.level.raycast(this.x, this.y - 16, 0, 1, 28, 1, {});
-      if (g) this.y = g.y;
-      return true;
-    }
-    update() {
-      const g = this.game;
-      this.frame++;
-      if (this.state === 'walk') {
-        if (!this.move(1)) this.dir = -this.dir;
-        if (this.cool > 0) this.cool--;
-        else for (const p of this.players) {
-          if (touchable(p) && sgn(p.x - this.x) === this.dir && Math.abs(p.x - this.x) < 128 && Math.abs(p.y - this.cy) < 48) { this.state = 'slide'; this.t = 0; break; }
-        }
-      } else if (this.state === 'slide') {
-        this.t++;
-        if (!this.move(4) || this.t > 60) { this.state = 'stand'; this.t = 0; }
-      } else {
-        if (++this.t > 30) { this.state = 'walk'; this.cool = 120; }
-      }
-      for (const p of this.players) {
-        const pad = p.attackPad || 0;
-        if (!touchable(p) || !overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, this.x, this.cy, 10, 12)) continue;
-        if (p.canHurtEnemies) { g.killBadnik(this, p); return; }
-        p.takeDamage(this.x, g);
-      }
-    }
-    draw(ctx) {
-      let n;
-      if (this.state === 'slide') {
-        n = this.t < 6 ? 'penguinator_dive' : ((this.frame >> 2) & 1 ? 'penguinator_slide1' : 'penguinator_slide');
-      } else if (this.state === 'stand') {
-        n = 'penguinator0';
-      } else {
-        n = 'penguinator' + [0, 1, 0, 2][(this.frame >> 3) & 3];
-      }
-      G.blit(ctx, n, this.x, this.y, { flip: this.dir < 0 });
-    }
-  }
 
-  // ----------------------------------------------------------- star pointer --
-  class StarPointer extends Obj {
-    constructor(game, x, y) {
-      super(game, x, y);
-      const fh = game.level && game.level.raycast(x, y + 8, 0, 1, 260, 1, {});
-      this.x0 = x;
-      this.cy0 = fh ? fh.y - 68 : y + 48;
-      this.yy = this.cy0;
-      this.y = this.cy0;
-      this.state = 'patrol';
-      this.t = 0;
-      this.angle = 0;
-      this.orbDist = 16;
-    }
-    get spiky() { return this.state !== 'launched'; }
-    update() {
-      const g = this.game;
-      this.t++;
-      if (this.state === 'patrol') {
-        this.x = this.x0 + Math.sin(this.t * 0.03) * 20;
-        this.yy = this.cy0 + Math.sin(this.t * 0.06) * 4;
-        this.angle += 0.05;
-        for (const p of this.players) {
-          if (touchable(p) && Math.abs(p.x - this.x) < 120 && Math.abs(p.y - this.yy) < 96) {
-            this.state = 'windup'; this.t = 0; break;
-          }
-        }
-      } else if (this.state === 'windup') {
-        this.angle += 0.14;
-        if (this.t >= 20) { this.state = 'launched'; this.t = 0; }
-      } else {
-        this.orbDist += 3;
-        this.angle += 0.08;
-        this.yy = this.cy0 + Math.sin(this.t * 0.05) * 4;
-      }
-      this.y = this.yy;
-      for (const p of this.players) {
-        if (!touchable(p)) continue;
-        const pad = p.attackPad || 0;
-        // Central body: jumping/rolling/Insta-Shield destroys Star Pointer; uncurled touch hurts.
-        if (overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, this.x, this.yy, 8, 8)) {
-          if (p.canHurtEnemies) { g.killBadnik(this, p); return; }
-          p.takeDamage(this.x, g);
-          continue;
-        }
-        // Orbiting spiky ice orbs hurt on contact unless the player is invincible/Super.
-        if (this.orbDist < 160 && !p.protected) {
-          for (let k = 0; k < 4; k++) {
-            const a = this.angle + k * (Math.PI / 2);
-            const ox = this.x + Math.cos(a) * this.orbDist, oy = this.yy + Math.sin(a) * this.orbDist;
-            if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, ox, oy, 6, 6)) { p.takeDamage(ox, g); break; }
-          }
-        }
-      }
-    }
-    draw(ctx) {
-      G.blit(ctx, 'starpointer_in', this.x, this.yy, { flip: Math.cos(this.t * 0.03) > 0 });
-      if (this.orbDist < 180) {
-        for (let k = 0; k < 4; k++) {
-          const a = this.angle + k * (Math.PI / 2);
-          G.blit(ctx, 'starpointer_orb', this.x + Math.cos(a) * this.orbDist, this.yy + Math.sin(a) * this.orbDist);
-        }
-      }
-    }
-  }
-
-  // -------------------------------------------------------- moving platform --
   class MovingPlatform extends Obj {
     constructor(game, x, y, props) {
       super(game, x, y); props = props || {};
@@ -462,180 +342,6 @@
   }
 
   // ------------------------------------------------------------------ boss --
-  class BossTrigger extends Obj {
-    constructor(game, x, y, props) { super(game, x, y); this.arena = props; this.fired = false; this.always = true; }
-    update() {
-      const s = this.game.sonic;
-      if (!this.fired && !s.dead && s.x > this.arena.x1 + 40) { this.fired = true; this.game.startBoss(this.arena); }
-    }
-  }
-
-  // Robotnik riding the Sonic 3 Ice Cap Zone end-boss machine (Obj_ICZEndBoss): Egg Mobile cockpit
-  // on a freezer body with a telescoping spiked platform (its top is standable, its underside
-  // hurts) that lobs frost balls. Art, palettes and every tunable: S3.Characters.robotnik.
-  class Eggmobile extends Obj {
-    constructor(game, arena) {
-      const R = G.Characters.robotnik, B = R.boss;
-      super(game, arena.x2 - 80, arena.floorY - 192 - 56);
-      this.R = R; this.B = B; this.arena = arena; this.baseY = arena.floorY - B.hoverHeight;
-      this.hp = B.hp; this.state = 'enter'; this.t = 0; this.flash = 0; this.dir = -1; this.facing = -1;
-      this.ext = 0; this.retracting = false; this.escaping = false;   // platform extension (px)
-      this.always = true; this.z = 3;
-      this.solid(this.x - B.platformHalfW, this.y, B.platformHalfW * 2, 8, true);
-      this.dyn.active = false; this.platX = this.x; this.platY = this.y;
-    }
-    get flip() { return this.facing > 0; }       // the art faces left
-    get tucked() { return this.ext < 4; }
-    box(b, dy) { return { x: this.x + (this.flip ? -b.x : b.x), y: this.y + b.y + (dy || 0), w: b.w, h: b.h }; }
-    // S3K Obj_RobotnikHead: frames 0/1 normally, 2 while hit (flashing), 3 once defeated
-    headSprite() {
-      const A = this.R.anims;
-      if (this.state === 'defeated' || this.state === 'escape') return G.anim.at(A.defeated, 0);
-      if (this.flash > 0) return G.anim.at(A.hurt, 0);
-      return G.anim.at(A.head, this.game.frame);
-    }
-    update() {
-      const g = this.game, s = g.sonic, A = this.arena, B = this.B;
-      this.t++;
-      if (this.flash > 0) this.flash--;
-      switch (this.state) {
-        case 'enter':                                  // descend into the arena
-          this.y = Math.min(this.baseY, this.y + B.enterSpeed);
-          if (this.y >= this.baseY) { this.state = 'patrol'; this.t = 0; }
-          break;
-        case 'patrol': {                               // drift and bob, platform lowered, frost balls
-          this.x += this.dir * B.patrolSpeed;
-          if (this.x < A.x1 + B.patrolMargin) this.dir = 1; else if (this.x > A.x2 - B.patrolMargin) this.dir = -1;
-          this.facing = this.dir;
-          this.y = this.baseY + Math.sin(this.t * B.swingRate) * B.swingAmp;
-          this.retracting = this.t >= B.patrolFrames - B.platformDrop / B.platformSpeed;
-          this.ext = clamp(this.ext + (this.retracting ? -B.platformSpeed : B.platformSpeed), 0, B.platformDrop);
-          if (this.t % B.fireEvery === B.fireAt) this.fire();
-          if (this.t >= B.patrolFrames && this.ext === 0) { this.state = 'dip'; this.t = 0; this.retracting = false; }
-          break;
-        }
-        case 'dip': {                                  // swoop down over Sonic, platform tucked in
-          const low = A.floorY - B.dipHeight, d1 = B.dipDown, d2 = d1 + B.dipHold, d3 = d2 + B.dipUp;
-          if (this.t <= d1) { const k = this.t / d1; this.y = this.baseY + (low - this.baseY) * (1 - (1 - k) * (1 - k)); }
-          else if (this.t <= d2) this.y = low;
-          else if (this.t <= d3) { const k = (this.t - d2) / B.dipUp; this.y = low + (this.baseY - low) * k * k; }
-          else { this.state = 'patrol'; this.t = 0; }
-          if (this.t <= d2) { this.x += clamp(s.x - this.x, -B.dipTrack, B.dipTrack); if (Math.abs(s.x - this.x) > 8) this.facing = sgn(s.x - this.x); }
-          this.x = clamp(this.x, A.x1 + 40, A.x2 - 40);
-          break;
-        }
-        case 'defeated':
-          if (this.t % B.explodeEvery === 0) { g.add(new Explosion(g, this.x + (Math.random() - 0.5) * 56, this.y + (Math.random() - 0.3) * 48)); g.sfx('explosion'); }
-          this.y += Math.sin(this.t * 0.5) * 0.5;
-          if (this.t > B.defeatFrames) this.breakApart();
-          break;
-        case 'escape':                                 // Obj_RobotnikShipReady / Escape: rise, then flee right
-          if (this.y > this.escapeY) { this.y -= 1; this.escaping = false; }
-          else { this.x += B.escapeSpeed; this.escaping = true; }
-          if (this.x > A.x2 + B.escapeExit) { this.destroy(); g.bossDefeated(); return; }
-          break;
-      }
-      this.updatePlatform();
-      if (this.state === 'defeated' || this.state === 'escape') return;
-      for (const p of this.players) {
-        if (!touchable(p)) continue;
-        const pad = p.attackPad || 0;
-        const hb = this.box(this.tucked ? B.hitboxTucked : B.hitbox);
-        if (overlap(p.x, p.y, p.wr + pad, p.hr - 2 + pad, hb.x, hb.y, hb.w, hb.h)) {
-          if (p.canHurtEnemies) { if (this.flash === 0) this.hit(p); }
-          else p.takeDamage(this.x, g);
-        } else if (!this.tucked) {
-          const sp = this.box(B.spikes, this.ext);
-          if (hitsPlayer(p, sp.x, sp.y, sp.w, sp.h)) p.takeDamage(this.x, g);
-        }
-      }
-    }
-    // the fully lowered platform is a one-way solid that carries whoever stands on it
-    updatePlatform() {
-      const B = this.B, d = this.dyn;
-      const px = this.x, py = this.y + B.platformTop + this.ext, dx = px - this.platX, dy = py - this.platY;
-      this.platX = px; this.platY = py;
-      if (d.active) for (const p of this.players) if (p.grounded && p.groundObj === this) { p.x += dx; p.y += dy; }
-      d.set(px - B.platformHalfW, py, B.platformHalfW * 2, 8);
-      d.active = this.state === 'patrol' && !this.retracting && this.ext >= B.platformDrop;
-    }
-    hit(p) {
-      const B = this.B;
-      this.hp--; this.flash = B.flashFrames; this.game.sfx('bosshit');
-      const away = p.x < this.x ? -1 : 1;
-      if (p.grounded) { p.gsp = away * Math.max(3, Math.abs(p.gsp)); }
-      else { p.ysp = p.ysp > 0 ? -p.ysp : Math.max(p.ysp, -2) - 1; p.xsp = away * Math.max(2, Math.abs(p.xsp)); }
-      if (this.hp <= 0) { this.state = 'defeated'; this.t = 0; this.flash = 0; this.game.addScore(B.score); this.game.bossExploding(); }
-    }
-    // the machine falls apart and Robotnik flies off in the bare Egg Mobile
-    breakApart() {
-      const g = this.game, f = this.flip ? -1 : 1;
-      for (const d of this.B.debris) {
-        const ext = d.sprite === 'iczboss_platform' ? this.ext : 0;
-        g.add(new Debris(g, d.sprite, this.x + d.dx * f, this.y + d.dy + ext, d.xsp * f, d.ysp, d.spin * f, this.flip));
-      }
-      for (let i = 0; i < 4; i++) g.add(new Explosion(g, this.x + (Math.random() - 0.5) * 48, this.y + Math.random() * 40));
-      g.sfx('explosion');
-      this.state = 'escape'; this.t = 0; this.ext = 0; this.facing = 1;
-      this.escapeY = Math.max(g.cam.y + this.B.escapeTop, this.y - this.B.escapeRise);   // stay in view
-    }
-    fire() {
-      const s = this.game.sonic, B = this.B, T = B.shotFrames, grav = B.shotGravity;
-      const ox = this.x, oy = this.y + (this.tucked ? 40 : B.parts.platform.dy + this.ext + 12);
-      const tx = clamp(s.x + s.xsp * 20, this.arena.x1 + 24, this.arena.x2 - 24), ty = this.arena.floorY - 8;
-      const xsp = (tx - ox) / T, ysp = (ty - oy) / T - 0.5 * grav * T;
-      this.game.add(new FreezeShot(this.game, ox, oy, xsp, ysp, grav, this.arena.floorY));
-      this.game.sfx('shoot');
-    }
-    draw(ctx) {
-      const P = this.B.parts, flip = this.flip, g = this.game;
-      const at = (name, part, dy) => { const p = P[part]; G.blit(ctx, name, this.x + (flip ? -p.dx : p.dx), this.y + p.dy + (dy || 0), { flip }); };
-      if (this.state === 'escape') {
-        at(this.headSprite(), 'head');
-        at('eggmobile', 'cockpit');
-        if (this.escaping && (g.frame & 1)) at('eggmobile_flame', 'flame');
-        return;
-      }
-      const fl = this.flash > 0 && (g.frame & 1) ? '_flash' : '';     // Pal_ICZEndBoss hit flash
-      at('iczboss_pole' + fl, 'pole', this.ext * P.pole.follow);
-      at('iczboss_platform' + fl, 'platform', this.ext);
-      at(this.headSprite(), 'head');
-      at('eggmobile_cockpit', 'cockpit');
-      at('iczboss_body' + fl, 'body');
-      at((this.state === 'defeated' ? 'iczboss_engine_broken' : 'iczboss_engine') + fl, 'engine');
-    }
-  }
-
-  class FreezeShot extends Obj {
-    constructor(game, x, y, xsp, ysp, grav, floorY) { super(game, x, y); this.xsp = xsp; this.ysp = ysp; this.g = grav; this.floorY = floorY; this.always = true; this.z = 3; this.life = 240; }
-    update() {
-      this.x += this.xsp; this.y += this.ysp; this.ysp += this.g;
-      if (--this.life <= 0) { this.dead = true; return; }
-      if (this.ysp > 0) {
-        const h = this.level.raycast(this.x, this.y - 6, 0, 1, 6 + this.ysp + 1, 1, {});
-        if (h && h.t <= 6 + this.ysp + 1) { this.freeze(h.y); return; }
-      }
-      for (const p of this.players) {
-        if (hitsPlayer(p, this.x, this.y, 6, 6)) { p.takeDamage(this.x, this.game); this.dead = true; G.shards(this.game, this.x, this.y, 6, ICE_COLORS); return; }
-      }
-    }
-    freeze(fy) {
-      this.dead = true; this.game.sfx('freeze');
-      G.shards(this.game, this.x, fy - 4, 8, ICE_COLORS, { up: 2.5 });
-      this.game.add(new FrostCloud(this.game, this.x, fy - 14));
-      // Don't spawn a block on top of a player; just shatter.
-      for (const p of this.players) if (!p.dead && Math.abs(p.x - this.x) < 26 && Math.abs(p.y - (fy - 16)) < 40) return;
-      this.game.add(new IceBlock(this.game, this.x, fy));
-    }
-    draw(ctx) { G.blit(ctx, 'frost_ball', this.x, this.y); }
-  }
-
-  // ICZ end-boss frost puff (Map_ICZEndBoss frames $B-$F), purely visual
-  class FrostCloud extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.t = 0; this.always = true; this.z = 4; this.a = G.Characters.robotnik.anims.frostCloud; }
-    update() { if (++this.t >= G.anim.frames(this.a).length * this.a.speed) this.dead = true; }
-    draw(ctx) { G.blit(ctx, G.anim.at(this.a, this.t), this.x, this.y); }
-  }
 
   class Capsule extends Obj {
     constructor(game, x, floorY) {
@@ -694,23 +400,54 @@
     draw(ctx) { G.blit(ctx, 'emerald' + this.index, this.x, this.y); }
   }
 
+  // ------------------------------------------------------------- registries --
+  G.CustomObjects = G.CustomObjects || {};
+  G.Badniks = G.Badniks || {};
+  G.Bosses = G.Bosses || {};
+
+  G.registerObject = function (type, factory) { G.CustomObjects[type] = factory; };
+  G.registerBadnik = function (type, cls) {
+    G.Badniks[type] = cls;
+    if (G.Objects) G.Objects[cls.name] = cls;
+  };
+  G.registerBoss = function (type, cls) {
+    G.Bosses[type] = cls;
+    if (G.Objects) G.Objects[cls.name] = cls;
+  };
+
   // --------------------------------------------------------------- factory --
   G.makeObject = function (game, s) {
+    if (G.CustomObjects[s.type]) return G.CustomObjects[s.type](game, s);
+    if (G.Badniks[s.type]) return new G.Badniks[s.type](game, s.x, s.y, s);
+    if (G.Bosses[s.type]) return new G.Bosses[s.type](game, s.arena || s, s);
     switch (s.type) {
-      case 'ring': return new Ring(game, s.x, s.y);
-      case 'monitor': return new Monitor(game, s.x, s.y, s.item);
-      case 'spring': return new Spring(game, s.x, s.y, s);
-      case 'spikes': return new Spikes(game, s.x, s.y);
-      case 'icicle': return new Icicle(game, s.x, s.y);
-      case 'checkpoint': return new Checkpoint(game, s.x, s.y, s);
-      case 'penguinator': return new Penguinator(game, s.x, s.y, s);
-      case 'starpointer': return new StarPointer(game, s.x, s.y);
-      case 'platform': return new MovingPlatform(game, s.x, s.y, s);
-      case 'icewall': return new IceWall(game, s.x, s.y);
-      case 'bosstrigger': return new BossTrigger(game, s.x, s.y, s);
-      case 'emerald': return new ChaosEmerald(game, s.x, s.y, s.index);
+      case "ring": return new Ring(game, s.x, s.y);
+      case "monitor": return new Monitor(game, s.x, s.y, s.item);
+      case "spring": return new Spring(game, s.x, s.y, s);
+      case "spikes": return new Spikes(game, s.x, s.y);
+      case "icicle": return new Icicle(game, s.x, s.y);
+      case "checkpoint": return new Checkpoint(game, s.x, s.y, s);
+      case "platform": return new MovingPlatform(game, s.x, s.y, s);
+      case "icewall": return new IceWall(game, s.x, s.y);
+      case "bosstrigger": {
+        const BT = (G.Objects && G.Objects.BossTrigger) || G.BossTrigger;
+        return BT ? new BT(game, s.x, s.y, s) : null;
+      }
+      case "emerald": return new ChaosEmerald(game, s.x, s.y, s.index);
       default: return null;
     }
   };
-  G.Objects = { Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Icicle, Checkpoint, Penguinator, StarPointer, MovingPlatform, IceWall, IceBlock, Debris, Explosion, Animal, BossTrigger, Eggmobile, FreezeShot, FrostCloud, Capsule, ChaosEmerald };
-})(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));
+
+  G.Objects = Object.assign(G.Objects || {}, {
+    Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Icicle, Checkpoint,
+    MovingPlatform, IceWall, IceBlock, Debris, Explosion, Animal, Capsule, ChaosEmerald
+  });
+
+  if (typeof module !== "undefined" && typeof require === "function") {
+    try {
+      const _p = require("path");
+      require(_p.join(__dirname, "badniks", "base.js"));
+      require(_p.join(__dirname, "bosses", "base.js"));
+    } catch (e) {}
+  }
+})(typeof window !== "undefined" ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

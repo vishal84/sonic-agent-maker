@@ -96,11 +96,12 @@
       }
       this.rings = 0; this.sfx('ringloss');
     }
-    startBoss(arena) {
+    startBoss(arena, bossType) {
       this.bossArena = arena;
       // lock the camera to the arena: ceiling to floor in view
       this.camBounds = { x1: arena.x1, y1: arena.floorY - 192, x2: arena.x2, y2: arena.floorY + 32 };
-      this.boss = this.add(new G.Objects.Eggmobile(this, arena));
+      const BossClass = (G.Bosses && G.Bosses[bossType || arena.bossType || 'eggmobile']) || G.Objects.Eggmobile;
+      this.boss = this.add(new BossClass(this, arena));
       this.bossMusic = true; this.sfx('music:boss');
     }
     bossExploding() { this.sfx('music:stop'); }

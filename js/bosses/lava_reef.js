@@ -1120,25 +1120,34 @@
       const x1 = Math.round(this.magmaX1);
       const w = Math.round(this.magmaX2 - this.magmaX1);
       const topY = Math.round(this.floorY - this.magmaHeight);
-      const h = Math.round(this.magmaHeight + 18);
+      const bottomY = Math.round(this.floorY + 1);
+      const h = Math.max(0, bottomY - topY);
 
-      // Deep molten crimson body + mid glowing orange layer
-      ctx.fillStyle = '#900000';
-      ctx.fillRect(x1, topY + 2, w, h);
-      ctx.fillStyle = '#D82400';
-      ctx.fillRect(x1, topY + 1, w, Math.min(10, h));
+      // Deep molten crimson body + mid glowing orange layer (clipped cleanly at floorY)
+      if (h > 2) {
+        ctx.fillStyle = '#900000';
+        ctx.fillRect(x1, topY + 2, w, h - 2);
+      }
+      if (h > 1) {
+        ctx.fillStyle = '#D82400';
+        ctx.fillRect(x1, topY + 1, w, Math.min(8, h - 1));
+      }
 
       // Animated pixel-stepped molten surface wave & bright yellow-gold crust
       for (let rx = 0; rx < w; rx += 4) {
         const wave = Math.round(Math.sin((rx * 0.08) + f * 0.14) * 1.5);
         const segW = Math.min(4, w - rx);
-        ctx.fillStyle = '#FC6C00';
-        ctx.fillRect(x1 + rx, topY + wave, segW, 5);
-        ctx.fillStyle = '#FCB400';
-        ctx.fillRect(x1 + rx, topY + wave, segW, 2);
+        const sy = Math.min(bottomY - 1, topY + wave);
+        const crustH = Math.min(5, bottomY - sy);
+        if (crustH > 0) {
+          ctx.fillStyle = '#FC6C00';
+          ctx.fillRect(x1 + rx, sy, segW, crustH);
+          ctx.fillStyle = '#FCB400';
+          ctx.fillRect(x1 + rx, sy, segW, Math.min(2, crustH));
+        }
         if (((rx >> 2) + (f >> 2)) % 5 === 0) {
           ctx.fillStyle = '#FCFC48';
-          ctx.fillRect(x1 + rx, topY + wave - 1, Math.min(2, segW), 2);
+          ctx.fillRect(x1 + rx, sy - 1, Math.min(2, segW), Math.min(2, bottomY - (sy - 1)));
         }
       }
 

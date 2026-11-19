@@ -847,9 +847,11 @@
       }
       G.blit(ctx, 'sonic_idle', 120, 160, {}); G.blit(ctx, 'tails_idle_wag' + ((f >> 3) & 3), 180, 160, { flip: true });
       G.blit(ctx, 'ring' + ((f >> 3) & 3), 150, 140);
-      if (f & 32) G.drawText(ctx, 'PRESS ENTER', 116, 190, '#1838c0', '#c0d4ff');
-      G.drawText(ctx, 'ARROWS MOVE  Z/X/SPACE JUMP  DOWN+JUMP SPINDASH', 8, 206, '#2848a8');
-      G.drawText(ctx, 'ENTER PAUSE  R RESTART  M MUTE  ` DEBUG', 36, 214, '#2848a8');
+      if (f & 32) G.drawText(ctx, 'PRESS ENTER', 116, 186, '#1838c0', '#c0d4ff');
+      const h1 = 'ARROWS MOVE  Z JUMP  DOWN+Z SPINDASH';
+      const h2 = 'ENTER PAUSE  R RESTART  M MUTE';
+      G.drawText(ctx, h1, Math.round((W - G.textWidth(h1)) / 2), 203, '#2848a8');
+      G.drawText(ctx, h2, Math.round((W - G.textWidth(h2)) / 2), 213, '#2848a8');
       // snow
       this.drawSnow(ctx, W);
     }

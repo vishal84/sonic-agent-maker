@@ -338,6 +338,199 @@
     draw(ctx) { G.blit(ctx, 'emerald' + this.index, this.x, this.y); }
   }
 
+  // ----------------------------------------------------------- light switch --
+  // Sandopolis/Act 2 pullable ceiling light switch: restores level light & banishes ghosts.
+  class LightSwitch extends Obj {
+    constructor(game, x, y, props) {
+      super(game, x, y);
+      props = props || {};
+      this.chainLen = props.chainLen !== undefined ? props.chainLen : 64;
+      this.ceilY = props.ceilY !== undefined ? Math.min(props.ceilY, y - 16) : (y - this.chainLen);
+      this.duration = props.duration;
+      this.pullOffset = 0;
+      this.pulledT = 0;
+      this.cool = 0;
+      this.always = false;
+      this.z = 1;
+    }
+    update() {
+      if (this.cool > 0) this.cool--;
+      if (this.pulledT > 0) {
+        this.pulledT--;
+        this.pullOffset = Math.round(14 * (this.pulledT / 24));
+      } else {
+        this.pullOffset = 0;
+      }
+      if (this.cool === 0) {
+        for (const p of this.players) {
+          if (hitsPlayer(p, this.x, this.y + this.pullOffset, 14, 20)) {
+            this.pullOffset = 14;
+            this.pulledT = 24;
+            this.cool = 45;
+            if (this.game.pullLightSwitch) this.game.pullLightSwitch(this.duration);
+            G.shards(this.game, this.x, this.y + this.pullOffset, 10, ['#ffffff', '#fff080', '#d8a8ff', '#80f0ff'], { speed: 2.6, up: 2.0 });
+            return;
+          }
+        }
+      }
+    }
+    draw(ctx) {
+      const f = this.game.frame;
+      const hx = Math.round(this.x);
+      const hy = Math.round(this.y + this.pullOffset);
+      const topY = Math.round(this.ceilY);
+      // Vertical chain links from ceiling mount down to handle
+      if (G.sprites && G.sprites.lightswitch_chain) {
+        for (let cy = topY + 6; cy < hy - 4; cy += 6) {
+          G.blit(ctx, 'lightswitch_chain', hx, cy);
+        }
+      } else {
+        ctx.fillStyle = '#9191B6';
+        ctx.fillRect(hx - 1, topY + 4, 2, Math.max(4, hy - topY - 8));
+      }
+      // Ceiling mount bracket
+      if (G.sprites && G.sprites.lightswitch_mount) {
+        G.blit(ctx, 'lightswitch_mount', hx, topY);
+      } else {
+        ctx.fillStyle = '#48486D';
+        ctx.fillRect(hx - 8, topY - 2, 16, 8);
+      }
+      // Glowing handle (pulsing beacon when dim, incandescent when lit/pulled)
+      const isLit = this.pulledT > 0 || (this.game.lightLevel !== undefined && this.game.lightLevel > 0.72);
+      if (!isLit) {
+        const pulse = 0.5 + 0.5 * Math.sin(f * 0.14 + this.x * 0.04);
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,216,80,' + (0.22 + pulse * 0.24).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(hx, hy, 10 + pulse * 4, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      const spName = isLit ? 'lightswitch_handle_on' : 'lightswitch_handle';
+      if (G.sprites && G.sprites[spName]) {
+        G.blit(ctx, spName, hx, hy);
+      } else {
+        ctx.fillStyle = isLit ? '#FFFFB6' : '#FFDA24';
+        ctx.fillRect(hx - 5, hy - 5, 10, 10);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ ghost --
+  // Authentic S3&K Sandopolis Hyudoro spectral phantom:
+  // STRICTLY UNHITTABLE by Sonic (never calls killBadnik, immune to jumping/rolling/spindash/Insta-Shield).
+  // Can ONLY be banished by pulling a LightSwitch (or Super Sonic's glow).
+  class Ghost extends Obj {
+    constructor(game, x, y, props) {
+      super(game, x, y);
+      props = props || {};
+      this.minStage = props.minStage || 0;
+      this.banished = false;
+      this.banishT = 0;
+      this.always = true;
+      this.z = 4;
+      this.t = 0;
+      this.phase = props.phase !== undefined ? props.phase : Math.random() * TAU;
+      this.facing = -1;
+      this.xsp = 0;
+      this.ysp = 0;
+      this.lethal = false;
+      this.stage = Math.max(this.minStage, (game && game.darknessStage) || 0);
+    }
+    banish() {
+      if (this.banished) return;
+      this.banished = true;
+      this.banishT = 0;
+      this.lethal = false;
+      this.ysp = -3.2;
+      this.xsp = (this.game && this.game.sonic && this.x < this.game.sonic.x) ? -1.1 : 1.1;
+      G.shards(this.game, this.x, this.y, 6, ['#e8d8ff', '#98f0ff', '#ffffff'], { speed: 1.6, up: 1.4, g: 0.04 });
+    }
+    update() {
+      const g = this.game, s = g.sonic;
+      this.t++;
+      if (this.banished) {
+        this.banishT++;
+        this.x += this.xsp;
+        this.y += this.ysp;
+        this.ysp -= 0.08;
+        if (this.y < g.cam.y - 40 || this.x < g.cam.x - 64 || this.x > g.cam.x + (G.VIEW_W || 320) + 64 || this.banishT >= 48) {
+          this.destroy();
+        }
+        return;
+      }
+      const stage = Math.max(this.minStage || 0, g.darknessStage || 0);
+      this.stage = stage;
+      if (stage <= 0) {
+        this.banish();
+        return;
+      }
+      const dx = s.x - this.x;
+      const dy = (s.y - (stage === 1 ? 26 : 4)) - this.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      this.facing = dx >= 0 ? 1 : -1;
+
+      if (stage === 1) {
+        // Stage 1: Non-lethal eerie warning wisp drifting near Sonic
+        this.lethal = false;
+        const spd = 0.65;
+        const desiredX = s.x + Math.cos(this.t * 0.025 + this.phase) * 68;
+        const desiredY = s.y - 34 + Math.sin(this.t * 0.045 + this.phase) * 20;
+        const tx = desiredX - this.x, ty = desiredY - this.y;
+        const td = Math.hypot(tx, ty) || 1;
+        this.xsp = (tx / td) * Math.min(spd, td * 0.06);
+        this.ysp = (ty / td) * Math.min(spd, td * 0.06);
+        this.x += this.xsp;
+        this.y += this.ysp;
+      } else if (stage === 2) {
+        // Stage 2: Lethal medium stalker weaving toward Sonic
+        this.lethal = true;
+        const spd = 1.15;
+        this.xsp = (dx / dist) * spd;
+        this.ysp = (dy / dist) * spd + Math.sin(this.t * 0.09 + this.phase) * 0.65;
+        this.x += this.xsp;
+        this.y += this.ysp;
+      } else {
+        // Stage 3: Full menacing Sandopolis phantom — swooping lethal pursuit
+        this.lethal = true;
+        const spd = 1.55;
+        this.xsp = (dx / dist) * spd;
+        this.ysp = (dy / dist) * spd + Math.sin(this.t * 0.11 + this.phase) * 0.9;
+        this.x += this.xsp;
+        this.y += this.ysp;
+      }
+
+      if (this.lethal) {
+        const hw = stage >= 3 ? 11 : 8;
+        const hh = stage >= 3 ? 13 : 10;
+        for (const p of this.players) {
+          if (!touchable(p) || p.protected || p.super) continue;
+          if (hitsPlayer(p, this.x, this.y, hw, hh)) {
+            p.takeDamage(this.x, g);
+          }
+        }
+      }
+    }
+    draw(ctx) {
+      const stage = this.banished ? 1 : Math.max(1, this.stage || Math.max(this.minStage || 0, this.game.darknessStage || 1));
+      const frame = (this.t >> 3) & 1;
+      const spName = (this.banished || stage === 1) ? ('ghost_small' + frame)
+        : (stage === 2 ? ('ghost_med' + frame) : ('ghost_large' + frame));
+      const alpha = this.banished ? Math.max(0.15, 0.7 * (1 - this.banishT / 48))
+        : (stage === 1 ? 0.65 : stage === 2 ? 0.85 : 0.95);
+      // Subtle eerie violet-cyan spectral halo behind active stalker/phantom ghosts
+      if (!this.banished && stage >= 2) {
+        const r = stage >= 3 ? 18 : 13;
+        const pulse = 0.5 + 0.5 * Math.sin(this.t * 0.15 + this.phase);
+        ctx.save();
+        ctx.fillStyle = stage >= 3
+          ? 'rgba(180,72,255,' + (0.16 + pulse * 0.12).toFixed(3) + ')'
+          : 'rgba(120,96,255,' + (0.12 + pulse * 0.08).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(Math.round(this.x), Math.round(this.y), r, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      G.blit(ctx, spName, this.x, this.y, { flip: this.facing < 0, alpha });
+    }
+  }
+
   // ------------------------------------------------------------- registries --
   G.CustomObjects = G.CustomObjects || {};
   G.Badniks = G.Badniks || {};
@@ -352,6 +545,9 @@
     G.Bosses[type] = cls;
     if (G.Objects) G.Objects[cls.name] = cls;
   };
+
+  G.registerObject('lightswitch', (game, s) => new LightSwitch(game, s.x, s.y, s));
+  G.registerObject('ghost', (game, s) => new Ghost(game, s.x, s.y, s));
 
   // --------------------------------------------------------------- factory --
   G.makeObject = function (game, s) {
@@ -376,7 +572,8 @@
 
   G.Objects = Object.assign(G.Objects || {}, {
     Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Checkpoint,
-    MovingPlatform, Debris, Explosion, Animal, Capsule, ChaosEmerald
+    MovingPlatform, Debris, Explosion, Animal, Capsule, ChaosEmerald,
+    LightSwitch, Ghost, Hyudoro: Ghost,
   });
 
   if (typeof module !== 'undefined' && typeof require === 'function' && typeof __dirname !== 'undefined') {

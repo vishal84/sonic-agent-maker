@@ -254,6 +254,163 @@
     p.line(12, 14, 17, 9, 2, 'rgba(255,255,255,0.8)');
     return p;
   }
+
+  // ----------------------------------------- light switch & hyudoro ghosts --
+  function lightswitchMount() {
+    const p = new Pix(16, 10);
+    // Metallic ceiling flange + housing (9-bit Genesis palette)
+    p.rect(1, 1, 14, 3, '#9191B6');
+    p.rect(1, 1, 14, 1, '#DADAFF');
+    p.rect(2, 4, 12, 3, '#6D6D91');
+    p.rect(2, 4, 2, 3, '#B6B6DA');
+    p.rect(12, 4, 2, 3, '#48486D');
+    // Side rivets
+    p.set(2, 2, '#FFFFFF'); p.set(13, 2, '#48486D');
+    // Lower chain collar
+    p.rect(5, 7, 6, 2, '#48486D');
+    p.rect(6, 7, 4, 2, '#9191B6');
+    // Violet/gold indicator gem in center
+    p.rect(6, 2, 4, 3, '#9148DA');
+    p.rect(7, 2, 2, 2, '#FFDA24');
+    p.set(7, 2, '#FFFFB6');
+    return p.outline('#000000');
+  }
+  function lightswitchChain() {
+    const p = new Pix(6, 8);
+    // Interlocking vertical steel link
+    p.rect(1, 1, 4, 6, '#6D6D91');
+    p.rect(1, 1, 1, 6, '#DADAFF');
+    p.rect(4, 1, 1, 6, '#242448');
+    p.rect(2, 2, 2, 4, null);
+    p.rect(2, 0, 2, 2, '#B6B6DA');
+    p.rect(2, 6, 2, 2, '#48486D');
+    p.set(2, 0, '#FFFFFF');
+    return p;
+  }
+  function lightswitchHandle(lit) {
+    const p = new Pix(14, 14);
+    const outer = lit ? '#FFDA24' : '#DA9100';
+    const mid   = lit ? '#FFFFB6' : '#FFDA24';
+    const hi    = '#FFFFFF';
+    const dark  = lit ? '#DA9100' : '#914800';
+    const out   = lit ? '#482491' : '#240024';
+    // Stem connecting chain to ring
+    p.rect(5, 1, 4, 3, lit ? '#DADAFF' : '#9191B6');
+    p.set(6, 1, hi);
+    // Thick ornate pull ring
+    p.circle(7, 8, 5.2, outer);
+    p.circle(7, 8, 4.2, mid);
+    p.circle(7, 8, 2.3, null);
+    // Specular upper-left arc & lower-right bevel
+    p.rect(4, 4, 3, 1, hi);
+    p.set(3, 5, hi); p.set(3, 6, hi);
+    p.rect(6, 12, 3, 1, dark);
+    p.set(10, 10, dark); p.set(11, 9, dark);
+    // Bottom counterweight gem
+    p.rect(6, 11, 2, 2, lit ? '#B6FFFF' : '#FF6D48');
+    p.set(6, 11, hi);
+    p.outline(out);
+    if (lit) {
+      // Incandescent corner glints
+      p.set(1, 2, '#FFFFB6'); p.set(12, 2, '#FFFFB6');
+      p.set(1, 12, '#B6FFFF'); p.set(12, 12, '#B6FFFF');
+    }
+    return p;
+  }
+  function ghostSmall(frame) {
+    // 14x16 translucent spectral wisp facing RIGHT
+    const p = new Pix(14, 16);
+    const sway = frame ? 1 : -1;
+    // Domed wisp head & tapering tail
+    p.ellipse(7, 6, 4.6, 4.6, '#B691FF');
+    p.poly([[3, 7], [11, 7], [9 + sway, 12], [6 + sway, 14], [4, 11]], '#916DDA');
+    p.ellipse(7, 5, 3.3, 3.1, '#DADAFF');
+    p.ellipse(6, 4, 2.0, 1.8, '#FFFFFF');
+    // Tail tip curl
+    p.set(6 + sway, 14, '#B691FF');
+    p.set(5 + sway, 13, '#6D48B6');
+    p.outline('#482491');
+    // Glowing cyan-yellow spectral eyes looking right
+    p.rect(7, 5, 2, 2, '#240048'); p.rect(10, 5, 2, 2, '#240048');
+    p.set(8, 5, '#48FFFF'); p.set(11, 5, '#48FFFF');
+    p.set(8, 6, '#FFDA24'); p.set(11, 6, '#FFDA24');
+    return p;
+  }
+  function ghostMed(frame) {
+    // 22x26 wispy Sandopolis Hyudoro ghost facing RIGHT with outstretched claws & eerie eyes
+    const p = new Pix(22, 26);
+    const bob = frame ? 1 : 0;
+    // Flowing hooded shroud body
+    p.ellipse(10, 9, 6.5, 6.2, '#916DDA');
+    p.poly([[4, 10], [16, 10], [15, 19 + bob], [12, 23 - bob], [9, 20 + bob], [6, 24 - bob], [4, 18]], '#6D48B6');
+    p.ellipse(9, 8, 4.8, 4.5, '#B691FF');
+    p.ellipse(8, 6, 3.0, 2.4, '#DADAFF');
+    p.rect(6, 4, 3, 2, '#FFFFFF');
+    // Wavy shroud highlight folds
+    p.line(7, 13, 6, 21 - bob, 1.5, '#B691FF');
+    p.line(11, 13, 12, 21 - bob, 1.4, '#B691FF');
+    // Outstretched ghostly clawed arms reaching right
+    p.line(13, 12, 18, 10 + bob, 2.6, '#B691FF');
+    p.line(13, 15, 19, 15 - bob, 2.4, '#916DDA');
+    p.set(19, 9 + bob, '#DADAFF'); p.set(20, 10 + bob, '#FFFFFF'); p.set(19, 11 + bob, '#DADAFF');
+    p.set(20, 14 - bob, '#DADAFF'); p.set(20, 16 - bob, '#FFFFFF');
+    p.outline('#240048');
+    // Deep shadowed cowl face socket
+    p.ellipse(12, 9, 3.4, 3.0, '#240048');
+    // Glowing piercing cyan eyes with white pupils
+    p.rect(10, 7, 2, 2, '#48FFFF'); p.rect(13, 7, 2, 2, '#48FFFF');
+    p.set(11, 7, '#FFFFFF'); p.set(14, 7, '#FFFFFF');
+    // Eerie magenta-white ghostly grimace
+    p.rect(10, 10, 4, 2, '#FF6DFF');
+    p.set(11, 10, '#FFFFFF'); p.set(13, 10, '#FFFFFF');
+    return p;
+  }
+  function ghostLarge(frame) {
+    // 30x34 menacing Sandopolis Stage 3 phantom facing RIGHT: tattered shroud, jagged grin & blazing eyes
+    const p = new Pix(30, 34);
+    const f = frame ? 1 : 0;
+    // Sweeping tattered spectral cape & 3 jagged lower tendrils
+    p.ellipse(13, 11, 9.2, 8.2, '#6D48B6');
+    p.poly([
+      [4, 12], [22, 12],
+      [21, 23 + f], [19, 30 - f * 2], [16, 24],
+      [13, 32 - f], [10, 24 + f],
+      [7, 30 + f], [4, 22]
+    ], '#6D48B6');
+    // Midtone shroud volume & ethereal crest highlight
+    p.ellipse(12, 10, 7.2, 6.4, '#916DDA');
+    p.ellipse(10, 8, 5.2, 4.2, '#B691FF');
+    p.ellipse(9, 6, 3.4, 2.2, '#DADAFF');
+    p.rect(7, 4, 4, 2, '#FFFFFF');
+    // Shroud rib folds
+    p.line(7, 15, 7, 27 + f, 1.8, '#916DDA');
+    p.line(12, 16, 13, 29 - f, 1.8, '#B691FF');
+    p.line(17, 16, 18, 27 - f, 1.6, '#916DDA');
+    // Raised spectral arms & razor claws reaching right
+    p.line(17, 14, 25, 10 + f * 2, 3.4, '#B691FF');
+    p.line(17, 19, 26, 19 - f * 2, 3.2, '#916DDA');
+    // Claws upper hand
+    p.line(25, 10 + f * 2, 28, 8 + f * 2, 1.3, '#FFFFFF');
+    p.line(25, 11 + f * 2, 28, 11 + f * 2, 1.3, '#DADAFF');
+    p.line(24, 12 + f * 2, 27, 13 + f * 2, 1.2, '#B6FFFF');
+    // Claws lower hand
+    p.line(26, 18 - f * 2, 28, 17 - f * 2, 1.3, '#FFFFFF');
+    p.line(26, 20 - f * 2, 28, 21 - f * 2, 1.3, '#DADAFF');
+    p.outline('#240048');
+    // Deep abyssal hood cavity
+    p.ellipse(16, 11, 5.0, 4.8, '#000000');
+    p.ellipse(16, 11, 4.2, 4.0, '#240048');
+    // Blazing violet-cyan eyes with bright white glint
+    p.rect(12, 8, 3, 3, '#DA48FF'); p.rect(17, 8, 3, 3, '#DA48FF');
+    p.rect(13, 8, 2, 2, '#48FFFF'); p.rect(18, 8, 2, 2, '#48FFFF');
+    p.set(14, 8, '#FFFFFF'); p.set(19, 8, '#FFFFFF');
+    // Jagged menacing grin with glowing fangs
+    p.rect(12, 13, 8, 3, '#DA48FF');
+    p.rect(13, 14, 6, 1, '#240048');
+    p.set(13, 13, '#FFFFFF'); p.set(15, 13, '#FFFFFF'); p.set(17, 13, '#FFFFFF'); p.set(19, 13, '#FFFFFF');
+    p.set(14, 15, '#B6FFFF'); p.set(16, 15, '#B6FFFF'); p.set(18, 15, '#B6FFFF');
+    return p;
+  }
   // --------------------------------------------------------------- font 5x7 --
   const FONT = {
     A: '.###.#...##...#######...##...##...#', B: '####.#...##...#####.#...##...#####.', C: '.#####....#....#....#....#.....####',
@@ -333,6 +490,16 @@
     for (let f = 0; f < 8; f++) add('checkpoint_spin' + f, checkpoint(true, f), 12, 56);
     for (let f = 0; f < 4; f++) add('explosion' + f, explosion(f), 20, 20);
     for (let f = 0; f < 2; f++) add('shield' + f, shieldBubble(f), 24, 24);
+    // light switch & Sandopolis Hyudoro ghosts
+    add('lightswitch_mount', lightswitchMount(), 8, 2);
+    add('lightswitch_chain', lightswitchChain(), 3, 4);
+    add('lightswitch_handle', lightswitchHandle(false), 7, 7);
+    add('lightswitch_handle_on', lightswitchHandle(true), 7, 7);
+    for (let f = 0; f < 2; f++) {
+      add('ghost_small' + f, ghostSmall(f), 7, 8);
+      add('ghost_med' + f, ghostMed(f), 11, 13);
+      add('ghost_large' + f, ghostLarge(f), 15, 17);
+    }
     // font
     G.fontCache = {};
     // zone & external sprite builders (js/sprites/ice-cap.js, js/sprites/lava-reef.js, etc.)

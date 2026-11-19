@@ -21,6 +21,10 @@
       this.objs = []; this.pending = []; this.particles = [];
       this.checkpoint = null; this.sfxQueue = [];
       this.boss = null; this.bossArena = null; this.bossMusic = false;
+      this.lightDuration = (this.level && this.level.lightDuration) || 780;
+      this.lightTimer = (this.level && this.level.darkMechanic) ? this.lightDuration : 0;
+      this.lightLevel = 1; this.lightFlash = 0; this.darknessStage = 0;
+      this.darkForced = false; this._prevDarkStage = 0; this._litThisFrame = false;
       this.results = null; this.titleCardT = 0; this.muted = false;
       this.keys = {}; this.input = { left: false, right: false, up: false, down: false, jump: false, start: false };
       this.prevStart = false; this.prevDebugKey = false; this.prevEmeraldKey = false;
@@ -69,6 +73,10 @@
       for (const d of L.dyn.slice()) L.removeDyn(d);
       this.objs = []; this.pending = []; this.particles = [];
       this.boss = null; this.bossArena = null; this.bossMusic = false;
+      this.lightDuration = (L && L.lightDuration) || 780;
+      this.lightTimer = (L && L.darkMechanic) ? this.lightDuration : 0;
+      this.lightLevel = 1; this.lightFlash = 0; this.darknessStage = 0;
+      this.darkForced = false; this._prevDarkStage = 0; this._litThisFrame = false;
       this.camBounds = Object.assign({}, L.bounds);
       let cpIndex = 0;
       for (const s of L.spawns) {
@@ -142,16 +150,128 @@
       this.bossArena = arena;
       // lock the camera to the arena: ceiling to floor in view
       this.camBounds = { x1: arena.x1, y1: arena.floorY - 192, x2: arena.x2, y2: arena.floorY + 32 };
+      // Keep arena well-lit until the boss explicitly dims lights (e.g. Phase 2 blackout)
+      this.darkForced = false;
+      if (this.level && this.level.darkMechanic) {
+        this.lightTimer = this.lightDuration;
+        this.lightLevel = 1;
+        this.darknessStage = 0;
+        this._prevDarkStage = 0;
+        this.banishGhosts();
+      }
       const BossClass = (G.Bosses && G.Bosses[bossType || arena.bossType || 'eggmobile']) || G.Objects.Eggmobile;
       this.boss = this.add(new BossClass(this, arena));
       this.bossMusic = true; this.sfx(this.bossMusicCue());
     }
-    bossExploding() { this.sfx('music:stop'); }
+    bossExploding() {
+      this.darkForced = false;
+      if (this.level && this.level.darkMechanic) {
+        this.lightTimer = this.lightDuration;
+        this.lightLevel = 1;
+        this.darknessStage = 0;
+        this._prevDarkStage = 0;
+        this.banishGhosts();
+      }
+      this.sfx('music:stop');
+    }
     bossDefeated() {
       this.boss = null;
+      this.darkForced = false;
+      if (this.level && this.level.darkMechanic) {
+        this.lightTimer = this.lightDuration;
+        this.lightLevel = 1;
+        this.darknessStage = 0;
+        this._prevDarkStage = 0;
+        this.banishGhosts();
+      }
       const A = this.bossArena, cx = Math.abs(this.sonic.x - (A.x1 + 96)) > Math.abs(this.sonic.x - (A.x2 - 96)) ? A.x1 + 96 : A.x2 - 96;
       this.add(new G.Objects.Capsule(this, cx, A.floorY));
       this.sfx('music:clear');
+    }
+
+    // --------------------------------------------------- darkness & switches --
+    banishGhosts() {
+      const Ghost = G.Objects && G.Objects.Ghost;
+      if (!Ghost) return;
+      for (let i = 0; i < this.objs.length; i++) {
+        const o = this.objs[i];
+        if (!o.dead && o instanceof Ghost && !o.banished) o.banish();
+      }
+      for (let i = 0; i < this.pending.length; i++) {
+        const o = this.pending[i];
+        if (!o.dead && o instanceof Ghost && !o.banished) o.banish();
+      }
+    }
+    pullLightSwitch(duration) {
+      this.lightDuration = duration || (this.level && this.level.lightDuration) || 780;
+      this.lightTimer = this.lightDuration;
+      this.lightLevel = 1;
+      this.lightFlash = 18;
+      this.darknessStage = 0;
+      this._prevDarkStage = 0;
+      this._litThisFrame = true;
+      if (!this.boss) this.darkForced = false;
+      this.sfx('switch');
+      this.banishGhosts();
+    }
+    dimLights(frames) {
+      this.lightDuration = this.lightDuration || (this.level && this.level.lightDuration) || 780;
+      const target = frames !== undefined ? Math.max(0, frames) : 45;
+      this.lightTimer = Math.min(this.lightTimer, target);
+      this.darkForced = true;
+      let lvl = this.lightDuration > 0 ? clamp(this.lightTimer / this.lightDuration, 0, 1) : 1;
+      if (this.sonic && this.sonic.super) lvl = Math.max(lvl, 0.85);
+      this.lightLevel = lvl;
+      this.darknessStage = lvl > 0.65 ? 0 : lvl > 0.35 ? 1 : lvl > 0.15 ? 2 : 3;
+      this.sfx('darkness');
+    }
+    updateDarkness() {
+      if (this._litThisFrame) {
+        this._litThisFrame = false;
+        this.banishGhosts();
+        return;
+      }
+      if (this.lightFlash > 0) this.lightFlash--;
+      const L = this.level;
+      if (this.bossArena && !this.boss) {
+        // Egg Capsule celebration: keep lights bright
+        this.lightTimer = this.lightDuration;
+        this.darkForced = false;
+      } else if (this.bossArena && this.boss && !this.darkForced) {
+        // Boss arena before blackout phase: keep lights bright
+        this.lightTimer = this.lightDuration;
+      } else if (this.sonic.x >= (L.darkStartX || 0) || this.darkForced) {
+        this.lightTimer = Math.max(0, this.lightTimer - 1);
+      }
+      let lvl = this.lightDuration > 0 ? clamp(this.lightTimer / this.lightDuration, 0, 1) : 1;
+      if (this.sonic.super) lvl = Math.max(lvl, 0.85);
+      this.lightLevel = lvl;
+      this.darknessStage = lvl > 0.65 ? 0 : lvl > 0.35 ? 1 : lvl > 0.15 ? 2 : 3;
+
+      if (this.darknessStage === 0) {
+        this.banishGhosts();
+      } else if (!this.sonic.dead && G.Objects && G.Objects.Ghost) {
+        const Ghost = G.Objects.Ghost;
+        const target = this.darknessStage === 1 ? 1 : this.darknessStage === 2 ? 2 : 3;
+        let active = 0;
+        for (let i = 0; i < this.objs.length; i++) {
+          const o = this.objs[i];
+          if (!o.dead && o instanceof Ghost && !o.banished) active++;
+        }
+        for (let i = 0; i < this.pending.length; i++) {
+          const o = this.pending[i];
+          if (!o.dead && o instanceof Ghost && !o.banished) active++;
+        }
+        const enteredStage = this.darknessStage > this._prevDarkStage;
+        if (active < target && ((this.frame % 90) === 0 || (enteredStage && active === 0))) {
+          const onRight = ((active + (this.frame >> 6)) & 1) === 0;
+          const gx = onRight ? (this.cam.x + VIEW_W - 8) : (this.cam.x + 8);
+          const gy = this.cam.y + 24 + ((active * 28) % 64);
+          this.add(new Ghost(this, gx, gy));
+          this.sfx('ghost');
+        }
+      }
+      this._prevDarkStage = this.darknessStage;
     }
     levelClear() {
       if (this.state !== 'play') return;
@@ -196,6 +316,7 @@
       if (this.paused) return;
 
       this.frame++;
+      this._litThisFrame = false;
       if (this.titleCardT > 0) this.titleCardT--;
       if (this.state === 'play' && !this.sonic.dead && this.titleCardT < 120) this.time++;
       if (this.state === 'results') {
@@ -228,6 +349,10 @@
         if ((this.frame & 3) === 0 && s.speed > 2) this.add(new G.Objects.Sparkle(this, s.x + (Math.random() - 0.5) * 28, s.y + (Math.random() - 0.5) * 28));
       }
 
+      // darkness & dynamic ghost haunting (Act 2 darkMechanic levels)
+      if (this.state === 'play' && this.level && this.level.darkMechanic && this.titleCardT < 120) {
+        this.updateDarkness();
+      }
       // particles
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const q = this.particles[i];

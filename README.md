@@ -1,59 +1,144 @@
-# Sonic Agent Maker (HTML5 Canvas)
+<div align="center">
 
-A brand-new Ice Cap Zone level in the style of *Sonic the Hedgehog 3* (Sega Genesis, 1994): Sonic
-with Tails following, Genesis-faithful 360° physics, two full loops, Ice Cap badniks (Penguinator,
-Star Pointer), and Dr. Robotnik's Ice Cap end-boss machine. Vanilla JS, no build step, no dependencies.
+<a href="#play--build">
+  <img src="docs/images/hero-title.png" alt="Sonic Agent Maker Title Screen" width="560" />
+</a>
 
-> **Artwork note.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, the Ice Cap end-boss
-> machine) and the Death Egg use the original Sega Genesis *Sonic 3* frames and palettes, decoded from
-> the community Sonic 3 & Knuckles disassembly and stored RLE-packed in `js/characters/*.js` (with
-> Ice Cap boss / Death Egg RLE frames layered in `js/sprites/ice-cap.js`). Tiles, badniks, and objects
-> are original procedural art (`js/sprites/base.js`, `js/sprites/ice-cap.js`, `js/sprites/lava-reef.js`);
-> the music is an original Genesis-style FM soundtrack synthesised in the browser (`js/synth.js`,
-> `js/soundtrack.js`).
-> Personal fan project; Sonic, Tails, Dr. Robotnik and all related art are © SEGA.
+<h1>Sonic Agent Maker</h1>
 
-## Run
+<p>
+  <strong>An authentic Sega Genesis–style <em>Sonic the Hedgehog 3</em> HTML5 Canvas engine &amp; multi-zone campaign</strong><br/>
+  Zero dependencies · 320×224 native pixel art · 360° two-layer loop physics · Real-time FM/PSG/DAC synth soundtrack · Modular per-zone architecture
+</p>
 
-```bash
-# Option 1: just open index.html in a browser (file:// works, no modules).
-# Option 2: serve it
-python3 -m http.server 8765
-# then open http://localhost:8765/index.html
-```
+<p>
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla_ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=000" alt="Vanilla JS" />
+  <img src="https://img.shields.io/badge/Canvas-320%C3%97224_60Hz-1D4ED8?style=for-the-badge" alt="320x224 60Hz Canvas" />
+  <img src="https://img.shields.io/badge/Sprites-429_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="429 Sprites" />
+  <img src="https://img.shields.io/badge/Audio-YM2612_FM_%2B_PSG_%2B_DAC-DC2626?style=for-the-badge" alt="FM PSG DAC Audio" />
+  <img src="https://img.shields.io/badge/Tests-245_Passing-16A34A?style=for-the-badge" alt="245 Tests Passing" />
+</p>
 
-`spritesheet.html` shows every generated sprite (handy for tweaking art); `soundtest.html` plays every
-music track (also built as a single file: `dist/soundtest.html`).
+<p>
+  <a href="#play--build"><strong>Play &amp; Build</strong></a> ·
+  <a href="#campaign-zones"><strong>Campaign Zones</strong></a> ·
+  <a href="#characters"><strong>Characters</strong></a> ·
+  <a href="#badnik-bestiary"><strong>Badnik Bestiary</strong></a> ·
+  <a href="#boss-encounters"><strong>Bosses</strong></a> ·
+  <a href="#soundtrack"><strong>Soundtrack</strong></a> ·
+  <a href="#architecture"><strong>Architecture</strong></a> ·
+  <a href="#tests"><strong>Tests</strong></a>
+</p>
 
-### Single-file build (for chat embeds, e-mail, USB sticks…)
+</div>
 
-```bash
-node tools/build_single.js            # -> dist/sonic-agent-maker.html (all JS inlined)
-```
+---
 
-The bundle is self-contained, runs from `file://`, and is iframe-friendly: fixed 2× scale (640×448)
-that shrinks with the container width, a "Click to play" focus overlay, and auto-pause when the
-frame loses keyboard focus.
+<a id="play--build"></a>
 
-## Controls
+## Play & Build
 
-| Action | Keys |
-| --- | --- |
-| Move / look up / crouch | Arrow keys or WASD |
-| Jump | Z, X, Space, J or K |
-| Spin dash | Hold Down, tap Jump repeatedly, release Down |
-| **Super Sonic** | With 50+ rings, press Jump again while in a jump (double jump) |
-| Roll | Down while running |
-| Start / pause | Enter |
-| Restart act | R |
-| Mute | M |
-| Debug overlay (sensors, layer, speed) | ` (backquote) |
+<table>
+  <tr>
+    <td width="52%" valign="top">
+      <h3>Quick Start (No Build Step)</h3>
+      <p>Open <code>index.html</code> directly from disk (<code>file://</code> works, no bundler or ES modules needed), or run a local server:</p>
+<pre><code>python3 -m http.server 8765
+# Game:        http://localhost:8765/index.html
+# Spritesheet: http://localhost:8765/spritesheet.html
+# Sound Test:  http://localhost:8765/soundtest.html</code></pre>
+      <h3>Single-File Standalone Bundle</h3>
+<pre><code>node tools/build_single.js
+# -> dist/sonic-agent-maker.html (all 27 scripts inlined)
+# -> dist/sonic-agent-maker.zip  (full source + bundle)
+# -> dist/soundtest.html         (standalone FM jukebox)</code></pre>
+      <p><sub>Self-contained, runs offline from <code>file://</code>, iframe-friendly with 2× integer scaling (640×448) and focus auto-pause.</sub></p>
+    </td>
+    <td width="48%" valign="top">
+      <h3>Controls</h3>
+      <table>
+        <thead>
+          <tr>
+            <th align="left">Action</th>
+            <th align="left">Keys</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Move / Look / Crouch</td>
+            <td><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></td>
+          </tr>
+          <tr>
+            <td>Jump / Insta-Shield</td>
+            <td><kbd>Z</kbd> <kbd>X</kbd> <kbd>Space</kbd> <kbd>J</kbd> <kbd>K</kbd></td>
+          </tr>
+          <tr>
+            <td>Spin Dash</td>
+            <td>Hold <kbd>↓</kbd> + tap <kbd>Jump</kbd></td>
+          </tr>
+          <tr>
+            <td>Roll</td>
+            <td><kbd>↓</kbd> while running</td>
+          </tr>
+          <tr>
+            <td><strong>Super Sonic</strong></td>
+            <td>50+ rings + press <kbd>Jump</kbd> in air</td>
+          </tr>
+          <tr>
+            <td>Start / Pause</td>
+            <td><kbd>Enter</kbd></td>
+          </tr>
+          <tr>
+            <td>Restart / Mute</td>
+            <td><kbd>R</kbd> · <kbd>M</kbd></td>
+          </tr>
+          <tr>
+            <td>Debug Sensors</td>
+            <td><kbd>&#96;</kbd> (backquote)</td>
+          </tr>
+        </tbody>
+      </table>
+      <p><sub><strong>Gamepads supported:</strong> D-pad / left stick, any face button to jump, Start to pause.</sub></p>
+    </td>
+  </tr>
+</table>
 
-Gamepads: D-pad / left stick, any face button to jump, Start to pause.
+---
 
-## The level (7680 × 1536)
+<a id="campaign-zones"></a>
 
-```
+## Campaign Zones
+
+Clear **Ice Cap Zone Act 1** and break the Egg Capsule to seamlessly advance to **Lava Reef Zone Act 1** with score, lives, and Chaos Emeralds carried over.
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/zone-ice-cap.png" alt="Ice Cap Zone Act 1 Gameplay" width="100%" />
+      <h3>Ice Cap Zone — Act 1</h3>
+      <p><sub><code>js/levels/ice-cap.js</code> · 7680 × 1536 · 138 BPM C minor</sub></p>
+      <p align="left">
+        Auto-snowboard down the aurora-lit mountain slope with the <strong>Death Egg</strong> looming overhead, smash straight through the ice wall into the subterranean glacial caverns, blast through two 360° loops (<code>r=96</code> and <code>r=112</code>), choose between the high Star Pointer slab or lower Penguinator corridor, and confront Dr. Robotnik's ICZ Freezer Machine.
+      </p>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/zone-lava-reef.png" alt="Lava Reef Zone Act 1 Gameplay" width="100%" />
+      <h3>Lava Reef Zone — Act 1</h3>
+      <p><sub><code>js/levels/lava-reef.js</code> · 8320 × 1536 · 138 BPM D minor</sub></p>
+      <p align="left">
+        Descend into glowing basalt &amp; obsidian caverns lit by amber crystal spires, animated lava falls, and rising embers. Navigate crumbling basalt bridges over bubbling molten pools, dodge erupting <strong>Lava Geysers</strong>, clear two volcanic obsidian 360° loops, and survive Dr. Robotnik's 3-phase <strong>Egg Crucible</strong>.
+      </p>
+    </td>
+  </tr>
+</table>
+
+<details>
+  <summary><strong>Zone Route Maps &amp; Stage Highlights</strong></summary>
+  <br/>
+
+**Ice Cap Zone Act 1 (`7680 × 1536`)**
+
+```text
  start                                                                                   boss
   |  snowboard slope   ice wall   cave entry   bump   loop 1   split   loop 2   shaft   corridor
   v  (auto-board)       (smash)   checkpoint        (r=96)   ┌ upper slab ┐ (r=112)  red   ┌─────────┐
@@ -63,182 +148,327 @@ Gamepads: D-pad / left stick, any face button to jump, Start to pause.
                             checkpoint    ╲_◯_╱   ╲   lower corridor          ╲_◯_╱ ↑ ─┴─────────┘
 ```
 
-1. **Snowboard run** — Sonic auto-boards down the open mountain slope (parallax sky, aurora,
-   mountains, snowfall), rings over the two jumps, then **smashes the ice wall** at full speed and
-   enters the cave.
-2. **Cave entry** — checkpoint, falling icicles, a ring monitor over a rounded bump, Penguinator.
-3. **Downhill run-up → Loop 1** (radius 96) with a ring circle and a speed-shoes monitor after it.
-4. **Split** — a yellow spring lifts you to the **upper slab** (rings, Star Pointers, 1-UP) or you
-   stay in the **lower corridor** (Penguinators, spikes, ring monitor). Both rejoin at the drop.
-5. **Downhill run-up → Loop 2** (radius 112), checkpoint.
-6. **Launch shaft** — red spring + vertical moving platform up to the frozen corridor (or sneak into
-   the alcove below for a shield monitor).
-7. **Frozen corridor** — icicles, spikes, Star Pointers, checkpoint, then the **boss arena** with a
-   locked camera: Dr. Robotnik in his Sonic 3 Ice Cap end-boss machine (8 hits). He patrols with the
-   spiked platform lowered (you can ride on top of it), lobs frost balls that burst into freezing
-   clouds, and dips low — hit him then. Each hit flashes the machine and shows his hurt face; on the
-   last hit it explodes and breaks apart, he flees in the bare Egg Mobile, and the animal capsule
-   drops. Hit the capsule for the S3-style results tally.
+1. **Snowboard run** — Open mountain descent with parallax aurora, mountains, snowfall, and Death Egg; smash the ice wall at full speed.
+2. **Glacial cave &amp; Loop 1 (`r=96`)** — Star Post checkpoint, falling icicles, Penguinators, downhill run-up into Loop 1 + Speed Shoes monitor.
+3. **Upper / Lower split** — Yellow spring to the upper Star Pointer / 1-UP slab, or stay low through Penguinators &amp; spikes.
+4. **Loop 2 (`r=112`) &amp; Launch shaft** — Red spring + vertical moving platform (with a hidden Shield alcove below) up to the frozen boss corridor.
 
-The outdoor sky also shows the Death Egg looming behind the aurora (far parallax layer).
+**Lava Reef Zone Act 1 (`8320 × 1536`)**
 
-Lives: 3, classic ring loss/scatter, invulnerability flicker, checkpoints restore on death.
+1. **Volcanic descent &amp; Lava Basin #1** — Basalt slopes, glowing crystals, Ring monitor, crumbling basalt bridges (`CrumbleBlock`) over molten `LavaPool`s.
+2. **Loop 1 (`r=96`) &amp; Crystal Gallery split** — Upper Obsidian Crystal Gallery vs. lower Magma-River Speedway with `LavaGeyser` vents and `Magmaworm` arcs.
+3. **Loop 2 (`r=112`) &amp; Volcanic Launch Shaft** — High-speed obsidian loop, `Pyrexon` turrets, and `Cindermister` thermal plumes guarding the ascent to the Egg Crucible arena.
 
-## Super Sonic
+</details>
 
-Collect **50 rings**, jump, and press Jump again in the air. Sonic freezes mid-air for the S3K-style
-transformation flash (`sonic_transform0..4`), then becomes Super Sonic: gold palette cycling every
-4 frames with raised quills (`super0..2_*` frames), a sparkle trail, 4× acceleration / 2×
-deceleration / top speed 10 / jump 8 (`abilities.superForm` in `js/characters/sonic.js`), immunity
-to badniks, projectiles and spikes (badniks die on touch), and its own music track. Rings drain one
-per second; at zero he reverts to normal Sonic. Dying also reverts him.
+---
 
-## Sonic's frame set (Sonic 3 Genesis frames)
+<a id="characters"></a>
 
-idle + blink, impatient foot-tap (after 3 s), look up, crouch, 8-frame walk, 4-frame run, 5-frame
-spin, spin dash, skid, push, ledge balance, the S3K spring pose (looks up with arms raised for 48
-frames, then the airborne walk — no twirl), hurt (knocked back, falling backwards — S3 frame `$8D`;
-Tails `$8A`), death (arms out — `$A7`; Tails `$9C`), snowboard, victory — and Super Sonic versions
-of every pose. `spritesheet.html?filter=^sonic_&cols=8` previews them (`filter` is a regex, e.g.
-`^super0_`, `robotnik|egg|icz|death`).
+## Characters
 
-## Characters (`js/characters/`)
+Every character is driven by a live profile object in `js/characters/*.js` (palettes, 4bpp RLE Genesis frames, hitboxes, physics, abilities, and animations). Zone modules attach zone-specific palettes, sprites, and boss tunables cleanly via `S3.extendCharacter(id, patch)`.
 
-Each character is registered in `S3.Characters`; `js/player.js`, `js/sprites/base.js`,
-`js/objects/base.js`, and the renderer read everything from it, so a character is tweaked in one place.
-Zone-specific sprite/tunable extensions merge cleanly onto existing profiles via `S3.extendCharacter(id, patch)`.
+<table>
+  <tr>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/images/char-sonic.png" alt="Sonic the Hedgehog" height="128" /><br/>
+      <strong>Sonic the Hedgehog</strong><br/>
+      <sub><code>js/characters/sonic.js</code></sub>
+      <p align="left">
+        Authentic S3 Genesis frame set (walk, run, spin, spindash, skid, push, balance, snowboard, S3K spring look-up, hurt <code>$8D</code>, death <code>$A7</code>), plus mid-air <strong>Double Jump &amp; Insta-Shield</strong> (<code>+10px</code> attack reach &amp; 18f brief invulnerability).
+      </p>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/images/char-supersonic.png" alt="Super Sonic" height="128" /><br/>
+      <strong>Super Sonic</strong><br/>
+      <sub><code>abilities.superForm</code></sub>
+      <p align="left">
+        Collect <strong>50+ rings</strong> (with all 7 Chaos Emeralds) and press <kbd>Jump</kbd> in mid-air. Triggers the S3K transformation freeze, cycling 3-palette gold aura, raised quills, <code>4×</code> accel, top speed <code>10</code>, full hazard immunity, and dedicated Super theme (drains 1 ring/sec).
+      </p>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/images/char-tails.png" alt="Miles Tails Prower" height="128" /><br/>
+      <strong>Miles "Tails" Prower</strong><br/>
+      <sub><code>js/characters/tails.js</code></sub>
+      <p align="left">
+        CPU sidekick powered by an input-delayed follower AI (<code>ai.delay: 16</code>) inside his profile. Mirrors Sonic's jumps and spindashes, switches to animated twin-tail <strong>flight rescue</strong> when left off-screen, and safely lands back beside Sonic.
+      </p>
+    </td>
+    <td width="25%" align="center" valign="top">
+      <img src="docs/images/char-robotnik.png" alt="Dr. Robotnik in Egg Mobile" height="128" /><br/>
+      <strong>Dr. Robotnik</strong><br/>
+      <sub><code>js/characters/robotnik.js</code></sub>
+      <p align="left">
+        Shared cockpit, thruster flame, and animated head poses (<code>head</code>, <code>hurt</code>, <code>defeated</code>). Each zone snaps its own modular boss machine onto his Egg Mobile via <code>S3.extendCharacter('robotnik', ...)</code>, detaching into bare escape flight when defeated.
+      </p>
+    </td>
+  </tr>
+</table>
 
-| File | Contents |
-| --- | --- |
-| `registry.js` | `S3.Characters`, `S3.extendCharacter(id, patch)`, the animation resolver (`S3.anim`, `S3.spriteName(player, frame)`) |
-| `sonic.js` | palettes (+3 Super golds), hitbox, `physics` overrides, abilities (spindash, balance, snowboard, `superForm`: ring cost, transform time, drain, Super physics), anims, frames |
-| `tails.js` | palette, hitbox, abilities (spindash, flight), anims, frames, CPU follower AI + its tunables (`ai.delay`, …) |
-| `robotnik.js` | shared Dr. Robotnik head & Egg Mobile frames/palettes (`ship`, `head`/`hurt`/`defeated` anims). Zone modules extend `S3.Characters.robotnik` via `S3.extendCharacter` (e.g., Ice Cap boss art & Death Egg in `js/sprites/ice-cap.js`, ICZ `boss` tunables in `js/bosses/ice-cap.js`) |
+<details>
+  <summary><strong>Live Console Character Tuning &amp; Sprite Inspector</strong></summary>
+  <br/>
 
-Profile fields: `palettes` (Genesis 16-colour lines, `main` default), `sprites`
-(`[w, h, anchorX, anchorY, runs, paletteKey?]`, runs = `A`..`P` palette index + repeat count),
-`anims` (`{ frames, speed: ticks | 'walk' | 'roll', loop, slowFrame, duration }`), `hitbox`,
-`physics` (overrides of `S3.PHYS`), `abilities`, `hud.lifeIcon`. Values are read live every frame,
-so you can experiment from the browser console:
+Physics and AI parameters are read live every frame — open DevTools and tweak on the fly:
 
 ```js
 S3.Characters.sonic.physics.top = 8;                  // higher top speed
 S3.Characters.sonic.abilities.superForm.rings = 10;   // cheaper Super Sonic
 S3.Characters.tails.ai.delay = 8;                     // Tails follows more tightly
-S3.Characters.robotnik.boss.fireEvery = 90;           // boss shoots more often (next fight)
+S3.Characters.robotnik.boss.fireEvery = 90;           // ICZ boss shoots faster (next fight)
 ```
 
-## Soundtrack (Genesis-style FM synthesis)
+Preview any subset of the 429 sprites in `spritesheet.html` with regex filtering:
+- `spritesheet.html?filter=^sonic_&cols=8` — all Sonic poses
+- `spritesheet.html?filter=^super0_&cols=8` — Super Sonic frames
+- `spritesheet.html?filter=robotnik|egg|icz|crucible|death` — Dr. Robotnik, bosses &amp; Death Egg
 
-All music is generated in the browser — no audio files. `js/synth.js` is a small sound-chip engine:
-YM2612-style 4-operator FM voices (the chip's 8 algorithms, operator-1 feedback, multiple/detune,
-dB-domain ADSR, rate and level key scaling, delayed vibrato, glide/scoop bends), SN76489-style PSG
-squares (2 dB volume steps) plus a 15-bit LFSR noise channel for hi-hats, 8-bit ~11 kHz "DAC" drum
-samples (kick, snare, toms, clap, crash, timpani), Genesis-style hard L/R/centre panning and a Model 1
-style output low-pass. Each song stays inside the console's channel budget (≤6 FM incl. DAC, 3 PSG,
-1 noise).
+</details>
 
-`js/soundtrack.js` holds the patches and the songs, written as chord charts + 16-step patterns + MML
-melodies. They are **original compositions in the style of Sonic 3 & Knuckles**; tempo and key centre
-of each were measured from the matching reference track on the
-[sonichq.net track list](https://sonichq.net/track-list/sonic-the-hedgehog-3-and-knuckles/)
-(`python3 tools/analyze_reference.py`) and are checked by `test/music_test.js`:
+---
 
-| Cue | Song | Reference | Tempo | Key centre |
-| --- | --- | --- | --- | --- |
-| title screen | Title | S3 Title Screen | 150 | D major |
-| level | Ice Cap Zone Act 1 | Ice Cap Act 1 / 2 | 138 (swung 16ths) | C minor |
-| lava | Lava Reef Zone Act 1 | Lava Reef Act 1 / 2 (inspired) | 138 | D minor |
-| lava_boss | Egg Crucible Boss | Lava Reef Boss (original) | 152 | E minor |
-| boss | Ice Cap Boss | Act 2 Boss | 150 | B minor |
-| Super Sonic | Super Sonic | S3 Super Sonic | 124 | D major |
-| act clear | Act Clear (jingle) | Act Cleared | — | G major |
-| 1-up | Extra Life (jingle; the music fades back in after it) | S3 Extra Life | — | G major |
-| game over | Game Over (jingle) | Game Over | 147 | C minor |
+<a id="badnik-bestiary"></a>
 
-`js/audio.js` renders the songs to PCM in the background (≈50× real time; the requested song first)
-and plays them as seamless looping buffers.
+## Badnik Bestiary
 
-## How the loops never trap Sonic
+All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-body vs. hazard hitboxes, burst into explosions + rescued animals (Blue Flicky / Seal) on defeat, and live in per-zone modules.
 
-Loops use the authentic Genesis **two-collision-layer path-swapper** technique plus the
-*Sonic Physics Guide* fall-off rules — see `js/terrain.js` (`Level.loop`) and `js/player.js`:
+### Ice Cap Zone Badniks (`js/badniks/ice-cap.js`)
 
-* The inner running circle is split into **layer A (right half, running up)** and
-  **layer B (left half, running down)**; the top seam and the outer dome are solid on both layers.
-* Three invisible **path swappers** (left of the loop, top centre, right of the loop) set the
-  player's layer by crossing direction: moving right → A, moving left → B. Terrain of the other layer
-  is ignored, so the two halves never collide with each other and the exit is always open.
-* **Fall-off physics**: on walls/ceilings (angle 45°–315°) with `|groundSpeed| < 2.5` Sonic detaches,
-  gets the 30-frame control lock, and falls back onto the loop floor. He can then walk out either side
-  — the floor segments are plain layer-0/A/B ground, with no one-way walls.
-* Entering too slowly (below ≈7.5 px/f for loop 1, ≈8 for loop 2) just drops him back down; both
-  loops are preceded by downhill run-ups so a normal run clears them. A spin dash from the loop foot
-  also works.
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/badnik-penguinator.png" alt="Penguinator Badnik" height="108" /><br/>
+      <strong>Penguinator</strong> · <code>type: "penguinator"</code>
+      <p align="left">
+        Patrols icy ledges using terrain raycasts (turns cleanly at walls and drop-offs). When Sonic enters line-of-sight, it dives onto its belly and charges at <code>4 px/f</code> before pausing to stand back up.
+      </p>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/badnik-starpointer.png" alt="Star Pointer Badnik" height="108" /><br/>
+      <strong>Star Pointer</strong> · <code>type: "starpointer"</code>
+      <p align="left">
+        Hovers above the cavern floor protected by <strong>4 orbiting ice-spike orbs</strong>. On spotting Sonic, it winds up its spin and flings the orbs outward — exposing its vulnerable core to a jump or Insta-Shield strike.
+      </p>
+    </td>
+  </tr>
+</table>
 
-`test/loop_test.js` proves this headlessly: fast traversal both directions, slow-entry fall-outs,
-walking out left/right from every layer state, a 2…14 px/f entry-speed sweep in both directions with
-a "never stuck" assertion (position must keep changing or he must be back on the floor), and a
-6000-frame whole-level smoke run.
+### Lava Reef Zone Badniks (`js/badniks/lava-reef.js`)
 
-## Tests (Node ≥ 16, no deps)
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top">
+      <img src="docs/images/badnik-magmaworm.png" alt="Magmaworm Badnik" height="108" /><br/>
+      <strong>Magmaworm</strong> · <code>type: "magmaworm"</code>
+      <p align="left">
+        <em>Modified Fireworm.</em> Telegraphs with magma ripples, then leaps in a high parabolic arc with 4 fiery body orbs — shedding a falling <strong>Magma Ember</strong> at its apex. Strike the armored horned head.
+      </p>
+    </td>
+    <td width="33%" align="center" valign="top">
+      <img src="docs/images/badnik-pyrexon.png" alt="Pyrexon Badnik" height="108" /><br/>
+      <strong>Pyrexon</strong> · <code>type: "pyrexon"</code>
+      <p align="left">
+        <em>Modified Rexon.</em> Articulated 4-segment Bezier neck anchored to a bronze collar. Tracks Sonic, recoils with glowing jaws, and spits a gravity-arcing <strong>Cinder Ball</strong> that bounces once off terrain.
+      </p>
+    </td>
+    <td width="34%" align="center" valign="top">
+      <img src="docs/images/badnik-cindermister.png" alt="Cindermister Badnik" height="108" /><br/>
+      <strong>Cindermister</strong> · <code>type: "cindermister"</code>
+      <p align="left">
+        <em>Modified Toxomister.</em> Pressurized copper-and-obsidian vent pod that shudders before erupting a swirling 56px rising <strong>thermal ash plume</strong> that knocks unprotected players upward.
+      </p>
+    </td>
+  </tr>
+</table>
 
-```bash
-node test/loop_test.js   # Loop physics / no-stuck guarantees across Ice Cap & Lava Reef loops
-node test/game_test.js   # Headless full campaign: Ice Cap Act 1 (boarding, ice wall, boss + capsule),
-                         # Lava Reef Act 1 (lava hazards, badniks, 3-phase Egg Crucible boss),
-                         # damage/scatter/respawn, monitors/springs/spikes, Tails flight rescue,
-                         # Super Sonic, Jump Shield, sprite bank, per-zone registries, SFX events
-node test/music_test.js  # Soundtrack: cues, channel budget, tempo/key vs references,
-                         # finite/normalised/stereo renders, seamless loops, determinism, speed
-```
+---
 
-Everything except `js/render.js`, `js/audio.js`, and Canvas baking inside `S3.buildSprites()` is DOM-free, so the whole simulation runs in Node.
+<a id="boss-encounters"></a>
 
-## Files & Symmetric Per-Zone Architecture
+## Boss Encounters
 
-Every playable zone follows a symmetric kebab-case `<zone-slug>.js` layout across five folders (`levels/`, `sprites/`, `objects/`, `badniks/`, `bosses/`), alongside shared `registry.js` / `base.js` modules:
+Both Act 1 bosses lock the camera into a dedicated arena (`BossTrigger`), flash on hit with Genesis hit-flash palettes, take **8 HP** to defeat, shatter into spinning `Debris`, send Robotnik fleeing in the bare Egg Mobile, and drop an **Egg Capsule** for the Sonic 3 results tally.
+
+<table>
+  <tr>
+    <th width="50%" align="center">Ice Cap End-Boss — Freezer Machine (<code>eggmobile</code>)</th>
+    <th width="50%" align="center">Lava Reef End-Boss — Egg Crucible (<code>egg_crucible</code>)</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <img src="docs/images/boss-icecap.png" alt="Ice Cap End-Boss Machine Composite" height="185" />
+    </td>
+    <td align="center" valign="middle">
+      <img src="docs/images/boss-lavareef.png" alt="Lava Reef Egg Crucible Boss Composite" height="185" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/boss-battle-icz.png" alt="Ice Cap Boss Arena Screenshot" width="100%" />
+    </td>
+    <td align="center">
+      <img src="docs/images/boss-battle-lrz.png" alt="Lava Reef Egg Crucible Arena Screenshot" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <p><sub><code>js/bosses/ice-cap.js</code> · <code>js/sprites/ice-cap.js</code> · 8 HP · 150 BPM B minor</sub></p>
+      <ul>
+        <li><strong>Patrol &amp; Telescoping Platform:</strong> Lowers a spiked platform 40px below the hull — its underside hurts, but its flat top is a rideable one-way solid platform.</li>
+        <li><strong>Freeze Shots:</strong> Fires arcing frost balls that shatter into expanding <code>FrostCloud</code> hazards on floor impact.</li>
+        <li><strong>Swoop Dip:</strong> Retracts the platform and dives low toward Sonic, opening a clean counter-attack window.</li>
+        <li><strong>Authentic Break-Apart:</strong> Splits into <code>iczboss_half_l</code>, <code>iczboss_half_r</code>, <code>iczboss_bottom</code>, and <code>iczboss_platform</code> debris on defeat.</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <p><sub><code>js/bosses/lava-reef.js</code> · <code>js/sprites/lava-reef.js</code> · 8 HP · 152 BPM E minor</sub></p>
+      <ul>
+        <li><strong>Phase 1 (HP 8–6) — Slag Foundry:</strong> Guarded by 2 orbiting obsidian heat-shields; drops molten <code>SlagAnvil</code>s that cool into standable obsidian stepping stones.</li>
+        <li><strong>Phase 2 (HP 5–3) — Magma Tide &amp; Pendulum:</strong> Raises a bubbling molten tide across the center floor while tethering to a ceiling lava-chain and swinging across the arena.</li>
+        <li><strong>Phase 3 (HP 2–1) — Meltdown:</strong> Shatters its chain and orbiting heat-shields into debris, switching to high-speed figure-8 sweeps and telegraphed twin <code>LavaFissure</code> floor jets.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Items, Gimmicks & Zone Objects
+
+<div align="center">
+  <img src="docs/images/items-strip.png" alt="Chaos Emeralds, Ring, Monitors, Red Spring, Star Post Checkpoint, and Egg Capsule" width="620" />
+  <br/>
+  <sub>7 Chaos Emeralds · Spinning Ring · CRT Monitors (Ring, Speed Shoes, Super, 1-UP) · Springs · Star Post Checkpoint · Egg Capsule</sub>
+</div>
+
+<br/>
+
+- **Shared Objects (`js/objects/base.js`)**: `Ring`, `LostRing` (classic 32-ring scatter physics), `Monitor` (Ring, Shield, Speed Shoes, Invincibility, Super, 1-UP), `Spring` (Red &amp; Yellow), `Spikes`, `Checkpoint` (Star Post), `MovingPlatform`, `Debris`, `Explosion`, `Animal` (Blue Flicky &amp; Seal), `Capsule`, `ChaosEmerald`.
+- **Ice Cap Objects (`js/objects/ice-cap.js`)**: `Icicle` (ceiling drop hazard), `IceWall` (high-speed smashable barrier), `IceBlock`.
+- **Lava Reef Objects (`js/objects/lava-reef.js`)**: `LavaPool` (animated undulating magma with popping bubbles), `LavaGeyser` (idle → telegraph → erupt → subside column), `CrumbleBlock` (shuddering, shattering, and reforming basalt bridge slabs).
+
+---
+
+<a id="soundtrack"></a>
+
+## Soundtrack (Real-Time Genesis FM Synthesis)
+
+Zero MP3 or WAV files — every track and SFX is synthesized in the browser by `js/synth.js`: **YM2612-style 4-operator FM** (all 8 algorithms, operator-1 feedback, dB ADSR, key scaling, vibrato, glide/scoop bends), **SN76489-style PSG squares + 15-bit LFSR noise**, and **8-bit ~11 kHz DAC drums**, all kept strictly inside the Sega Genesis hardware channel budget (≤ 6 FM incl. DAC, 3 PSG, 1 noise).
+
+`js/audio.js` renders tracks offline in the background at **~50× real time** into seamless looping PCM buffers. Open `soundtest.html` (or `dist/soundtest.html`) to audition all 9 tracks:
+
+| Cue | Track Title | S3&amp;K Style Reference | Tempo | Key | Type |
+| :--- | :--- | :--- | :---: | :---: | :---: |
+| `title` | **Title** | S3 Title Screen | 150 BPM | D major | Loops |
+| `level` | **Ice Cap Zone Act 1** | Ice Cap Act 1 / 2 | 138 BPM *(swung)* | C minor | Loops |
+| `boss` | **Ice Cap Boss** | Act 2 Boss | 150 BPM | B minor | Loops |
+| `lava` | **Lava Reef Zone Act 1** | Lava Reef Act 1 / 2 | 138 BPM | D minor | Loops |
+| `lava_boss` | **Egg Crucible Boss** | Lava Reef Boss | 152 BPM | E minor | Loops |
+| `super` | **Super Sonic** | S3 Super Sonic | 124 BPM | D major | Loops |
+| `clear` | **Act Clear** | Act Cleared | — | G major | Jingle |
+| `oneup` | **Extra Life** | S3 Extra Life | — | G major | Jingle *(resumes BGM)* |
+| `gameover` | **Game Over** | Game Over | 147 BPM | C minor | Jingle |
+
+---
+
+<a id="architecture"></a>
+
+## Symmetric Per-Zone Architecture & Agent Skills
+
+Every zone follows a clean, symmetric kebab-case `<zone-slug>.js` convention across five subsystems (`levels/`, `sprites/`, `objects/`, `badniks/`, `bosses/`), backed by dynamic registries and a DOM-free simulation core:
 
 ```text
 js/
-├── core.js
-├── characters/   registry.js, sonic.js, tails.js, robotnik.js
-├── terrain.js
-├── player.js
-├── levels/       registry.js, ice-cap.js, lava-reef.js
-├── sprites/      base.js, ice-cap.js, lava-reef.js
-├── objects/      base.js, ice-cap.js, lava-reef.js
-├── badniks/      base.js, ice-cap.js, lava-reef.js
-├── bosses/       base.js, ice-cap.js, lava-reef.js
-├── render.js
-├── synth.js
-├── soundtrack.js
-├── audio.js
-└── game.js
+├── core.js                   # S3 namespace, math & deterministic RNG
+├── characters/               # registry.js (S3.Characters, S3.extendCharacter), sonic.js, tails.js, robotnik.js
+├── terrain.js                # Segment geometry, spatial hash, 2-layer raycasts, 360° loops + path swappers
+├── player.js                 # Authentic Sonic Physics Guide movement, slopes, rolling, spindash, Super form
+├── levels/                   # registry.js, ice-cap.js, lava-reef.js
+├── sprites/                  # base.js (RLE decoder & shared sprites), ice-cap.js, lava-reef.js
+├── objects/                  # base.js (shared objects & makeObject), ice-cap.js, lava-reef.js
+├── badniks/                  # base.js (Badnik & S3.Badniks), ice-cap.js, lava-reef.js
+├── bosses/                   # base.js (Boss, BossTrigger & S3.Bosses), ice-cap.js, lava-reef.js
+├── render.js                 # 320×224 pixel renderer, parallax, zone themes, HUD, title screen
+├── synth.js                  # YM2612 FM + SN76489 PSG + DAC sound-chip engine
+├── soundtrack.js             # FM/PSG patches, chord charts, MML melodies, reference metadata
+├── audio.js                  # Web Audio PCM bank & SFX synthesizer
+└── game.js                   # 60Hz fixed-timestep loop, camera, states, campaign progression
 ```
 
-To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register its builder/objects/badniks/boss/sprites via the shared registries, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the headless load lists in `test/game_test.js` / `test/loop_test.js`.
+### Adding a New Zone or Character (Built-In `.agents/skills/`)
+
+To add a new zone `<zone-slug>`, drop in `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register via `G.registerLevel`, `G.registerSpriteBuilder`, `G.registerObject`, `G.registerBadnik`, `G.registerBoss`, and `G.extendCharacter`, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the Node tests.
+
+This repository also ships three authoring playbooks under `.agents/skills/`:
+- **`.agents/skills/sonic-character-creator`** — 16-color Genesis palettes, 4bpp RLE frame encoding, physics overrides, custom abilities, and HUD icons.
+- **`.agents/skills/sonic-badnik-creator`** — Badnik state machines, terrain raycasting, dual hitboxes, destruction FX, and spawn syntax.
+- **`.agents/skills/sonic-boss-creator`** — Arena camera locking, multipart Egg Mobile assemblies, hit-flash palettes, debris, escape flight, and capsules.
+
+<details>
+  <summary><strong>How the 360° Loops Never Trap Sonic</strong></summary>
+  <br/>
+
+Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** mechanism plus *Sonic Physics Guide* fall-off rules (`js/terrain.js` `Level.loop` and `js/player.js`):
+
+- **Split Collision Layers:** The inner running circle splits into **Layer A** (right half, climbing up) and **Layer B** (left half, running down); the top seam and outer dome are solid on both layers.
+- **Three Path Swappers:** Invisible gates (left entry, top apex, right exit) switch the player's collision layer by travel direction (moving right → A, moving left → B), so the opposing half never blocks the exit.
+- **Wall/Ceiling Fall-Off:** Between `45°` and `315°`, if `|groundSpeed| < 2.5`, Sonic detaches with a 30-frame control lock and drops safely onto the open floor — able to walk out either side or spin-dash straight back into the loop.
+
+</details>
+
+<details>
+  <summary><strong>Complete Repository File Reference</strong></summary>
+  <br/>
 
 | File | Role |
-| --- | --- |
-| `index.html` | Canvas + ordered `<script>` tags (plain globals in the `S3` namespace) |
-| `spritesheet.html` | Visual sprite bank inspector (`?filter=`, `?cols=`, `?scale=`) |
-| `soundtest.html` | Interactive FM/PSG soundtrack player |
-| `js/core.js` | Namespace + math helpers |
-| `js/characters/*.js` | Character profiles: `registry.js` (`S3.Characters`, `S3.extendCharacter`), `sonic.js`, `tails.js` (+ CPU follower AI), `robotnik.js` (shared head & Egg Mobile) |
-| `js/terrain.js` | Segment geometry, spatial hash, one-sided raycasts, loops + path swappers |
-| `js/player.js` | Shared player physics driven by the profile: slopes, rolling, spin dash, jump, hurt, fall-off, layers, Super form |
-| `js/levels/*.js` | Level registry (`registry.js`) and per-zone Act 1 layouts (`ice-cap.js`, `lava-reef.js`): terrain polys, loops, decorations, object spawns |
-| `js/sprites/*.js` | Core sprite bank (`base.js`: RLE character decoder, shared object/HUD sprites, `S3.SpriteBuilders`) and per-zone art (`ice-cap.js` ICZ sprites + Robotnik ICZ/Death Egg extension, `lava-reef.js` LRZ procedural sprites) |
-| `js/objects/*.js` | Shared object base, registries & factory (`base.js`: rings, monitors, springs, spikes, checkpoints, platforms, capsule, emeralds) and per-zone objects (`ice-cap.js`: icicles, ice wall/blocks; `lava-reef.js`: lava pools, geysers, crumble blocks) |
-| `js/badniks/*.js` | Badnik base class & `S3.Badniks` registry (`base.js`) and per-zone badniks (`ice-cap.js`: Penguinator, Star Pointer; `lava-reef.js`: Magmaworm, Pyrexon, Cindermister) |
-| `js/bosses/*.js` | Boss base class, `BossTrigger`, & `S3.Bosses` registry (`base.js`) and per-zone bosses (`ice-cap.js`: Eggmobile ICZ machine + `robotnik.boss` tunables; `lava-reef.js`: Egg Crucible 3-phase boss) |
-| `js/render.js` | 320×224 renderer, parallax, terrain styling, loop band, HUD, title card, results |
-| `js/synth.js` | Genesis-style sound engine: YM2612-like FM, SN76489-like PSG/noise, DAC drums, song compiler + offline renderer |
-| `js/soundtrack.js` | FM/PSG patches and the songs (chord charts, patterns, MML), with their reference measurements |
-| `js/audio.js` | Web Audio output: synthesized SFX, background music rendering, looping playback, 1-up jingle interrupt |
-| `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
-| `tools/build_single.js` | Bundles everything (reading `<script>` tags from `index.html`) into `dist/sonic-agent-maker.html` and `dist/sonic-agent-maker.zip` |
-| `tools/s3_frames.py` | Re-extracts a Sonic 3 frame (`python3 tools/s3_frames.py sonic 8D`) from the skdisasm map/DPLC/art into a profile sprite entry |
-| `tools/analyze_reference.py` | Measures tempo / key / bass-root motion of the reference tracks the songs are matched to |
-| `test/*.js` | Headless Node test suites |
+| :--- | :--- |
+| `index.html` | Main game entry point &amp; ordered `<script>` tags (`S3` globals) |
+| `spritesheet.html` | Interactive sprite bank viewer (`?filter=`, `?cols=`, `?scale=`) |
+| `soundtest.html` | Interactive FM/PSG/DAC soundtrack player |
+| `js/core.js` | Shared namespace &amp; math helpers |
+| `js/characters/*.js` | `registry.js` (`S3.Characters`, `S3.extendCharacter`), `sonic.js`, `tails.js`, `robotnik.js` |
+| `js/terrain.js` | Segment geometry, spatial hash, raycasting, 360° loops &amp; swappers |
+| `js/player.js` | Profile-driven player physics, slopes, rolling, spindash, Insta-Shield, Super form |
+| `js/levels/*.js` | `registry.js`, `ice-cap.js`, `lava-reef.js` |
+| `js/sprites/*.js` | `base.js` (DOM-free on load; RLE decoder &amp; shared sprites), `ice-cap.js`, `lava-reef.js` |
+| `js/objects/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
+| `js/badniks/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
+| `js/bosses/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
+| `js/render.js` | 320×224 renderer, zone backgrounds/parallax, HUD, title screen, results |
+| `js/synth.js` | YM2612 FM, SN76489 PSG, DAC drums, song compiler &amp; offline renderer |
+| `js/soundtrack.js` | Patches, original songs, and reference BPM/key measurements |
+| `js/audio.js` | Web Audio playback, background PCM rendering, SFX synthesis |
+| `js/game.js` | Fixed-step simulation loop, campaign progression, boss &amp; results flow |
+| `tools/build_single.js` | Bundles everything into `dist/sonic-agent-maker.html`, `.zip`, and `dist/soundtest.html` |
+| `tools/s3_frames.py` | Re-extracts Sega Genesis S3 frames from `skdisasm` into RLE profile entries |
+| `tools/analyze_reference.py` | Measures tempo, key centre, and bass motion of reference tracks |
+| `test/*.js` | Headless Node.js test suites (245 total assertions) |
+
+</details>
+
+---
+
+<a id="tests"></a>
+
+## Headless Test Suite (Node ≥ 16, Zero Deps)
+
+Everything except `js/render.js`, `js/audio.js`, and Canvas baking inside `S3.buildSprites()` is 100% DOM-free, allowing the full game simulation, loop physics, and audio synthesizer to run headlessly in Node:
+
+```bash
+node test/game_test.js && node test/loop_test.js && node test/music_test.js
+```
+
+| Suite | Assertions | Coverage |
+| :--- | :---: | :--- |
+| `test/game_test.js` | **149** | Full Ice Cap Act 1 + Lava Reef Act 1 campaign traversal, snowboard/ice wall, both 8-HP bosses + capsules, damage/ring scatter/respawn, Tails flight rescue, Super Sonic, Insta-Shield, 429 sprites &amp; per-zone registries |
+| `test/loop_test.js` | **30** | Bidirectional 360° loop traversal across Ice Cap &amp; Lava Reef loops, `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
+| `test/music_test.js` | **66** | Cue resolution across all 9 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed |
+
+---
+
+> [!NOTE]
+> **Artwork & Audio Attribution.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, ICZ end-boss machine), Death Egg, Egg Capsule, Monitors, Penguinator, Star Pointer, Chaos Emeralds, and rescued animals use authentic Sega Genesis *Sonic 3* frames and palettes decoded from the community *Sonic 3 &amp; Knuckles* disassembly (`js/characters/*.js`, `js/sprites/base.js`, `js/sprites/ice-cap.js`). Lava Reef Zone tiles, hazards, badniks, and the Egg Crucible boss (`js/sprites/lava-reef.js`) are original 9-bit procedural pixel art. All music (`js/synth.js`, `js/soundtrack.js`) consists of original Genesis-style FM compositions inspired by the S3&amp;K soundtrack (no SEGA melodies reproduced).
+>
+> Personal fan project; Sonic, Tails, Dr. Robotnik, and all related Sega Genesis artwork are © SEGA.

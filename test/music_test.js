@@ -10,15 +10,20 @@ let passes = 0, failures = 0;
 function assert(cond, msg) { if (cond) { passes++; console.log('  ok   - ' + msg); } else { failures++; console.log('  FAIL - ' + msg); } }
 
 console.log('# 1. Every music cue used by the game has a song');
-const cues = ['title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
-assert(cues.every((k) => Soundtrack.songs[k]), 'songs: ' + Object.keys(Soundtrack.songs).join(', '));
+const cues = ['title', 'level', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2', 'super', 'clear', 'oneup', 'gameover'];
+assert(cues.every((k) => Soundtrack.songs[k]) && Object.keys(Soundtrack.songs).length >= 13, 'all 13 songs registered: ' + Object.keys(Soundtrack.songs).join(', '));
+const audioSrc = fs.readFileSync(path.join(root, 'js', 'audio.js'), 'utf8');
 const src = ['game.js', 'objects/base.js', 'objects/ice-cap.js', 'objects/lava-reef.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
 const used = [...new Set([...src.matchAll(/music:(\w+)/g)].map((m) => m[1]))].filter((k) => k !== 'stop');
 assert(used.length >= 4 && used.every((k) => Soundtrack.songs[k]), 'game cues resolve: ' + used.join(', '));
-assert(!!Soundtrack.songs.lava && !!Soundtrack.songs.lava_boss, 'Lava Reef cues resolve: lava, lava_boss');
+assert(!!Soundtrack.songs.lava && !!Soundtrack.songs.lava_boss, 'Lava Reef Act 1 cues resolve: lava, lava_boss');
+const act2Cues = ['icecap2', 'boss2', 'lavareef2', 'lava_boss2'];
+assert(act2Cues.every((k) => !!Soundtrack.songs[k]), 'Act 2 zone & boss cues resolve: ' + act2Cues.join(', '));
 assert(/interrupt\('oneup'\)/.test(src), 'the 1-up plays the extra-life jingle over the music (then resumes it)');
 const lavaSfx = ['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball'];
-assert(lavaSfx.every((s) => new RegExp(`case\\s+'${s}'`).test(src)), 'volcanic SFX cases present in audio.js: ' + lavaSfx.join(', '));
+assert(lavaSfx.every((s) => new RegExp(`case\\s+['"]${s}['"]`).test(audioSrc)), 'volcanic SFX cases present in audio.js: ' + lavaSfx.join(', '));
+const act2Sfx = ['switch', 'ghost', 'darkness', 'beam', 'icecrash'];
+assert(act2Sfx.every((s) => new RegExp(`case\\s+['"]${s}['"]`).test(audioSrc)), 'Act 2 darkness/boss SFX cases present in audio.js: ' + act2Sfx.join(', '));
 
 console.log('# 2. Songs compile and fit the Genesis channel budget (6 FM incl. DAC, 3 PSG tones, 1 noise)');
 const compiled = {};
@@ -52,6 +57,8 @@ for (const [k, song] of Object.entries(Soundtrack.songs)) {
   if (ref.bpm) assert(Math.abs(song.bpm - ref.bpm) / ref.bpm <= 0.02, `${k}: ${song.bpm} BPM vs reference "${ref.track}" ${ref.bpm} BPM`);
   if (ref.key && compiled[k]) { const key = keyOf(compiled[k]); assert(key === ref.key, `${k}: key centre ${key} (reference ${ref.key})`); }
 }
+assert(act2Cues.every((k) => Soundtrack.songs[k] && Soundtrack.songs[k].ref && Soundtrack.songs[k].ref.bpm && Soundtrack.songs[k].ref.key),
+  'all 4 Act 2 tracks declare ref.bpm and ref.key metadata');
 
 console.log('# 4. Renders are finite, normalised, stereo, loop seamlessly and render fast');
 const sr = Soundtrack.sampleRate, renders = {};
@@ -81,6 +88,7 @@ assert(totalMs < 20000 && totalSec / (totalMs / 1000) > 5, `whole soundtrack ren
 console.log('# 5. Looping music vs one-shot jingles');
 for (const k of cues) {
   const jingle = Soundtrack.jingles.indexOf(k) >= 0, r = renders[k];
+  if (!r) { assert(false, `${k}: missing render`); continue; }
   assert(jingle ? r.loopStart === null : r.loopStart !== null && r.loopStart < r.length, `${k}: ${jingle ? 'one-shot jingle' : 'loops from ' + (r.loopStart / sr).toFixed(2) + ' s'}`);
 }
 const musDur = (k) => compiled[k].endTick * 60 / (Soundtrack.songs[k].bpm * Synth.PPQ);
@@ -120,7 +128,8 @@ assert(JSON.stringify(leadOf('clear').map((e) => e.n)) !== JSON.stringify(s3Clea
   'jingles use distinct melodic intervals (very similar feel, not identical to Sonic 3)');
 
 console.log('# 6. Deterministic output');
-for (const k of ['boss', 'lava', 'lava_boss']) {
+for (const k of ['boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2']) {
+  if (!Soundtrack.songs[k] || !renders[k]) { assert(false, `${k}: missing song/render for determinism check`); continue; }
   const again = Synth.renderSong(Soundtrack.songs[k], sr, Soundtrack.patches);
   let same = again.length === renders[k].length;
   for (let i = 0; same && i < again.length; i += 97) if (again.left[i] !== renders[k].left[i]) same = false;

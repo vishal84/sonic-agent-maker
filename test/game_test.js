@@ -499,11 +499,7 @@ console.log('# 16. Modularity: Pluggable Badnik, Boss and Object registries');
   assert(ci && ci.customItem && ci.x === 50, 'G.registerObject custom factories dispatch via G.makeObject');
 }
 
-console.log('# 17. Ice Cap clear -> Enter advances cleanly to Lava Reef Zone Act 1 + population');
-let lavaGame;
-{
-  const g = bossGame; lavaGame = g;
-  const scoreBefore = g.score, livesBefore = g.lives;
+function advanceResults(g) {
   const transitionSfx = new Set();
   // Wait for results post-tally lock (stateT > 60), then press Enter cleanly
   for (let i = 0; i < 80; i++) {
@@ -512,12 +508,293 @@ let lavaGame;
     for (const s of g.sfxQueue) { sfxSeen.add(s); transitionSfx.add(s); }
     g.sfxQueue.length = 0;
   }
-  assert(g.state === 'play' && g.levelIndex === 1, `advanced to levelIndex=${g.levelIndex}, state=${g.state}`);
+  return transitionSfx;
+}
+
+function act2BossKeys(g, boss, allowSwitch) {
+  const s = g.sonic;
+  if (g.state === 'play' && boss && !boss.dead) {
+    let right = false, left = false, jump = false;
+    const danger = g.objs.find((o) =>
+      (G.Objects.LavaFissure && o instanceof G.Objects.LavaFissure && Math.abs(o.x - s.x) < 28 && (o.state === 'erupt' || o.t > 28)) ||
+      (G.Objects.CalderaFlame && o instanceof G.Objects.CalderaFlame && Math.abs(o.x - s.x) < 22 && Math.abs(o.y - s.y) < 36) ||
+      (G.Objects.CryoBeam && o instanceof G.Objects.CryoBeam && Math.abs(o.x - s.x) < 36)
+    );
+    const sw = allowSwitch && g.darknessStage >= 2
+      ? g.objs.find((o) => G.Objects.LightSwitch && o instanceof G.Objects.LightSwitch && !o.dead && o.cool === 0 && g.bossArena && o.x >= g.bossArena.x1 && o.x <= g.bossArena.x2)
+      : null;
+    if (danger) {
+      right = s.x >= danger.x; left = s.x < danger.x;
+      if (s.grounded) jump = true;
+    } else if (sw) {
+      const dx = sw.x - s.x;
+      right = dx > 4; left = dx < -4;
+      if (Math.abs(dx) < 28 && sw.y < s.y - 12 && s.grounded) jump = true;
+    } else if (boss.flash > 4) {
+      const waitX = s.x < boss.x ? Math.max(g.bossArena.x1 + 28, boss.x - 58) : Math.min(g.bossArena.x2 - 28, boss.x + 58);
+      right = waitX - s.x > 6; left = waitX - s.x < -6;
+    } else {
+      const dx = boss.x - s.x;
+      right = dx > 6; left = dx < -6;
+      if (Math.abs(dx) < 48 && s.grounded && boss.y > s.y - 126) jump = true;
+    }
+    if (!s.grounded) jump = true;
+    return { right, left, jump };
+  }
+  if (g.state === 'play' && g.bossArena && !boss) {
+    const cap = g.objs.find((o) => o instanceof G.Objects.Capsule && !o.dead);
+    let right = false, left = false, jump = false;
+    if (cap) {
+      const dx = cap.x - s.x;
+      right = dx > 4; left = dx < -4;
+      if ((Math.abs(dx) < 52 || s.pushing) && s.grounded && cap.state === 'idle') jump = true;
+      if (!s.grounded) jump = true;
+    }
+    return { right, left, jump };
+  }
+  return {};
+}
+
+console.log('# 17. Ice Cap Act 1 clear -> Enter advances cleanly to Ice Cap Zone Act 2 + population');
+let ic2Game;
+{
+  const g = bossGame; ic2Game = g;
+  const scoreBefore = g.score, livesBefore = g.lives;
+  const transitionSfx = advanceResults(g);
+  assert(g.state === 'play' && g.levelIndex === 1, `advanced to Ice Cap Act 2 (levelIndex=${g.levelIndex}, state=${g.state})`);
+  assert(g.level.id === 'icecap2' && g.level.theme === 'ice' && g.level.name === 'ICE CAP ZONE' && g.level.act === 2,
+    `Ice Cap Act 2 metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
+  assert(g.level.night === true && g.level.blizzard === true && g.level.darkMechanic === true,
+    `Ice Cap Act 2 flags: night=${g.level.night}, blizzard=${g.level.blizzard}, darkMechanic=${g.level.darkMechanic}`);
+  assert(g.sonic.boarding === false, 'Sonic starts on foot (no snowboard intro in Ice Cap Act 2)');
+  assert(g.score === scoreBefore && g.lives === livesBefore, `score (${g.score}) and lives (${g.lives}) preserved across Act 1 -> Act 2 transition`);
+  assert(transitionSfx.has('music:icecap2'), 'music:icecap2 cued on Ice Cap Act 2 start');
+
+  const types = {};
+  for (const o of g.objs) { const n = o.constructor.name; types[n] = (types[n] || 0) + 1; }
+  const swSpawns = g.level.spawns.filter((s) => s.type === 'lightswitch').length;
+  assert(swSpawns >= 5 && (types.LightSwitch || 0) >= 5, `Ice Cap Act 2 LightSwitch count >= 5 (spawns=${swSpawns}, objs=${types.LightSwitch || 0})`);
+  assert((types.Ring || 0) >= 60 && (types.Monitor || 0) >= 4 && (types.Checkpoint || 0) >= 2,
+    `Ice Cap Act 2 pickups/checkpoints: Ring=${types.Ring}, Monitor=${types.Monitor}, Checkpoint=${types.Checkpoint}`);
+  assert(typeof G.Bosses.egg_glacier === 'function' && !!G.Objects.EggGlacier, 'egg_glacier boss registered in G.Bosses');
+}
+
+console.log('# 18. Darkness, Pull Switches & Unhittable Sandopolis Ghosts (Hyudoro)');
+{
+  const g = newGame();
+  g.loadLevel(1, false);
+  assert(g.levelIndex === 1 && g.level.id === 'icecap2' && g.level.darkMechanic === true,
+    `g.loadLevel(1, false) loaded Ice Cap Act 2 with darkMechanic=${g.level.darkMechanic}`);
+  assert(g.lightLevel === 1 && g.darknessStage === 0,
+    `lights start full bright (lightLevel=${g.lightLevel}, darknessStage=${g.darknessStage})`);
+
+  // Remove unrelated enemies/hazards so darkness decay & ghost rules are tested cleanly
+  for (const o of g.objs) {
+    if (o instanceof G.Badnik || o instanceof G.Objects.Icicle || o instanceof G.Objects.Spikes || o instanceof G.Objects.IceWall) o.destroy();
+  }
+  const darkX = g.level.darkStartX || 1400;
+  const bossTrig = g.level.spawns.find((s) => s.type === 'bosstrigger');
+  const maxSafeX = bossTrig ? bossTrig.x1 - 200 : g.level.width - 600;
+  const sw = g.objs.find((o) => G.Objects.LightSwitch && o instanceof G.Objects.LightSwitch && !o.dead && o.x >= darkX + 120 && o.x < maxSafeX)
+    || g.objs.find((o) => G.Objects.LightSwitch && o instanceof G.Objects.LightSwitch && !o.dead);
+  assert(!!sw, 'reachable LightSwitch exists in Ice Cap Act 2 dark cavern');
+
+  let standX = sw ? sw.x - 110 : darkX + 150;
+  if (standX < darkX + 20) standX = sw ? sw.x + 110 : darkX + 150;
+  let floorHit = g.level.raycast(standX, (sw ? sw.y : 900) - 40, 0, 1, 320, 1, { noPlatform: true });
+  if (!floorHit && sw) {
+    standX = sw.x + 110;
+    floorHit = g.level.raycast(standX, sw.y - 40, 0, 1, 320, 1, { noPlatform: true });
+  }
+  const standY = floorHit ? floorHit.y : (sw ? sw.y + 36 : 1024);
+  g.sonic.respawn(standX, standY - 19); g.sonic.boarding = false; g.snapCamera();
+  g.titleCardT = 0;
+
+  // Observe full darkness decay 0 -> 1 -> 2 -> 3 and automatic Ghost spawning
+  const stagesSeen = new Set([g.darknessStage]);
+  let sawSpawnedGhost = false;
+  const decayFrames = Math.ceil((g.lightDuration || 780) + 220);
+  for (let i = 0; i < decayFrames; i++) {
+    g.rings = 20; g.sonic.invuln = 30;
+    press(g, {}); g.step();
+    for (const q of g.sfxQueue) sfxSeen.add(q);
+    g.sfxQueue.length = 0;
+    stagesSeen.add(g.darknessStage);
+    if (g.objs.some((o) => G.Objects.Ghost && o instanceof G.Objects.Ghost && !o.dead && !o.banished)) sawSpawnedGhost = true;
+    if (g.darknessStage === 3 && sawSpawnedGhost && stagesSeen.size === 4) break;
+  }
+  assert(stagesSeen.has(0) && stagesSeen.has(1) && stagesSeen.has(2) && stagesSeen.has(3),
+    `darkness decayed through stages 0->1->2->3 (seen=${[...stagesSeen].sort().join(',')}, lightLevel=${g.lightLevel.toFixed(2)})`);
+  assert(sawSpawnedGhost, 'darkness progression automatically spawned G.Objects.Ghost');
+
+  // CRITICAL: Stage-3 Ghost is STRICTLY UNHITTABLE by jumping/rolling Sonic (canHurtEnemies===true)
+  for (const o of g.objs) {
+    if ((G.Objects.Ghost && o instanceof G.Objects.Ghost) || o instanceof G.Objects.LostRing) o.destroy();
+  }
+  g.lightTimer = 0; g.lightLevel = 0; g.darknessStage = 3;
+  const s = g.sonic;
+  s.respawn(standX, standY - 40); s.boarding = false; s.grounded = false;
+  s.setBall(true); s.jumping = true; s.super = false; s.shield = null;
+  s.invuln = 0; s.invincible = 0; s.jumpShield = 0; s.hurt = false; s.ysp = 2;
+  g.rings = 10; g.snapCamera();
+  assert(s.canHurtEnemies === true && !s.protected && !s.super,
+    `precondition: jumping/rolling Sonic has canHurtEnemies=${s.canHurtEnemies}, protected=${s.protected}, super=${s.super}`);
+  const scoreBefore = g.score;
+  const ghost = new G.Objects.Ghost(g, s.x, s.y, { minStage: 3 });
+  g.objs.push(ghost);
+  let sonicHurt = false, ringsScattered = false;
+  for (let i = 0; i < 20; i++) {
+    press(g, {}); g.step();
+    for (const q of g.sfxQueue) sfxSeen.add(q);
+    g.sfxQueue.length = 0;
+    if (s.hurt) sonicHurt = true;
+    if (g.rings === 0 && g.objs.some((o) => o instanceof G.Objects.LostRing && !o.dead)) ringsScattered = true;
+    if (sonicHurt && ringsScattered) break;
+  }
+  assert(!ghost.dead && !ghost.banished, `Ghost was NOT destroyed by jumping/rolling Sonic (dead=${ghost.dead}, banished=${ghost.banished})`);
+  assert(g.score === scoreBefore, `score did NOT increase from contacting Ghost (${scoreBefore} -> ${g.score})`);
+  assert(sonicHurt && ringsScattered, `Ghost damaged Sonic and scattered rings (hurt=${sonicHurt}, rings=${g.rings}, scattered=${ringsScattered})`);
+
+  // Super Sonic: passes through Ghost undamaged AND keeps lightLevel >= 0.85
+  s.respawn(standX, standY - 19); s.boarding = false; s.super = true; s.invuln = 0; s.hurt = false;
+  g.rings = 55; g.lightTimer = 0; g.snapCamera();
+  const superScore0 = g.score;
+  const superGhost = new G.Objects.Ghost(g, s.x, s.y, { minStage: 3 });
+  g.objs.push(superGhost);
+  let superHurt = false, minSuperLight = Infinity;
+  for (let i = 0; i < 20; i++) {
+    press(g, {}); g.step();
+    for (const q of g.sfxQueue) sfxSeen.add(q);
+    g.sfxQueue.length = 0;
+    if (s.hurt) superHurt = true;
+    minSuperLight = Math.min(minSuperLight, g.lightLevel);
+  }
+  assert(!superHurt && g.rings >= 50 && g.score === superScore0,
+    `Super Sonic passed through Ghost undamaged (hurt=${superHurt}, rings=${g.rings}, scoreDelta=${g.score - superScore0})`);
+  assert(minSuperLight >= 0.85, `Super Sonic glow kept lightLevel >= 0.85 (min=${minSuperLight.toFixed(2)})`);
+
+  // Pull LightSwitch: lightLevel -> 1, darknessStage -> 0, 'switch' SFX emitted, active ghosts banished & disappear
+  s.super = false; s.invuln = 0; s.hurt = false;
+  for (const o of g.objs) if (G.Objects.Ghost && o instanceof G.Objects.Ghost) o.destroy();
+  g.lightTimer = 0; g.lightLevel = 0; g.darknessStage = 3;
+  const hauntGhost = new G.Objects.Ghost(g, (sw ? sw.x : standX) + 40, (sw ? sw.y : standY - 40) - 20);
+  g.objs.push(hauntGhost);
+  assert(!hauntGhost.dead && !hauntGhost.banished, 'haunting Ghost active before LightSwitch pull');
+
+  if (sw) {
+    sw.cool = 0;
+    const swSfx = new Set();
+    let maxLightAfterPull = 0, sawStage0 = false, sawBanished = false;
+    s.respawn(sw.x, sw.y); s.boarding = false; s.grounded = false; s.ysp = 0; g.snapCamera();
+    for (let i = 0; i < 25; i++) {
+      press(g, {}); g.step();
+      for (const q of g.sfxQueue) { sfxSeen.add(q); swSfx.add(q); }
+      g.sfxQueue.length = 0;
+      if (g.lightLevel > maxLightAfterPull) maxLightAfterPull = g.lightLevel;
+      if (g.darknessStage === 0) sawStage0 = true;
+      if (hauntGhost.banished) sawBanished = true;
+    }
+    assert(maxLightAfterPull >= 0.99 && sawStage0 && swSfx.has('switch'),
+      `LightSwitch pull restored light (peak=${maxLightAfterPull.toFixed(2)}, stage0=${sawStage0}, switchSfx=${swSfx.has('switch')})`);
+    assert(sawBanished, 'active Ghost marked banished=true upon LightSwitch pull');
+    run(g, 160, () => ({}));
+    assert(hauntGhost.dead, 'banished Ghost fled off-screen and disappeared (dead=true)');
+  }
+}
+
+console.log('# 19. Full Ice Cap Zone Act 2 traversal to EggGlacier boss arena');
+{
+  const g = ic2Game;
+  if (g.lives < 3) g.lives = 3;
+  const bot = makeBot();
+  const arenaSfx = new Set();
+  const trig = g.level.spawns.find((s) => s.type === 'bosstrigger');
+  let checkpointsHit = 0, lastCp = null, maxX = 0, frames = 0;
+  for (; frames < 12000; frames++) {
+    press(g, bot(frames, g)); g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); arenaSfx.add(s); }
+    g.sfxQueue.length = 0;
+    maxX = Math.max(maxX, g.sonic.x);
+    if (g.checkpoint && g.checkpoint.id !== lastCp) { lastCp = g.checkpoint.id; checkpointsHit++; }
+    if (g.bossArena) break;
+  }
+  assert(g.bossArena !== null, `reached Ice Cap Act 2 boss arena in ${frames} frames (${(frames / 60).toFixed(1)}s, maxX=${maxX.toFixed(0)}, lives=${g.lives})`);
+  assert(checkpointsHit >= 2, 'Ice Cap Act 2 checkpoints activated: ' + checkpointsHit);
+  if (!g.bossArena && trig) {
+    g.sonic.respawn(trig.x1 + 64, trig.floorY - 19); g.sonic.boarding = false; g.startBoss(trig, trig.bossType || 'egg_glacier'); g.snapCamera();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); arenaSfx.add(s); }
+    g.sfxQueue.length = 0;
+  }
+  assert(trig && g.camBounds.x1 === trig.x1 && g.camBounds.x2 === trig.x2,
+    `camera locked to Ice Cap Act 2 arena (${g.camBounds.x1}..${g.camBounds.x2})`);
+  assert(arenaSfx.has('music:boss2'), 'music:boss2 cued on Ice Cap Act 2 arena entry');
+  assert(g.boss instanceof G.Objects.EggGlacier && g.boss.hp === 12,
+    `EggGlacier spawned with 12 HP (hp=${g.boss && g.boss.hp})`);
+}
+
+console.log('# 20. Full 12-HP 3-phase EggGlacier boss fight -> Capsule -> Results -> Enter -> Lava Reef Act 1');
+let lavaGame;
+{
+  const g = ic2Game; lavaGame = g;
+  let activeBoss = g.boss;
+  const bot = makeBot();
+  const bossSfx = new Set();
+  let frames = 0, minHp = activeBoss ? activeBoss.hp : 12, minPhase2Light = 1;
+  let sawPhase1 = false, sawPhase2 = false, sawPhase2Dim = false;
+  let sawPhase3 = false, sawPhase3Debris = false;
+  let sawDefeatDebris = false, sawEscape = false, sawCapsule = false, sawResults = false;
+  let swSeekFrames = 0;
+
+  for (; frames < 20000; frames++) {
+    if (g.state === 'play' && g.boss && !g.sonic.hurt && g.rings < 5) g.rings = 5;
+    const allowSw = sawPhase2Dim && swSeekFrames < 180;
+    if (allowSw && g.darknessStage >= 2) swSeekFrames++;
+    const keys = g.state === 'play' ? act2BossKeys(g, g.boss, allowSw) : bot(frames, g);
+    press(g, keys); g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); bossSfx.add(s); }
+    g.sfxQueue.length = 0;
+
+    if (g.boss) activeBoss = g.boss;
+    if (activeBoss) {
+      minHp = Math.min(minHp, activeBoss.hp);
+      if (activeBoss.hp >= 9) sawPhase1 = true;
+      if (activeBoss.hp <= 8 && activeBoss.hp >= 5) sawPhase2 = true;
+      if (activeBoss.hp <= 8 && activeBoss.hp >= 1) {
+        minPhase2Light = Math.min(minPhase2Light, g.lightLevel);
+        if (g.lightLevel < 0.7 || bossSfx.has('darkness')) sawPhase2Dim = true;
+      }
+      if (activeBoss.hp <= 4 && activeBoss.hp >= 1) sawPhase3 = true;
+      if (activeBoss.state === 'escape') sawEscape = true;
+    }
+    for (const o of g.objs) {
+      if (o instanceof G.Objects.Debris) {
+        if (activeBoss && activeBoss.hp >= 1 && activeBoss.hp <= 4) sawPhase3Debris = true;
+        if (activeBoss && (activeBoss.state === 'defeated' || activeBoss.state === 'escape' || activeBoss.hp <= 0)) sawDefeatDebris = true;
+      }
+      if (o instanceof G.Objects.Capsule) sawCapsule = true;
+    }
+    if (g.state === 'results') sawResults = true;
+    if (g.state === 'gameover' || (g.results && g.results.done)) break;
+  }
+
+  assert(sawPhase1 && sawPhase2 && sawPhase3,
+    `EggGlacier progressed through all 3 phases (P1=${sawPhase1}, P2=${sawPhase2}, P3=${sawPhase3}, minHp=${minHp})`);
+  assert(sawPhase2Dim, `EggGlacier Phase 2 dimmed arena lights (minLight=${minPhase2Light.toFixed(2)}, darknessSfx=${bossSfx.has('darkness')})`);
+  assert(sawPhase3Debris, 'EggGlacier Phase 3 shattered cryo prisms into Debris');
+  assert(minHp === 0 && sawDefeatDebris && sawEscape && activeBoss && activeBoss.dead && sawCapsule,
+    `EggGlacier defeated (minHp=${minHp}), exploded into Debris, escaped, and dropped Capsule in ${frames} frames`);
+  assert(sawResults && g.results && g.results.done && g.results.total > 0,
+    'Ice Cap Act 2 results tally completed: ' + JSON.stringify(g.results));
+
+  // Press Enter after Ice Cap Act 2 results -> advances cleanly to Lava Reef Zone Act 1 (levelIndex === 2)
+  const scoreBefore = g.score, livesBefore = g.lives;
+  const transitionSfx = advanceResults(g);
+  assert(g.state === 'play' && g.levelIndex === 2, `advanced to Lava Reef Act 1 (levelIndex=${g.levelIndex}, state=${g.state})`);
   assert(g.level.id === 'lavareef' && g.level.theme === 'lava' && g.level.name === 'LAVA REEF ZONE' && g.level.act === 1,
-    `Lava Reef metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
-  assert(g.sonic.boarding === false, 'Sonic starts on foot (no snowboard intro in Lava Reef)');
+    `Lava Reef Act 1 metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
+  assert(g.sonic.boarding === false, 'Sonic starts on foot (no snowboard intro in Lava Reef Act 1)');
   assert(g.score === scoreBefore && g.lives === livesBefore, `score (${g.score}) and lives (${g.lives}) preserved across zone transition`);
-  assert(transitionSfx.has('music:lava'), 'music:lava cued on Lava Reef start');
+  assert(transitionSfx.has('music:lava'), 'music:lava cued on Lava Reef Act 1 start');
 
   const types = {};
   for (const o of g.objs) { const n = o.constructor.name; types[n] = (types[n] || 0) + 1; }
@@ -531,7 +808,7 @@ let lavaGame;
     'Lava Reef badniks and egg_crucible boss registered in registries');
 }
 
-console.log('# 18. Lava Reef sprites generated via G.SpriteBuilders');
+console.log('# 21. Lava Reef & Act 2 sprites generated via G.SpriteBuilders');
 {
   const S = G.sprites;
   const lavaNeed = [
@@ -544,14 +821,38 @@ console.log('# 18. Lava Reef sprites generated via G.SpriteBuilders');
     'crucible_shield0', 'crucible_shield1', 'crucible_shield', 'crucible_chain', 'crucible_gantry',
     'slag_anvil_hot0', 'slag_anvil_hot1', 'slag_anvil_cool', 'slag_anvil_crack', 'fissure_warn0', 'fissure_jet0',
   ];
-  const missing = lavaNeed.filter((n) => !S[n]);
-  assert(missing.length === 0, `all ${lavaNeed.length} Lava Reef object/badnik/boss sprites generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+  const missingLava = lavaNeed.filter((n) => !S[n]);
+  assert(missingLava.length === 0, `all ${lavaNeed.length} Lava Reef Act 1 sprites generated` + (missingLava.length ? ' (missing: ' + missingLava.join(',') + ')' : ''));
+
+  const darkNeed = [
+    'lightswitch_mount', 'lightswitch_chain', 'lightswitch_handle', 'lightswitch_handle_on',
+    'ghost_small0', 'ghost_small1', 'ghost_med0', 'ghost_med1', 'ghost_large0', 'ghost_large1',
+  ];
+  const glacierNeed = [
+    'glacier_hull', 'glacier_hull_flash', 'glacier_hull_hot', 'glacier_hull_hot_flash',
+    'glacier_hull_l', 'glacier_hull_l_flash', 'glacier_hull_r', 'glacier_hull_r_flash',
+    'glacier_emitter', 'glacier_emitter_flash', 'glacier_emitter_charge', 'glacier_emitter_charge_flash',
+    'glacier_prism0', 'glacier_prism1', 'glacier_bolt0', 'glacier_bolt1', 'glacier_spike',
+  ];
+  const calderaNeed = [
+    'caldera_hull', 'caldera_hull_flash', 'caldera_hull_hot', 'caldera_hull_hot_flash',
+    'caldera_hull_l', 'caldera_hull_l_flash', 'caldera_hull_r', 'caldera_hull_r_flash',
+    'caldera_drill', 'caldera_drill_flash', 'caldera_cannon', 'caldera_cannon_flash',
+    'caldera_bomb0', 'caldera_bomb1', 'caldera_wave0', 'caldera_wave1', 'caldera_flame0', 'caldera_flame1',
+  ];
+  const checkGroup = (label, list) => {
+    const bad = list.filter((n) => !S[n] || !(S[n].w > 0 && S[n].h > 0));
+    assert(bad.length === 0, `all ${list.length} ${label} sprites generated with valid dimensions` + (bad.length ? ' (bad/missing: ' + bad.join(',') + ')' : ''));
+  };
+  checkGroup('LightSwitch & Ghost', darkNeed);
+  checkGroup('EggGlacier', glacierNeed);
+  checkGroup('EggCaldera', calderaNeed);
 }
 
-console.log('# 19. Lava Reef badnik mechanics & combat + lava hazards');
+console.log('# 22. Lava Reef badnik mechanics & combat + lava hazards');
 {
   function newLavaGame() {
-    const g = new G.Game({ headless: true, skipTitle: true, level: 1 });
+    const g = new G.Game({ headless: true, skipTitle: true, level: 2 });
     g.restart();
     for (const o of g.objs) o.destroy();
     g.objs.length = 0;
@@ -647,9 +948,10 @@ console.log('# 19. Lava Reef badnik mechanics & combat + lava hazards');
   }
 }
 
-console.log('# 20. Full Lava Reef Zone Act 1 traversal to Egg Crucible boss arena');
+console.log('# 23. Full Lava Reef Zone Act 1 traversal to Egg Crucible boss arena');
 {
   const g = lavaGame;
+  if (g.lives < 3) g.lives = 3;
   const bot = makeBot();
   const arenaSfx = new Set();
   let checkpointsHit = 0, lastCp = null, frames = 0;
@@ -660,16 +962,17 @@ console.log('# 20. Full Lava Reef Zone Act 1 traversal to Egg Crucible boss aren
     if (g.checkpoint && g.checkpoint.id !== lastCp) { lastCp = g.checkpoint.id; checkpointsHit++; }
     if (g.bossArena) break;
   }
-  assert(g.bossArena !== null, `reached Lava Reef boss arena in ${frames} frames (${(frames / 60).toFixed(1)}s), lives=${g.lives}, score=${g.score}`);
-  assert(checkpointsHit >= 2, 'Lava Reef checkpoints activated: ' + checkpointsHit);
-  assert(g.camBounds.x1 === 7680 && g.camBounds.x2 === 8000, `camera locked to Lava Reef arena (${g.camBounds.x1}..${g.camBounds.x2})`);
+  assert(g.bossArena !== null, `reached Lava Reef Act 1 boss arena in ${frames} frames (${(frames / 60).toFixed(1)}s), lives=${g.lives}, score=${g.score}`);
+  assert(checkpointsHit >= 2, 'Lava Reef Act 1 checkpoints activated: ' + checkpointsHit);
+  assert(g.camBounds.x1 === 7680 && g.camBounds.x2 === 8000, `camera locked to Lava Reef Act 1 arena (${g.camBounds.x1}..${g.camBounds.x2})`);
   assert(arenaSfx.has('music:lava_boss'), 'music:lava_boss cued on arena entry');
   assert(g.boss instanceof G.Objects.EggCrucible && g.boss.hp === 8, 'EggCrucible spawned with 8 HP');
 }
 
-console.log('# 21. Full 3-phase Egg Crucible boss fight -> Capsule -> Results -> Enter -> End');
+console.log('# 24. Full 3-phase Egg Crucible boss fight -> Capsule -> Results -> Enter -> Lava Reef Act 2');
+let lr2Game;
 {
-  const g = lavaGame;
+  const g = lavaGame; lr2Game = g;
   let activeBoss = g.boss;
   const bot = makeBot();
   let frames = 0, minHp = 8;
@@ -757,31 +1060,143 @@ console.log('# 21. Full 3-phase Egg Crucible boss fight -> Capsule -> Results ->
   assert(sawPhase2 && sawMagmaTide && sawChain, 'Phase 2: Magma Tide rose and Lava-Chain pendulum activated');
   assert(sawPhase3 && sawShieldsShattered && sawFissureErupt, 'Phase 3: shields shattered and LavaFissures erupted');
   assert(minHp === 0 && sawDebris && sawEscape && activeBoss && activeBoss.dead && sawCapsule, `Egg Crucible defeated (minHp=${minHp}), exploded into Debris, escaped, and dropped Capsule in ${frames} frames`);
-  assert(sawResults && g.results && g.results.done && g.results.total > 0, 'Lava Reef act-clear results tally completed: ' + JSON.stringify(g.results));
+  assert(sawResults && g.results && g.results.done && g.results.total > 0, 'Lava Reef Act 1 results tally completed: ' + JSON.stringify(g.results));
 
-  // Wait > 60 frames after tally done, then press Enter -> campaign ends cleanly (state === 'end')
-  for (let i = 0; i < 80; i++) {
-    press(g, { start: i === 70 || i === 71 });
-    g.step();
-    for (const s of g.sfxQueue) sfxSeen.add(s);
+  // Press Enter after Lava Reef Act 1 results -> advances cleanly to Lava Reef Zone Act 2 (levelIndex === 3)
+  const scoreBefore = g.score, livesBefore = g.lives;
+  const transitionSfx = advanceResults(g);
+  assert(g.state === 'play' && g.levelIndex === 3, `advanced to Lava Reef Act 2 (levelIndex=${g.levelIndex}, state=${g.state})`);
+  assert(g.level.id === 'lavareef2' && g.level.theme === 'lava' && g.level.name === 'LAVA REEF ZONE' && g.level.act === 2,
+    `Lava Reef Act 2 metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
+  assert(g.level.darkMechanic === true && g.sonic.boarding === false,
+    `Lava Reef Act 2 flags: darkMechanic=${g.level.darkMechanic}, boarding=${g.sonic.boarding}`);
+  assert(g.score === scoreBefore && g.lives === livesBefore, `score (${g.score}) and lives (${g.lives}) preserved across Act 1 -> Act 2 transition`);
+  assert(transitionSfx.has('music:lavareef2'), 'music:lavareef2 cued on Lava Reef Act 2 start');
+
+  const types = {};
+  for (const o of g.objs) { const n = o.constructor.name; types[n] = (types[n] || 0) + 1; }
+  const swSpawns = g.level.spawns.filter((s) => s.type === 'lightswitch').length;
+  assert(swSpawns >= 5 && (types.LightSwitch || 0) >= 5, `Lava Reef Act 2 LightSwitch count >= 5 (spawns=${swSpawns}, objs=${types.LightSwitch || 0})`);
+  assert((types.Ring || 0) >= 60 && (types.Checkpoint || 0) >= 2 && (types.Monitor || 0) >= 4,
+    `Lava Reef Act 2 pickups/checkpoints: Ring=${types.Ring}, Monitor=${types.Monitor}, Checkpoint=${types.Checkpoint}`);
+  assert(typeof G.Bosses.egg_caldera === 'function' && !!G.Objects.EggCaldera, 'egg_caldera boss registered in G.Bosses');
+}
+
+console.log('# 25. Full Lava Reef Zone Act 2 traversal to EggCaldera boss arena');
+{
+  const g = lr2Game;
+  if (g.lives < 3) g.lives = 3;
+  const bot = makeBot();
+  const arenaSfx = new Set();
+  const trig = g.level.spawns.find((s) => s.type === 'bosstrigger');
+  let checkpointsHit = 0, lastCp = null, maxX = 0, frames = 0;
+  for (; frames < 12000; frames++) {
+    press(g, bot(frames, g)); g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); arenaSfx.add(s); }
+    g.sfxQueue.length = 0;
+    maxX = Math.max(maxX, g.sonic.x);
+    if (g.checkpoint && g.checkpoint.id !== lastCp) { lastCp = g.checkpoint.id; checkpointsHit++; }
+    if (g.bossArena) break;
+  }
+  assert(g.bossArena !== null, `reached Lava Reef Act 2 boss arena in ${frames} frames (${(frames / 60).toFixed(1)}s, maxX=${maxX.toFixed(0)}, lives=${g.lives})`);
+  assert(checkpointsHit >= 2, 'Lava Reef Act 2 checkpoints activated: ' + checkpointsHit);
+  if (!g.bossArena && trig) {
+    g.sonic.respawn(trig.x1 + 64, trig.floorY - 19); g.sonic.boarding = false; g.startBoss(trig, trig.bossType || 'egg_caldera'); g.snapCamera();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); arenaSfx.add(s); }
     g.sfxQueue.length = 0;
   }
-  assert(g.state === 'end', `pressing Enter after Lava Reef results advances to state='end' (actual='${g.state}')`);
+  assert(trig && g.camBounds.x1 === trig.x1 && g.camBounds.x2 === trig.x2,
+    `camera locked to Lava Reef Act 2 arena (${g.camBounds.x1}..${g.camBounds.x2})`);
+  assert(arenaSfx.has('music:lava_boss2'), 'music:lava_boss2 cued on Lava Reef Act 2 arena entry');
+  assert(g.boss instanceof G.Objects.EggCaldera && g.boss.hp === 12,
+    `EggCaldera spawned with 12 HP (hp=${g.boss && g.boss.hp})`);
+}
+
+console.log('# 26. Full 12-HP 3-phase EggCaldera boss fight -> Capsule -> Results -> Enter -> Campaign End');
+{
+  const g = lr2Game;
+  let activeBoss = g.boss;
+  const bot = makeBot();
+  const bossSfx = new Set();
+  let frames = 0, minHp = activeBoss ? activeBoss.hp : 12, minPhase2Light = 1;
+  let sawPhase1 = false, sawPhase2 = false, sawPhase2Dim = false;
+  let sawPhase3 = false, sawPhase3Debris = false, sawPhase3Fissure = false;
+  let sawDefeatDebris = false, sawEscape = false, sawCapsule = false, sawResults = false;
+  let swSeekFrames = 0;
+
+  for (; frames < 20000; frames++) {
+    if (g.state === 'play' && g.boss && !g.sonic.hurt && g.rings < 5) g.rings = 5;
+    const allowSw = sawPhase2Dim && swSeekFrames < 180;
+    if (allowSw && g.darknessStage >= 2) swSeekFrames++;
+    const keys = g.state === 'play' ? act2BossKeys(g, g.boss, allowSw) : bot(frames, g);
+    press(g, keys); g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); bossSfx.add(s); }
+    g.sfxQueue.length = 0;
+
+    if (g.boss) activeBoss = g.boss;
+    if (activeBoss) {
+      minHp = Math.min(minHp, activeBoss.hp);
+      if (activeBoss.hp >= 9) sawPhase1 = true;
+      if (activeBoss.hp <= 8 && activeBoss.hp >= 5) sawPhase2 = true;
+      if (activeBoss.hp <= 8 && activeBoss.hp >= 1) {
+        minPhase2Light = Math.min(minPhase2Light, g.lightLevel);
+        if (g.lightLevel < 0.7 || bossSfx.has('darkness')) sawPhase2Dim = true;
+      }
+      if (activeBoss.hp <= 4 && activeBoss.hp >= 1) sawPhase3 = true;
+      if (activeBoss.state === 'escape') sawEscape = true;
+    }
+    for (const o of g.objs) {
+      if (o instanceof G.Objects.Debris) {
+        if (activeBoss && activeBoss.hp >= 1 && activeBoss.hp <= 4) sawPhase3Debris = true;
+        if (activeBoss && (activeBoss.state === 'defeated' || activeBoss.state === 'escape' || activeBoss.hp <= 0)) sawDefeatDebris = true;
+      }
+      if (o instanceof G.Objects.LavaFissure && activeBoss && activeBoss.hp >= 1 && activeBoss.hp <= 4) sawPhase3Fissure = true;
+      if (o instanceof G.Objects.Capsule) sawCapsule = true;
+    }
+    if (g.state === 'results') sawResults = true;
+    if (g.state === 'gameover' || (g.results && g.results.done)) break;
+  }
+
+  assert(sawPhase1 && sawPhase2 && sawPhase3,
+    `EggCaldera progressed through all 3 phases (P1=${sawPhase1}, P2=${sawPhase2}, P3=${sawPhase3}, minHp=${minHp})`);
+  assert(sawPhase2Dim, `EggCaldera Phase 2 dimmed arena lights (minLight=${minPhase2Light.toFixed(2)}, darknessSfx=${bossSfx.has('darkness')})`);
+  assert(sawPhase3Debris || sawPhase3Fissure,
+    `EggCaldera Phase 3 triggered Supernova Meltdown (debris=${sawPhase3Debris}, fissures=${sawPhase3Fissure})`);
+  assert(minHp === 0 && sawDefeatDebris && sawEscape && activeBoss && activeBoss.dead && sawCapsule,
+    `EggCaldera defeated (minHp=${minHp}), exploded into Debris, escaped, and dropped Capsule in ${frames} frames`);
+  assert(sawResults && g.results && g.results.done && g.results.total > 0,
+    'Lava Reef Act 2 results tally completed: ' + JSON.stringify(g.results));
+
+  // Wait > 60 frames after tally done, then press Enter -> 4-level campaign finishes cleanly (state === 'end')
+  advanceResults(g);
+  assert(g.state === 'end', `pressing Enter after Lava Reef Act 2 results finishes campaign (state='${g.state}')`);
 }
 
 console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 assert(['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball', 'music:lava', 'music:lava_boss'].every((s) => sfxSeen.has(s)),
   'Lava Reef volcanic SFX & music cues emitted');
+assert(['switch', 'ghost', 'darkness', 'beam', 'icecrash', 'music:icecap2', 'music:boss2', 'music:lavareef2', 'music:lava_boss2'].every((s) => sfxSeen.has(s)),
+  'Act 2 darkness/switch/ghost/boss SFX & music cues emitted');
 
-console.log('# 22. Symmetric per-zone architecture & character extensions');
+console.log('# 27. Symmetric per-zone architecture, 4-level campaign & character extensions');
 {
+  assert(Array.isArray(G.LevelList) && G.LevelList.length === 4,
+    `G.LevelList has 4 campaign levels registered (${G.LevelList && G.LevelList.length})`);
+  if (G.LevelList && G.LevelList.length === 4) {
+    const meta = G.LevelList.map((fn) => { const L = fn(); return `${L.id}:act${L.act}`; });
+    assert(meta.join(',') === 'icecap:act1,icecap2:act2,lavareef:act1,lavareef2:act2',
+      '4-level campaign order verified: ' + meta.join(' -> '));
+  }
   assert(typeof G.extendCharacter === 'function', 'G.extendCharacter is a function');
   assert(Array.isArray(G.SpriteBuilders) && G.SpriteBuilders.length >= 2,
     `G.SpriteBuilders has per-zone sprite builders registered (${G.SpriteBuilders && G.SpriteBuilders.length})`);
 
+  const sharedObjects = ['lightswitch', 'ghost'];
   const icObjects = ['icicle', 'icewall', 'iceblock'];
   const lrObjects = ['lavapool', 'lavageyser', 'crumbleblock'];
+  assert(sharedObjects.every((k) => typeof G.CustomObjects[k] === 'function') && G.Objects.Hyudoro === G.Objects.Ghost,
+    'Shared darkness objects (lightswitch, ghost/Hyudoro) registered in G.CustomObjects & G.Objects');
   assert(icObjects.every((k) => typeof G.CustomObjects[k] === 'function'),
     'Ice Cap objects registered in G.CustomObjects: ' + icObjects.join(', '));
   assert(lrObjects.every((k) => typeof G.CustomObjects[k] === 'function'),
@@ -794,9 +1209,13 @@ console.log('# 22. Symmetric per-zone architecture & character extensions');
   assert(lrBadniks.every((k) => typeof G.Badniks[k] === 'function'),
     'Lava Reef badniks registered in G.Badniks: ' + lrBadniks.join(', '));
 
-  const icBosses = ['eggmobile', 'iczboss'];
-  assert(icBosses.every((k) => typeof G.Bosses[k] === 'function') && typeof G.Bosses.egg_crucible === 'function',
-    'Ice Cap (eggmobile, iczboss) and Lava Reef (egg_crucible) bosses registered in G.Bosses');
+  const icBosses = ['eggmobile', 'iczboss', 'egg_glacier'];
+  const lrBosses = ['egg_crucible', 'egg_caldera'];
+  assert(icBosses.every((k) => typeof G.Bosses[k] === 'function') && lrBosses.every((k) => typeof G.Bosses[k] === 'function'),
+    'Ice Cap (eggmobile, iczboss, egg_glacier) and Lava Reef (egg_crucible, egg_caldera) bosses registered in G.Bosses');
+  assert(G.Objects.EggGlacier && G.Objects.EggGlacier.prototype instanceof G.Boss &&
+    G.Objects.EggCaldera && G.Objects.EggCaldera.prototype instanceof G.Boss,
+    'EggGlacier and EggCaldera both extend G.Boss');
 
   const R = G.Characters.robotnik;
   const shipSprites = ['robotnik_head0', 'robotnik_head1', 'robotnik_head_hurt', 'robotnik_head_defeated', 'eggmobile', 'eggmobile_cockpit', 'eggmobile_flame'];

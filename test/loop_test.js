@@ -8,7 +8,7 @@ for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/
 }
 const G = globalThis.S3;
 const DEG = Math.PI / 180;
-const level = G.buildLevel();
+const level = G.buildIceCapLevel();
 const game = { rings: 10, scatterRings() {} };
 let failures = 0, passes = 0;
 function assert(cond, msg) { if (cond) { passes++; console.log('  ok   - ' + msg); } else { failures++; console.log('  FAIL - ' + msg); } }
@@ -200,6 +200,125 @@ console.log('\n# 11. Lava Reef Loop 1 & Loop 2 bidirectional speed sweep (2..14 
     }
     assert(bad === 0, `Lava Reef ${label}: all entry speeds 2..14 both directions leave cleanly (${bad} problems)`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Adaptive helpers for Act 2 loop tests (Ice Cap Act 2 & Lava Reef Act 2)
+// ---------------------------------------------------------------------------
+function floorYAt(lvl, x, hintY) {
+  const hit = lvl.raycast(x, hintY - 64, 0, 1, 160, 1, { noPlatform: true });
+  return hit ? hit.y : hintY;
+}
+function findRunupStart(lvl, L) {
+  const floorY = L.cy + L.r;
+  let x = Math.round(L.cx - L.R - 40);
+  let curY = floorYAt(lvl, x, floorY);
+  let rampTopX = x, sawSlope = false, sawPlateau = false;
+  let bestX = x, bestY = curY;
+  for (let step = 0; step < 52 && x > 80; step++) {
+    x -= 16;
+    const hit = lvl.raycast(x, curY - 64, 0, 1, 160, 1, { noPlatform: true });
+    if (!hit) break;
+    const y = hit.y;
+    if (y > curY + 4) break;
+    if (sawPlateau && Math.abs(y - curY) > 1.5) break;
+    if (y < curY - 1) {
+      sawSlope = true;
+      curY = y;
+      rampTopX = x;
+      bestX = x;
+      bestY = y;
+    } else {
+      curY = y;
+      bestX = x;
+      bestY = y;
+      if (sawSlope) {
+        sawPlateau = true;
+        if (rampTopX - x >= 180) break;
+      }
+    }
+    if (L.cx - x >= 760) break;
+  }
+  return { x: bestX, y: Math.round(bestY) };
+}
+function traverseStatsExit(p, L, frames, keys) {
+  const seen = { right: false, top: false, left: false }; let fell = false, minSpeed = Infinity;
+  run(p, frames, keys, (i, q) => {
+    if (q.grounded && inLoop(q, L)) {
+      const d = q.angle / DEG;
+      if (d > 75 && d < 105) seen.right = true;
+      if (d > 165 && d < 195) seen.top = true;
+      if (d > 255 && d < 285) seen.left = true;
+      if (Math.abs(q.gsp) < minSpeed) minSpeed = Math.abs(q.gsp);
+    }
+    if (!q.grounded && inLoop(q, L) && q.y < L.cy + 20) fell = true;
+    if (seen.left && q.grounded && q.x > L.cx + L.R + 44) return true;
+  });
+  return { seen, fell, minSpeed };
+}
+function runAct2LoopSuite(zoneLabel, lvl, startNum) {
+  const mkSonic = (x, y, layer) => { const p = new G.Player(lvl, x, y, 'sonic'); p.layer = layer || 1; return p; };
+  const A1 = lvl.loop1, A2 = lvl.loop2;
+  console.log(`\n${zoneLabel} Loop 1 @`, A1, `\n${zoneLabel} Loop 2 @`, A2);
+  assert(!!A1 && !!A2 && lvl.act === 2, `${zoneLabel} exposes loop1 & loop2 (act=${lvl.act}, id=${lvl.id})`);
+  if (!A1 || !A2) return;
+
+  for (const [idx, label, L] of [[0, 'Loop 1', A1], [1, 'Loop 2', A2]]) {
+    console.log(`\n# ${startNum + idx}. ${zoneLabel} ${label}: natural downhill run-up -> full 360 -> exit right`);
+    const st0 = findRunupStart(lvl, L);
+    const p = mkSonic(st0.x, st0.y - 19);
+    const st = traverseStatsExit(p, L, 600, { right: true });
+    assert(st.seen.right && st.seen.top && st.seen.left, `${zoneLabel} ${label} full circle from x=${st0.x} (min gsp=${st.minSpeed.toFixed(2)})`);
+    assert(!st.fell, `never fell off inside ${zoneLabel} ${label}`);
+    assert(p.x > L.cx + L.R + 40, `exited ${zoneLabel} ${label} on the right (x=${p.x.toFixed(1)})`);
+    assert(p.grounded && p.angle < 1 * DEG && p.layer === 1, `back on flat floor on Layer A after ${zoneLabel} ${label}`);
+  }
+
+  console.log(`\n# ${startNum + 2}. ${zoneLabel} Loop 1 & Loop 2 bidirectional speed sweep (2..14 px/f, never stuck)`);
+  for (const [label, L] of [['Loop 1', A1], ['Loop 2', A2]]) {
+    let bad = 0;
+    const floorY = L.cy + L.r;
+    const dxIn = L.R + 50;
+    const near = (q) => Math.abs(q.x - L.cx) < L.R + 58;
+    for (let v = 2; v <= 14; v += 0.5) {
+      for (const dir of [1, -1]) {
+        const sx = L.cx - dir * dxIn;
+        const sy = floorYAt(lvl, sx, floorY);
+        const p = mkSonic(sx, sy - 19);
+        p.grounded = true; p.gsp = v * dir; p.facing = dir;
+        let lastX = p.x, still = 0, maxStill = 0, exited = false;
+        run(p, 600, dir === 1 ? { right: true } : { left: true }, (i, q) => {
+          if (near(q) && q.grounded && Math.abs(q.x - lastX) < 0.05) still++; else still = 0;
+          lastX = q.x; maxStill = Math.max(maxStill, still);
+          if (!near(q)) { exited = true; return true; }
+        });
+        if (!exited) run(p, 300, dir === 1 ? { left: true } : { right: true }, (i, q) => { if (!near(q)) { exited = true; return true; } });
+        if (!exited || maxStill > 90) {
+          bad++;
+          console.log(`    ${zoneLabel} ${label} speed ${v * dir}: exited=${exited} maxStill=${maxStill} x=${p.x.toFixed(1)} y=${p.y.toFixed(1)} layer=${p.layer}`);
+        }
+      }
+    }
+    assert(bad === 0, `${zoneLabel} ${label}: all entry speeds 2..14 both directions leave cleanly (${bad} problems)`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Ice Cap Zone Act 2 loops
+// ---------------------------------------------------------------------------
+if (typeof G.buildIceCapAct2Level === 'function') {
+  runAct2LoopSuite('Ice Cap Act 2', G.buildIceCapAct2Level(), 12);
+} else {
+  assert(false, 'G.buildIceCapAct2Level is defined');
+}
+
+// ---------------------------------------------------------------------------
+// Lava Reef Zone Act 2 loops
+// ---------------------------------------------------------------------------
+if (typeof G.buildLavaReefAct2Level === 'function') {
+  runAct2LoopSuite('Lava Reef Act 2', G.buildLavaReefAct2Level(), 15);
+} else {
+  assert(false, 'G.buildLavaReefAct2Level is defined');
 }
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');

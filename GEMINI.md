@@ -1,6 +1,6 @@
-# Sonic 3 Engine (Ice Cap Zone & Lava Reef Zone) — Engine & Agent Instructions
+# Sonic 3 Engine (Ice Cap Zone & Lava Reef Zone, Acts 1 & 2) — Engine & Agent Instructions
 
-This repository contains an authentic browser-based recreation and multi-zone extension of **Sonic the Hedgehog 3** (**Ice Cap Zone Act 1** and **Lava Reef Zone Act 1**) built with vanilla JavaScript (HTML5 Canvas) and Node.js-compatible simulation.
+This repository contains an authentic browser-based recreation and 4-act multi-zone extension of **Sonic the Hedgehog 3** (**Ice Cap Zone Acts 1 & 2** and **Lava Reef Zone Acts 1 & 2**) built with vanilla JavaScript (HTML5 Canvas) and Node.js-compatible simulation.
 
 ---
 
@@ -9,10 +9,20 @@ This repository contains an authentic browser-based recreation and multi-zone ex
 - **Display & Resolution**: Native Sega Genesis resolution of 320×224 pixels, rendered to an offscreen buffer and integer-scaled with pixelated sampling.
 - **Simulation Frequency**: 60 Hz fixed timestep (`1000 / 60` ms per frame).
 - **DOM-Free Headless Core**:
-  - The entire game simulation (physics, collision, state machines, sound synthesis, level geometry, and AI) is decoupled from browser DOM APIs.
+  - The entire game simulation (physics, collision, state machines, darkness/light-switch/ghost haunting, sound synthesis, level geometry, and AI) is decoupled from browser DOM APIs.
   - `js/sprites/*.js` files are DOM-free on load (only `G.buildSprites()` touches Canvas).
   - Only `js/render.js` (Canvas 2D) and `js/audio.js` (Web Audio API) interact with the DOM/window at runtime.
   - The complete engine can be instantiated and tested in pure Node.js without browser or mock DOM overhead.
+- **4-Level Campaign Progression (`G.LevelList`)**:
+  1. `[0]` **Ice Cap Zone Act 1** (`id: 'icecap'`, `act: 1`, `music: 'level'`, `bossMusic: 'boss'`): Nocturnal purple & black snowy ridge snowboard intro -> ice caverns -> 2 loops -> 8-HP **Eggmobile** (`eggmobile`) -> Egg Capsule.
+  2. `[1]` **Ice Cap Zone Act 2** (`id: 'icecap2'`, `act: 2`, `night: true`, `blizzard: true`, `darkMechanic: true`, `music: 'icecap2'`, `bossMusic: 'boss2'`): Blizzard ridge -> dark crystal caverns with pullable `LightSwitch`es & haunting `Ghost`s -> 2 loops -> 12-HP 3-phase **EggGlacier** (`egg_glacier`: Cryo Prism Barrage, Blizzard Blackout + `CryoBeam`, Absolute Zero Overdrive) -> Egg Capsule.
+  3. `[2]` **Lava Reef Zone Act 1** (`id: 'lavareef'`, `act: 1`, `music: 'lava'`, `bossMusic: 'lava_boss'`): Volcanic basalt slopes, `LavaPool`s, `LavaGeyser`s, `CrumbleBlock`s, badniks (`Magmaworm`, `Pyrexon`, `Cindermister`) -> 2 loops -> 8-HP 3-phase **EggCrucible** (`egg_crucible`) -> Egg Capsule.
+  4. `[3]` **Lava Reef Zone Act 2** (`id: 'lavareef2'`, `act: 2`, `darkMechanic: true`, `music: 'lavareef2'`, `bossMusic: 'lava_boss2'`): Haunted volcanic ruins with pullable `LightSwitch`es & `Ghost`s -> 2 obsidian loops -> 12-HP 3-phase **EggCaldera** (`egg_caldera`: Obsidian Mortar + `CalderaWave`, Ash Blackout + Inferno Dash, Supernova Meltdown + `LavaFissure`s) -> Egg Capsule -> Campaign End (`state === 'end'`).
+- **Darkness, Pull Switches & Unhittable Sandopolis Ghosts**:
+  - Levels with `darkMechanic: true` decay `game.lightTimer` / `game.lightLevel` (`1..0`) once Sonic crosses `level.darkStartX` (or when Act 2 bosses call `game.dimLights()` in Phase 2), progressing through `darknessStage` `0` (bright) -> `1` (twilight warning wisp) -> `2` (gloom stalker) -> `3` (pitch-dark haunting phantoms).
+  - **`LightSwitch`** (`js/objects/base.js`, type `'lightswitch'`): Overhead pull chain that calls `game.pullLightSwitch(duration)`, restoring `lightLevel = 1`, `darknessStage = 0`, emitting `'switch'` SFX, and banishing all active ghosts.
+  - **`Ghost` / `Hyudoro`** (`js/objects/base.js`, type `'ghost'`): Strictly unhittable by Sonic (immune to jumping, rolling, spindash, and Insta-Shield; hurts unprotected non-Super Sonic in stages 2–3). Only banished by pulling a `LightSwitch` or Super Sonic's glow (`lightLevel >= 0.85`).
+  - **Dynamic Lighting & Atmosphere (`js/render.js`)**: Nocturnal purple & black Ice Cap skies with aurora ribbons and 3-layer parallax snowfall, location-based lighting (`drawLocationLights`), cached `320×224` offscreen darkness cutouts (`drawDarknessOverlay`), and a top-right `LIGHT` HUD gauge.
 - **Namespaces & Registries**:
   - Global engine namespace: `S3` (or `G` inside IIFE closures).
   - Character Profiles & Extensions: `S3.Characters`, `G.extendCharacter(id, patch)` (`js/characters/registry.js`).
@@ -88,16 +98,20 @@ node test/game_test.js && node test/loop_test.js && node test/music_test.js
 
 ### Test Suites
 1. `test/game_test.js`:
-   - Ice Cap Zone Act 1: boot, snowboard intro, ice wall destruction, full traversal, 8 HP Eggmobile boss, capsule, results tally.
-   - Lava Reef Zone Act 1: campaign transition, volcanic hazards (`LavaPool`, `LavaGeyser`, `CrumbleBlock`), badniks (`Magmaworm`, `Pyrexon`, `Cindermister`), full traversal, 3-phase `EggCrucible` boss, capsule, campaign end.
+   - Full 4-level campaign progression (`Ice Cap Act 1 -> Ice Cap Act 2 -> Lava Reef Act 1 -> Lava Reef Act 2 -> 'end'`) preserving score and lives across transitions.
+   - Ice Cap Zone Act 1: boot, snowboard intro, ice wall destruction, full traversal, 8-HP `Eggmobile` boss, capsule, results tally.
+   - Darkness, Pull Switches & Unhittable Ghosts: `darknessStage` 0 -> 1 -> 2 -> 3 decay, automatic `Ghost` (`Hyudoro`) haunting, proof that jumping/rolling Sonic (`canHurtEnemies`) cannot hit Ghosts and takes damage/scatters rings instead, Super Sonic immunity & glow (`lightLevel >= 0.85`), and `LightSwitch` pull restoration + ghost banishment.
+   - Ice Cap Zone Act 2: nocturnal blizzard flags, `LightSwitch` spawns, full traversal, 12-HP 3-phase `EggGlacier` boss (Phase 2 blackout via `dimLights`, Phase 3 prism shatter debris), capsule, transition to Lava Reef Act 1.
+   - Lava Reef Zone Act 1: volcanic hazards (`LavaPool`, `LavaGeyser`, `CrumbleBlock`), badniks (`Magmaworm`, `Pyrexon`, `Cindermister`), full traversal, 8-HP 3-phase `EggCrucible` boss, capsule, transition to Lava Reef Act 2.
+   - Lava Reef Zone Act 2: haunted volcanic ruins, `LightSwitch` spawns, full traversal, 12-HP 3-phase `EggCaldera` boss (Phase 2 blackout, Phase 3 Supernova Meltdown debris/fissures), capsule, results tally, campaign end.
    - Core mechanics: damage, ring scatter, death/respawn, monitors, springs, spikes, Tails flight rescue, Super Sonic, Jump Shield, Chaos Emeralds.
-   - Architecture & registries: `G.Characters` + `G.extendCharacter`, `G.SpriteBuilders`, per-zone `G.CustomObjects`, `G.Badniks`, `G.Bosses`, and full sprite bank generation.
+   - Architecture & registries: 4-level `G.LevelList`, `G.Characters` + `G.extendCharacter`, `G.SpriteBuilders`, per-zone `G.CustomObjects`, `G.Badniks`, `G.Bosses`, and full sprite bank verification (including `lightswitch_*`, `ghost_*`, `glacier_*`, `caldera_*`).
 2. `test/loop_test.js`:
-   - 360-degree loop physics across both Ice Cap and Lava Reef loops, bidirectional traversal, speed sweeps (2–14 px/f).
+   - 360-degree loop physics across all 4 campaign levels (`buildIceCapLevel`, `buildIceCapAct2Level`, `buildLavaReefLevel`, `buildLavaReefAct2Level`), natural downhill run-ups, bidirectional traversal, and speed sweeps (2–14 px/f).
    - Collision layers A/B, swapper gates, non-sticking guarantees.
 3. `test/music_test.js`:
-   - YM2612 FM synthesis + SN76489 PSG channels across Ice Cap, Lava Reef, boss, and jingle tracks.
-   - Song compilation, loop points, BPM/key verification, deterministic rendering, and cue resolution across `js/game.js`, `js/objects/*.js`, and `js/audio.js`.
+   - YM2612 FM synthesis + SN76489 PSG/DAC channels across all 13 tracks (`title`, `level`, `boss`, `icecap2`, `boss2`, `lava`, `lava_boss`, `lavareef2`, `lava_boss2`, `super`, `clear`, `oneup`, `gameover`).
+   - Song compilation within Genesis channel budget, loop points/seams, BPM/Krumhansl key verification, deterministic rendering, and SFX/cue resolution in `js/audio.js` (including Act 2 SFX: `switch`, `ghost`, `darkness`, `beam`, `icecrash`).
 
 ---
 

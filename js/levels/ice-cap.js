@@ -1,4 +1,4 @@
-// levels/ice_cap.js — "Ice Cap Zone Act 1": snowboard run -> ice caves -> two loops ->
+// levels/ice-cap.js — "Ice Cap Zone Act 1": snowboard run -> ice caves -> two loops ->
 // upper/lower split -> launch shaft -> frozen corridor -> boss arena.
 (function (G) {
   'use strict';

@@ -1,91 +1,24 @@
-// objects_lava.js — Interactive Lava Reef Zone hazards & terrain objects:
+// objects/lava-reef.js — Interactive Lava Reef Zone hazards & terrain objects:
 // LavaPool, LavaGeyser, and CrumbleBlock.
-// 100% DOM-free simulation (Canvas / sprite builders run only in browser).
+// 100% DOM-free simulation (Lava Reef sprites live in js/sprites/lava-reef.js).
 (function (G) {
   'use strict';
 
   if (typeof module !== 'undefined' && typeof require === 'function' && typeof __dirname !== 'undefined' && !G.Objects) {
     try {
       const _p = require('path');
-      require(_p.join(__dirname, 'objects.js'));
+      require(_p.join(__dirname, 'base.js'));
     } catch (e) {}
   }
 
   const Obj = G.Objects.Obj;
-  const overlap = (ax, ay, aw, ah, bx, by, bw, bh) =>
-    Math.abs(ax - bx) < aw + bw && Math.abs(ay - by) < ah + bh;
-  const touchable = (p) => !p.dead && !p.noPhysics && !p.hurt;
+  const H = G.ObjectHelpers || {};
+  const overlap = H.overlap || ((ax, ay, aw, ah, bx, by, bw, bh) =>
+    Math.abs(ax - bx) < aw + bw && Math.abs(ay - by) < ah + bh);
+  const touchable = H.touchable || ((p) => !p.dead && !p.noPhysics && !p.hurt);
 
   const LAVA_COLORS = ['#FFDA24', '#FF9124', '#FF4824', '#FFFFB6'];
   const BASALT_COLORS = ['#482436', '#6D485A', '#241424', '#DA4818'];
-
-  // ------------------------------------------------------- Genesis sprites --
-  const regSprite = G.registerSpriteBuilder || ((fn) => { (G.SpriteBuilders = G.SpriteBuilders || []).push(fn); });
-  regSprite(function () {
-    if (!G.Pix || !G.addSprite) return;
-    const Pix = G.Pix;
-    const K = '#000000', D = '#241424', M = '#482436', L = '#6D485A';
-    const R = '#B62400', O = '#FF6D18', Y = '#FFDA24', W = '#FFFFB6';
-
-    function makeCrumbleTile(hot) {
-      const p = new Pix(16, 16);
-      p.rect(1, 1, 14, 14, M);
-      // top bevel highlight & bottom shadow
-      p.rect(1, 1, 14, 2, L);
-      p.rect(1, 13, 14, 2, D);
-      // chiseled basalt block facets
-      p.rect(1, 7, 14, 1, D);
-      p.rect(8, 2, 1, 5, D);
-      p.rect(4, 8, 1, 5, D);
-      p.rect(12, 8, 1, 5, D);
-      // fracture lines with molten glow
-      const c1 = hot ? O : R, c2 = hot ? Y : O;
-      p.set(3, 3, c1); p.set(4, 4, c2); p.set(5, 5, c1); p.set(5, 6, c1);
-      p.set(11, 3, c1); p.set(10, 4, c1); p.set(10, 5, c2);
-      p.set(7, 9, c1); p.set(8, 10, c2); p.set(9, 11, c1); p.set(6, 11, c1);
-      if (hot) {
-        p.set(4, 4, W); p.set(8, 10, W); p.set(10, 5, Y);
-        p.rect(1, 1, 14, 1, O);
-      }
-      return p.outline(K);
-    }
-
-    function makeLavaVent(hot) {
-      const p = new Pix(28, 12);
-      // sloped volcanic stone nozzle
-      p.poly([[2, 11], [6, 3], [22, 3], [26, 11]], M);
-      p.poly([[3, 11], [7, 4], [12, 4], [9, 11]], L);
-      p.poly([[19, 4], [21, 4], [25, 11], [21, 11]], D);
-      // glowing inner throat
-      p.rect(8, 2, 12, 3, hot ? O : R);
-      p.rect(10, 2, 8, 2, hot ? Y : O);
-      if (hot) p.rect(12, 2, 4, 1, W);
-      // base rivets / basalt lip
-      p.rect(2, 10, 24, 2, D);
-      return p.outline(K);
-    }
-
-    function makeLavaBubble(big) {
-      const p = new Pix(big ? 10 : 8, 8);
-      if (big) {
-        p.ellipse(5, 5, 4, 3, O);
-        p.ellipse(5, 4.5, 2.5, 1.8, Y);
-        p.set(3, 3, W);
-      } else {
-        p.ellipse(4, 5, 2.6, 2, O);
-        p.set(3, 4, Y);
-        p.set(4, 4, W);
-      }
-      return p.outline(R);
-    }
-
-    G.addSprite('crumble_tile', makeCrumbleTile(false), 0, 0);
-    G.addSprite('crumble_tile_hot', makeCrumbleTile(true), 0, 0);
-    G.addSprite('lava_vent', makeLavaVent(false), 14, 12);
-    G.addSprite('lava_vent_hot', makeLavaVent(true), 14, 12);
-    G.addSprite('lava_bubble0', makeLavaBubble(false), 4, 6);
-    G.addSprite('lava_bubble1', makeLavaBubble(true), 5, 6);
-  });
 
   // ------------------------------------------------------------- LavaPool --
   // Positioned at top-left (x, y) with dimensions { w, h }.

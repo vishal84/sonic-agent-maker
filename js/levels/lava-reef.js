@@ -1,4 +1,4 @@
-// levels/lava_reef.js — "Lava Reef Zone Act 1": subterranean volcanic slopes -> crumbling basalt
+// levels/lava-reef.js — "Lava Reef Zone Act 1": subterranean volcanic slopes -> crumbling basalt
 // lava basins -> high-speed Loop 1 -> Upper Crystal Gallery vs Lower Magma-River Speedway split ->
 // Loop 2 -> Volcanic Launch Shaft -> Upper Volcanic Gauntlet -> Egg Crucible Boss Arena.
 (function (G) {

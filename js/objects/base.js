@@ -1,6 +1,7 @@
-// objects.js — rings, monitors, springs, spikes, Ice Cap badniks (Penguinator, Star Pointer),
-// icicles, star posts, moving platforms, breakable ice, and Robotnik's Ice Cap end-boss machine
-// (art + tunables in js/characters/robotnik.js).
+// objects/base.js — core/shared interactive objects (rings, monitors, springs, spikes,
+// star posts, moving platforms, debris, explosions, animals, capsule, chaos emeralds)
+// plus the G.CustomObjects / G.Badniks / G.Bosses registries and G.makeObject factory.
+// Zone-specific objects live in js/objects/ice-cap.js and js/objects/lava-reef.js.
 // Objects update BEFORE the players each frame (so moving platforms can carry them).
 (function (G) {
   'use strict';
@@ -13,6 +14,7 @@
   const touchable = (p) => !p.dead && !p.noPhysics && !p.hurt;
   // Player body box: 8px wide half extent, (hr - 3) tall half extent, like the classic object hitbox.
   const hitsPlayer = (p, x, y, hw, hh) => touchable(p) && overlap(p.x, p.y, 8, p.hr - 3, x, y, hw, hh);
+  G.ObjectHelpers = { TAU, sgn, clamp, overlap, touchable, hitsPlayer };
 
   // ------------------------------------------------------------------ blit --
   // Draw a sprite from the bank by name with its hotspot at (x, y) (world or screen coords).
@@ -60,7 +62,6 @@
       });
     }
   };
-  const ICE_COLORS = ['#a0e8ff', '#48a0f0', '#f8f8f8', '#2050c0'];
 
   // ------------------------------------------------------------------ ring --
   class Ring extends Obj {
@@ -214,31 +215,6 @@
     draw(ctx) { G.blit(ctx, 'spikes', this.x, this.y); }
   }
 
-  // ---------------------------------------------------------------- icicle --
-  class Icicle extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.state = 'idle'; this.t = 0; this.ysp = 0; this.h = 24; }
-    update() {
-      const g = this.game;
-      if (this.state === 'idle') {
-        for (const p of this.players) if (touchable(p) && Math.abs(p.x - this.x) < 24 && p.y > this.y && p.y < this.y + 240) { this.state = 'shake'; this.t = 0; break; }
-      } else if (this.state === 'shake') {
-        if (++this.t > 20) { this.state = 'fall'; this.ysp = 0; }
-      } else {
-        this.ysp = Math.min(this.ysp + 0.21875, 10);
-        const hit = this.level.raycast(this.x, this.y + this.h - 1, 0, 1, this.ysp + 1, 1, {});
-        if (hit) { this.shatter(); return; }
-        this.y += this.ysp;
-        if (this.y > this.level.height) { this.dead = true; return; }
-        for (const p of this.players) if (hitsPlayer(p, this.x, this.y + this.h / 2, 4, this.h / 2)) p.takeDamage(this.x, g);
-      }
-    }
-    shatter() { this.dead = true; this.game.sfx('shatter'); G.shards(this.game, this.x, this.y + this.h, 6, ICE_COLORS, { up: 2 }); }
-    draw(ctx) {
-      const off = this.state === 'shake' ? (((this.t >> 1) & 1) ? 1 : -1) : 0;
-      G.blit(ctx, 'icicle', this.x + off, this.y);
-    }
-  }
-
   // ------------------------------------------------------------ star post ---
   class Checkpoint extends Obj {
     constructor(game, x, y, props) { super(game, x, y); this.on = !!(props && props.on); this.t = this.on ? 64 : 0; this.id = props && props.id; }
@@ -253,7 +229,6 @@
       G.blit(ctx, n, this.x, this.y);
     }
   }
-
 
   class MovingPlatform extends Obj {
     constructor(game, x, y, props) {
@@ -272,42 +247,6 @@
       for (const p of this.players) if (p.grounded && p.groundObj === this) { p.x += dx; p.y += dy; }
     }
     draw(ctx) { G.blit(ctx, 'platform', this.x, this.y + 4); }
-  }
-
-  // --------------------------------------------------------- breakable ice --
-  class IceWall extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.solid(x - 16, y - 64, 32, 64); }
-    onPush(p) {
-      if (this.dead) return true;
-      if (p.boarding || Math.abs(p.gsp) >= 3 || Math.abs(p.xsp) >= 3 || p.canHurtEnemies) { this.shatter(p); return true; }
-      return false;
-    }
-    shatter(p) {
-      this.destroy(); this.game.sfx('shatter'); this.game.addScore(10);
-      G.shards(this.game, this.x, this.y - 32, 24, ICE_COLORS, { w: 24, h: 56, speed: 3, up: 3, vx: sgn(p.gsp || p.xsp) * 1.5 });
-      if (p.boarding) { p.endBoarding(); this.game.add(new Debris(this.game, 'snowboard', p.x, p.y + 10, p.facing * 3, -5, 0.3)); }
-    }
-    draw(ctx) { G.blit(ctx, 'iceblock', this.x, this.y - 16); G.blit(ctx, 'iceblock', this.x, this.y - 48); }
-  }
-
-  class IceBlock extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.life = 360; this.solid(x - 16, y - 32, 32, 32); this.always = true; this.z = 1; }
-    update() {
-      if (--this.life <= 0) { this.melt(); return; }
-      for (const p of this.players) {
-        if (!touchable(p) || !p.canHurtEnemies) continue;
-        if (overlap(p.x, p.y, p.wr + 6, p.hr + 4, this.x, this.y - 16, 16, 16)) {
-          this.melt(); this.game.sfx('shatter');
-          if (!p.grounded && p.ysp > 0) p.ysp = -Math.min(p.ysp, 4);
-          return;
-        }
-      }
-    }
-    melt() { this.destroy(); G.shards(this.game, this.x, this.y - 16, 10, ICE_COLORS, { w: 28, h: 28 }); }
-    draw(ctx) {
-      if (this.life < 60 && (this.game.frame & 2)) return;
-      G.blit(ctx, 'iceblock', this.x, this.y - 16);
-    }
   }
 
   class Debris extends Obj {
@@ -341,8 +280,7 @@
     draw(ctx) { G.blit(ctx, this.kind + (this.ysp < 0 ? 0 : 1), this.x, this.y, { flip: this.xsp < 0 }); }
   }
 
-  // ------------------------------------------------------------------ boss --
-
+  // ---------------------------------------------------------------- capsule --
   class Capsule extends Obj {
     constructor(game, x, floorY) {
       super(game, x, floorY - 260); this.floorY = floorY; this.state = 'fall'; this.t = 0; this.always = true; this.z = 1; this.animals = 0;
@@ -425,10 +363,8 @@
       case "monitor": return new Monitor(game, s.x, s.y, s.item);
       case "spring": return new Spring(game, s.x, s.y, s);
       case "spikes": return new Spikes(game, s.x, s.y);
-      case "icicle": return new Icicle(game, s.x, s.y);
       case "checkpoint": return new Checkpoint(game, s.x, s.y, s);
       case "platform": return new MovingPlatform(game, s.x, s.y, s);
-      case "icewall": return new IceWall(game, s.x, s.y);
       case "bosstrigger": {
         const BT = (G.Objects && G.Objects.BossTrigger) || G.BossTrigger;
         return BT ? new BT(game, s.x, s.y, s) : null;
@@ -439,15 +375,15 @@
   };
 
   G.Objects = Object.assign(G.Objects || {}, {
-    Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Icicle, Checkpoint,
-    MovingPlatform, IceWall, IceBlock, Debris, Explosion, Animal, Capsule, ChaosEmerald
+    Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Checkpoint,
+    MovingPlatform, Debris, Explosion, Animal, Capsule, ChaosEmerald
   });
 
-  if (typeof module !== "undefined" && typeof require === "function") {
+  if (typeof module !== 'undefined' && typeof require === 'function' && typeof __dirname !== 'undefined') {
     try {
-      const _p = require("path");
-      require(_p.join(__dirname, "badniks", "base.js"));
-      require(_p.join(__dirname, "bosses", "base.js"));
+      const _p = require('path');
+      require(_p.join(__dirname, '..', 'badniks', 'base.js'));
+      require(_p.join(__dirname, '..', 'bosses', 'base.js'));
     } catch (e) {}
   }
-})(typeof window !== "undefined" ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));
+})(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

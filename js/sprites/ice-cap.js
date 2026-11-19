@@ -90,5 +90,250 @@
     }
     add('icicle', icicle(), 6, 0);
     add('iceblock', iceBlock(), 16, 16);
+
+    // =========================================================================
+    // EggGlacier (Ice Cap Zone Act 2 Boss) — 9-bit Sega Genesis Cryogenic Art
+    // =========================================================================
+    (function buildEggGlacierSprites() {
+      // Strict 9-bit Genesis RGB palette (channel steps: 00 24 48 6C 90 B4 D8 FC)
+      const C = {
+        K: '#000000',
+        P0: '#240048', P1: '#48246C', P2: '#6C4890', P3: '#906CB4', P4: '#D8B4FC',
+        S0: '#242448', S1: '#48486C', S2: '#6C6C90', S3: '#B4B4D8', S4: '#D8D8FC',
+        C0: '#004890', C1: '#0090D8', C2: '#24D8FC', C3: '#90FCFC', C4: '#FCFCFC',
+        M0: '#6C0048', M1: '#B42490', M2: '#FC48B4',
+      };
+
+      // Crisp Genesis Pal_Flash white/ice-silver variant for vulnerable boss parts
+      function makeFlash(src) {
+        const p = src.clone();
+        p.tint((col) => {
+          if (col === C.K) return '#242448';
+          if (col === C.P0 || col === C.S0 || col === C.C0 || col === C.M0) return '#9090B4';
+          if (col === C.P1 || col === C.S1 || col === C.C1 || col === C.M1) return '#D8D8FC';
+          return '#FCFCFC';
+        });
+        return p;
+      }
+
+      function addWithFlash(name, pix, ax, ay) {
+        add(name, pix, ax, ay);
+        add(name + '_flash', makeFlash(pix), ax, ay);
+      }
+
+      // 1. Armored obsidian-violet & cryo-cyan dreadnought hull (64x48, anchor 32, 12)
+      function buildHull(hot) {
+        const p = new Pix(64, 48);
+
+        // Swept cryogenic wing fins on left and right flanks
+        p.poly([[2, 14], [12, 8], [14, 28], [5, 34], [1, 24]], C.P1);
+        p.poly([[3, 15], [11, 10], [11, 18], [3, 21]], C.P2);
+        p.line(2, 15, 11, 9, 1.3, hot ? C.C3 : C.C2);
+        p.line(2, 24, 6, 33, 1.2, hot ? C.C4 : C.C1);
+
+        p.poly([[62, 14], [52, 8], [50, 28], [59, 34], [63, 24]], C.P1);
+        p.poly([[61, 15], [53, 10], [53, 18], [61, 21]], C.P2);
+        p.line(62, 15, 53, 9, 1.3, hot ? C.C3 : C.C2);
+        p.line(62, 24, 58, 33, 1.2, hot ? C.C4 : C.C1);
+
+        // Top docking collar beneath Egg Mobile cockpit
+        p.rect(10, 1, 44, 6, C.S1);
+        p.rect(12, 1, 40, 2, C.S3);
+        p.rect(14, 2, 22, 1, C.S4);
+
+        // Heavy hexagonal armored cryogenic hull chassis
+        p.poly([[8, 6], [56, 6], [58, 22], [52, 36], [42, 43], [22, 43], [12, 36], [6, 22]], C.P1);
+        // Upper beveled amethyst & frost-steel breastplate
+        p.poly([[10, 7], [54, 7], [54, 16], [10, 16]], C.P2);
+        p.rect(12, 7, 40, 2, C.P3);
+        p.rect(14, 8, 20, 1, C.P4);
+        // Deep midnight-violet lower underbelly armor
+        p.poly([[12, 30], [52, 30], [42, 42], [22, 42]], C.P0);
+        p.rect(20, 38, 24, 4, C.S0);
+        p.rect(22, 39, 20, 2, C.S2);
+
+        // Vertical reinforced frost-steel cryo ribs + specular rivets
+        for (const rx of [13, 47]) {
+          p.rect(rx, 7, 4, 31, C.S1);
+          p.rect(rx + 1, 7, 1, 30, C.S3);
+          for (const ry of [10, 18, 26, 34]) {
+            p.set(rx + 1, ry, hot ? C.C3 : C.S4);
+            p.set(rx + 2, ry, C.S0);
+          }
+        }
+
+        // Side cryo exhaust louver vents (glow brighter in Phase 3 Overdrive)
+        for (const vx of [8, 52]) {
+          p.rect(vx, 17, 4, 12, C.S0);
+          p.rect(vx + 1, 18, 2, 2, hot ? C.C4 : C.C2);
+          p.rect(vx + 1, 21, 2, 3, hot ? C.C3 : C.C1);
+          p.rect(vx + 1, 25, 2, 2, hot ? C.M2 : C.C2);
+        }
+
+        // Magenta-violet warning chevrons along upper collar trim
+        for (let x = 18; x < 46; x += 6) {
+          p.rect(x, 10, 3, 2, hot ? C.C3 : C.M2);
+          p.rect(x + 3, 10, 3, 2, C.P0);
+        }
+
+        // Central octagonal cryogenic reactor viewport
+        p.poly([[23, 15], [41, 15], [45, 20], [45, 29], [41, 34], [23, 34], [19, 29], [19, 20]], C.K);
+        p.poly([[24, 16], [40, 16], [44, 21], [44, 28], [40, 33], [24, 33], [20, 28], [20, 21]], hot ? C.C1 : C.C0);
+        p.ellipse(32, 24.5, 9.5, 7.2, hot ? C.C2 : C.C1);
+        p.ellipse(32, 24.5, 6.5, 4.8, hot ? C.C3 : C.C2);
+        p.poly([[32, 18], [37, 24.5], [32, 31], [27, 24.5]], hot ? C.C4 : C.C3);
+        p.circle(32, 24.5, hot ? 3.2 : 2.2, C.C4);
+
+        // Armored cryo-reactor containment bars
+        for (const bx of [25, 38]) {
+          p.rect(bx, 16, 2, 17, C.S0);
+          p.rect(bx, 16, 1, 17, C.S2);
+        }
+        p.rect(20, 24, 24, 2, C.S0);
+        p.rect(20, 24, 24, 1, C.S2);
+
+        if (hot) {
+          // Absolute Zero Overdrive crackling ice-plasma veins across armor plates
+          p.line(12, 13, 19, 19, 1.2, C.C3);
+          p.line(52, 13, 45, 19, 1.2, C.C3);
+          p.line(15, 34, 22, 30, 1.2, C.C2);
+          p.line(49, 34, 42, 30, 1.2, C.C2);
+          p.set(16, 16, C.C4); p.set(48, 16, C.C4);
+          p.set(18, 32, C.M2); p.set(46, 32, C.M2);
+        }
+
+        // Twin ventral frost fangs framing the bottom emitter mount
+        p.tri(16, 38, 22, 38, 19, 46, C.C2);
+        p.tri(17, 38, 20, 38, 19, 45, C.C3);
+        p.tri(42, 38, 48, 38, 45, 46, C.C2);
+        p.tri(44, 38, 47, 38, 45, 45, C.C3);
+
+        return p.outline(C.K);
+      }
+
+      const hull = buildHull(false);
+      const hullHot = buildHull(true);
+      addWithFlash('glacier_hull', hull, 32, 12);
+      addWithFlash('glacier_hull_hot', hullHot, 32, 12);
+
+      // 2. Fractured left & right armor halves for defeated state & Debris dispersion
+      function buildHullHalf(left) {
+        const p = new Pix(32, 38);
+        const sx = left ? 0 : 32;
+        for (let y = 0; y < 38; y++) {
+          for (let x = 0; x < 32; x++) {
+            const col = hull.get(sx + x, y + 4);
+            if (col) p.set(x, y, col);
+          }
+        }
+        // Jagged cryogenic crack seam down the split edge
+        const seamX = left ? 30 : 1;
+        for (let y = 2; y < 35; y += 3) {
+          p.set(seamX, y, C.C3);
+          p.set(seamX + (left ? -1 : 1), y + 1, C.K);
+        }
+        return p;
+      }
+      addWithFlash('glacier_hull_l', buildHullHalf(true), 16, 19);
+      addWithFlash('glacier_hull_r', buildHullHalf(false), 16, 19);
+
+      // 3. Bottom cryo freeze-beam emitter nozzle (28x20, anchor 14, 4)
+      function buildEmitter(charge) {
+        const p = new Pix(28, 20);
+        // Heavy cryogenic mounting stem
+        p.rect(9, 1, 10, 5, C.S1);
+        p.rect(10, 1, 3, 5, C.S3);
+        p.rect(16, 1, 2, 5, C.S0);
+        // Armored obsidian-violet projector housing
+        p.poly([[3, 5], [25, 5], [22, 13], [6, 13]], C.P1);
+        p.rect(5, 5, 18, 3, C.P3);
+        p.rect(7, 12, 14, 2, C.P0);
+        // Twin downward focusing claw prongs
+        p.poly([[4, 11], [9, 11], [7, 18], [3, 16]], C.S2);
+        p.poly([[19, 11], [24, 11], [25, 16], [21, 18]], C.S2);
+        p.line(5, 12, 6, 17, 1.0, C.S4);
+        p.line(23, 12, 22, 17, 1.0, C.S4);
+        // Central cryo lens core
+        p.ellipse(14, 12, 5.2, 4.2, charge ? C.C2 : C.C0);
+        p.ellipse(14, 12, 3.6, 3.0, charge ? C.C3 : C.C1);
+        p.ellipse(14, 12, 2.0, 1.8, charge ? C.C4 : C.C2);
+        if (charge) {
+          // Blazing pre-beam cryogenic surge core & crackling arcs
+          p.circle(14, 15, 3.4, C.C3);
+          p.circle(14, 15, 2.0, C.C4);
+          p.set(9, 16, C.C3); p.set(18, 16, C.C3);
+          p.set(11, 18, C.C4); p.set(16, 18, C.C4);
+        }
+        // Accent rivets
+        p.set(6, 8, charge ? C.C4 : C.M2);
+        p.set(21, 8, charge ? C.C4 : C.M2);
+        return p.outline(C.K);
+      }
+      addWithFlash('glacier_emitter', buildEmitter(false), 14, 4);
+      addWithFlash('glacier_emitter_charge', buildEmitter(true), 14, 4);
+
+      // 4. Orbiting cryogenic diamond prism shields (18x20, anchor 9, 10)
+      function buildPrism(frame) {
+        const p = new Pix(18, 20);
+        // Faceted tall crystal diamond silhouette
+        p.poly([[9, 1], [16, 8], [14, 14], [9, 19], [4, 14], [2, 8]], C.P1);
+        // Lit upper-left and upper-right crystalline facets (shimmer between frames 0 & 1)
+        p.poly([[9, 2], [15, 8], [9, 10], [3, 8]], frame ? C.C2 : C.P3);
+        p.poly([[9, 2], [9, 10], [3, 8]], frame ? C.C3 : C.P4);
+        p.poly([[9, 10], [15, 8], [13, 14], [9, 18]], frame ? C.C1 : C.P2);
+        p.poly([[9, 10], [3, 8], [5, 14], [9, 18]], frame ? C.P2 : C.C1);
+        // Glowing central cryo energy core
+        p.poly([[9, 6], [12, 10], [9, 14], [6, 10]], frame ? C.C4 : C.C2);
+        p.rect(8, 9, 2, 2, C.C4);
+        // Specular sparkle tips
+        p.set(9, 2, C.C4);
+        p.set(frame ? 4 : 13, 8, C.C4);
+        return p.outline(C.K);
+      }
+      add('glacier_prism0', buildPrism(0), 9, 10);
+      add('glacier_prism1', buildPrism(1), 9, 10);
+
+      // 5. Spinning frost-energy star bolts (14x14, anchor 7, 7)
+      function buildBolt(frame) {
+        const p = new Pix(14, 14);
+        if (frame === 0) {
+          // Orthogonal 4-point ice crystal star
+          p.poly([[7, 1], [9, 5], [13, 7], [9, 9], [7, 13], [5, 9], [1, 7], [5, 5]], C.C1);
+          p.poly([[7, 2], [8, 6], [12, 7], [8, 8], [7, 12], [6, 8], [2, 7], [6, 6]], C.C2);
+          p.circle(7, 7, 2.5, C.C3);
+          p.rect(6, 6, 2, 2, C.C4);
+          p.set(4, 4, C.P3); p.set(10, 4, C.P3); p.set(4, 10, C.P3); p.set(10, 10, C.P3);
+        } else {
+          // Rotated diagonal cryo shuriken burst
+          p.poly([[2, 2], [7, 4], [12, 2], [10, 7], [12, 12], [7, 10], [2, 12], [4, 7]], C.P2);
+          p.poly([[3, 3], [7, 5], [11, 3], [9, 7], [11, 11], [7, 9], [3, 11], [5, 7]], C.C2);
+          p.circle(7, 7, 2.8, C.C3);
+          p.circle(7, 7, 1.5, C.C4);
+        }
+        return p.outline(C.K);
+      }
+      add('glacier_bolt0', buildBolt(0), 7, 7);
+      add('glacier_bolt1', buildBolt(1), 7, 7);
+
+      // 6. Falling ceiling cryo lance (14x32, anchor 7, 16)
+      function buildSpike() {
+        const p = new Pix(14, 32);
+        // Obsidian-purple mechanical ceiling mount collar
+        p.rect(3, 1, 8, 6, C.P1);
+        p.rect(4, 1, 6, 2, C.P3);
+        p.rect(5, 3, 4, 2, C.M2);
+        p.rect(6, 3, 2, 1, C.C4);
+        // Faceted razor cryo icicle spear blade
+        p.poly([[2, 7], [12, 7], [10, 18], [7, 30], [4, 18]], C.C1);
+        p.poly([[3, 7], [7, 7], [7, 29], [4, 17]], C.C2);
+        p.line(5, 8, 6.5, 25, 1.2, C.C3);
+        p.line(5, 8, 6, 18, 1.0, C.C4);
+        // Side frost barbs
+        p.tri(2, 11, 5, 9, 4, 15, C.P2);
+        p.tri(12, 11, 9, 9, 10, 15, C.P1);
+        return p.outline(C.K);
+      }
+      add('glacier_spike', buildSpike(), 7, 16);
+    })();
   });
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

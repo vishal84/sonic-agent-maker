@@ -125,7 +125,229 @@
     return L;
   };
 
+  // "Ice Cap Zone Act 2": stormy night blizzard ridge -> dark crystal cavern mouth ->
+  // pullable light switches & ghost haunting zones -> Loop 1 -> Upper Crystal Gallery /
+  // Lower Frozen Chasm split -> Loop 2 -> Cryo Launch Shaft -> Glacial Gauntlet ->
+  // 12-HP EggGlacier Boss Arena.
+  G.buildIceCapAct2Level = function () {
+    const W = 8320, H = 1536;
+    const L = new G.Level({ width: W, height: H, name: 'ICE CAP ZONE', act: 2 });
+    L.id = 'icecap2';
+    L.theme = 'ice';
+    L.night = true;
+    L.blizzard = true;
+    L.music = 'icecap2';
+    L.bossMusic = 'boss2';
+    L.snowboardIntro = false;
+    L.darkMechanic = true;
+    L.darkStartX = 1400;
+    L.lightDuration = 780;
+    L.caveMouthX = 1400;
+    const arc = G.arcPts;
+    L.start = { x: 96, y: 460 };
+    L.bounds = { x1: 0, y1: 0, x2: 8000, y2: H };
+
+    // ------------------------------------------------------------ terrain --
+    // Zone 1: Stormy night blizzard outdoor mountain ridge (open sky, x -64..1400).
+    L.ground([
+      [-64, 480], [220, 480], [420, 560], [580, 592], [720, 624],
+      [880, 744], [1040, 848], [1200, 960], [1300, 1024], [1400, 1024],
+    ], { kind: 'snow' });
+
+    // Zone 2: Dark crystal cavern floor, smooth ice arch bump, downhill run-up & Loop 1 floor (y=1152).
+    const bump = arc(2020, 1096, 120, Math.PI + Math.asin(0.6), TAU - Math.asin(0.6), 14);
+    L.ground([[1400, 1024], [1924, 1024]].concat(bump, [
+      [2116, 1024], [2620, 1024], [2876, 1152], [3640, 1152],
+    ]), { kind: 'ice' });
+
+    // Zone 3 (Lower) & Zone 4: Frozen chasm corridor, downhill run-up & Loop 2 floor (y=1280), launch shaft floor.
+    L.ground([
+      [3640, 1152], [5000, 1152], [5256, 1280], [6340, 1280],
+    ], { kind: 'ice' });
+
+    // Zone 3 (Upper): Upper Crystal Gallery slab (one-way landing lip + solid ice floor at y=960).
+    L.slab(3720, 960, 140, 24, { kind: 'ice' });
+    L.poly([[3860, 960], [4720, 960], [4720, 1040], [3860, 1040]], { kind: 'ice' });
+
+    // Lower right glacial wall under the upper corridor.
+    L.block(6340, 1120, 1980, H + 64 - 1120, { kind: 'ice' });
+
+    // Cryo Launch Shaft one-way landing lip (pass-through from below at any speed).
+    L.slab(6160, 832, 184, 20, { kind: 'ice' });
+
+    // Zone 5 & 6: Upper glacial gauntlet + EggGlacier boss arena floor (y=832).
+    L.poly([[6340, 832], [8320, 832], [8320, 1120], [6340, 1120]], { kind: 'ice' });
+    L.block(8000, 480, 320, 352, { kind: 'rock' }); // boss arena right wall
+
+    // Cavern ceilings.
+    L.ceiling([
+      [1560, 816], [1760, 832], [1980, 804], [2200, 836], [2440, 804], [2680, 824],
+    ], -64, { kind: 'rock' });
+    L.ceiling([
+      [2680, 824], [2800, 760], [3120, 768], [3440, 752], [3800, 764],
+      [4200, 748], [4600, 768], [5000, 752], [5340, 764], [5740, 756],
+    ], -64, { kind: 'rock' });
+    L.ceiling([
+      [5740, 756], [5840, 560], [6120, 548], [6420, 560],
+    ], -64, { kind: 'rock' });
+    L.ceiling([
+      [6420, 560], [6560, 608], [6840, 596], [7120, 612], [7400, 600],
+      [7680, 608], [8000, 608], [8320, 608],
+    ], -64, { kind: 'rock' });
+
+    // Decorative (non-colliding) rocky cliff overhang framing the cave mouth at x=1400.
+    L.poly([
+      [1360, -64], [1560, -64], [1560, 816], [1512, 844],
+      [1472, 740], [1432, 580], [1396, 380], [1376, 180],
+    ], { kind: 'rock', collide: false, deco: false });
+
+    // Loops: floors meet y=1152 (Loop 1, r=96) and y=1280 (Loop 2, r=112).
+    const loop1 = L.loop(3180, 1056, 96);
+    const loop2 = L.loop(5560, 1168, 112);
+    L.loop1 = loop1;
+    L.loop2 = loop2;
+
+    // Non-colliding rock buttresses framing both loops.
+    for (const [lp, fy] of [[loop1, 1152], [loop2, 1280]]) {
+      const { cx, cy, R } = lp;
+      L.poly([[cx - R - 90, fy], [cx - R - 90, cy + 50], [cx - R + 12, cy - 36], [cx - R + 12, fy]], { kind: 'rock', collide: false, deco: false });
+      L.poly([[cx + R - 12, fy], [cx + R - 12, cy - 36], [cx + R + 90, cy + 50], [cx + R + 90, fy]], { kind: 'rock', collide: false, deco: false });
+    }
+
+    // Decorative nocturnal ice crystal clusters across the caverns and arena.
+    const crystals = [
+      [1480, 1024], [1740, 1024], [2320, 1024], [2820, 1124], [3520, 1152],
+      [3960, 960], [4480, 960], [4560, 1152], [4920, 1152], [5840, 1280],
+      [6480, 832], [6960, 832], [7520, 832], [7706, 832], [7974, 832],
+    ];
+    for (const c of crystals) L.decorate('crystal', c[0], c[1], { size: 10 + Math.round(G.hash(c[0], c[1]) * 10) });
+
+    // ------------------------------------------------------------ objects --
+    const ring = (x, y) => L.spawn('ring', Math.round(x), Math.round(y));
+    const row = (x, y, n, dx) => { dx = dx || 24; for (let i = 0; i < n; i++) ring(x + i * dx, y); };
+    const col = (x, y, n, dy) => { dy = dy || 24; for (let i = 0; i < n; i++) ring(x, y + i * dy); };
+    const arcRings = (cx, cy, r, a0, a1, n) => {
+      for (let i = 0; i < n; i++) {
+        const a = a0 + (a1 - a0) * i / (n - 1);
+        ring(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      }
+    };
+    const circleRings = (cx, cy, r, n) => {
+      for (let i = 0; i < n; i++) {
+        const a = i / n * TAU - Math.PI / 2;
+        ring(cx + r * Math.cos(a), cy + r * Math.sin(a));
+      }
+    };
+
+    // Zone 1: Outdoor blizzard ridge (x 0..1400).
+    L.spawn('monitor', 210, 480, { item: 'ring' });
+    arcRings(490, 540, 56, Math.PI * 1.15, Math.PI * 1.85, 5);
+    L.spawn('penguinator', 640, 606, { dir: -1 });
+    for (let i = 0; i < 6; i++) {
+      const rx = 770 + i * 48;
+      const ry = rx <= 880 ? 624 + (rx - 720) * 0.75 : 744 + (rx - 880) * 0.65;
+      ring(rx, ry - 32);
+    }
+    arcRings(1120, 860, 56, Math.PI * 1.15, Math.PI * 1.85, 5);
+    L.spawn('icewall', 1360, 1024);
+
+    // Zone 2: Dark crystal cavern entry, Light Switch #1, Checkpoint 1, ice bump, run-up & Loop 1.
+    row(1460, 992, 4);
+    L.spawn('lightswitch', 1620, 1024 - 36, { ceilY: 822, duration: 780 });
+    L.spawn('icicle', 1730, 828);
+    L.spawn('checkpoint', 1840, 1024);
+    L.spawn('monitor', 2020, 976, { item: 'ring' });
+    arcRings(2020, 1000, 90, Math.PI * 1.2, Math.PI * 1.8, 6);
+    L.spawn('icicle', 2220, 832);
+    L.spawn('penguinator', 2380, 1024, { dir: -1 });
+    row(2420, 992, 4);
+    L.spawn('icicle', 2520, 812);
+    L.spawn('monitor', 2600, 1024, { item: 'shoes' });
+    for (let i = 0; i < 5; i++) {
+      const rx = 2660 + i * 44;
+      ring(rx, 1024 + (rx - 2620) * 0.5 - 34);
+    }
+    // Light Switch #2 at bottom of Loop 1 run-up (~1280px from Switch #1).
+    L.spawn('lightswitch', 2900, 1152 - 36, { ceilY: 762, duration: 780 });
+    circleRings(3180, 1056, 72, 8);
+    row(3360, 1120, 5);
+    L.spawn('penguinator', 3510, 1152, { dir: -1 });
+
+    // Zone 3: Upper Crystal Gallery / Lower Frozen Chasm split.
+    L.spawn('spring', 3680, 1152, { dir: 'up', color: 'yellow' });
+
+    // Upper Crystal Gallery (y=960).
+    L.spawn('monitor', 3780, 960, { item: 'shoes' });
+    row(3850, 928, 6);
+    L.spawn('starpointer', 4020, 756);
+    L.spawn('lightswitch', 4220, 960 - 36, { ceilY: 754, duration: 780 });
+    row(4270, 928, 5);
+    L.spawn('starpointer', 4420, 760);
+    L.spawn('penguinator', 4540, 960, { dir: -1 });
+    L.spawn('monitor', 4660, 960, { item: '1up' });
+
+    // Lower Frozen Chasm (y=1152).
+    L.spawn('penguinator', 3920, 1152, { dir: -1 });
+    L.spawn('spikes', 4050, 1152);
+    // Light Switch #3 under upper slab (~1260px from Switch #2).
+    L.spawn('lightswitch', 4160, 1152 - 36, { ceilY: 1040, duration: 780 });
+    row(4200, 1120, 4);
+    L.spawn('icewall', 4360, 1152);
+    L.spawn('penguinator', 4520, 1152, { dir: -1 });
+    L.spawn('monitor', 4660, 1152, { item: 'ring' });
+
+    // Zone 4: Rejoin, Loop 2 run-up, Light Switch #4, Loop 2, Checkpoint 2 & Cryo Launch Shaft.
+    L.spawn('penguinator', 4840, 1152, { dir: -1 });
+    row(4740, 1120, 4);
+    for (let i = 0; i < 5; i++) {
+      const rx = 5040 + i * 44;
+      ring(rx, 1152 + (rx - 5000) * 0.5 - 34);
+    }
+    // Light Switch #4 before Loop 2 (~1180px from Switch #3).
+    L.spawn('lightswitch', 5340, 1280 - 36, { ceilY: 764, duration: 780 });
+    circleRings(5560, 1168, 86, 10);
+    L.spawn('checkpoint', 5790, 1280);
+    L.spawn('spring', 5900, 1280, { dir: 'up', color: 'red' });
+    col(5900, 960, 4);
+    row(6000, 820, 4);
+    L.spawn('platform', 6080, 1056, { w: 64, amp: 196, period: 260, axis: 'y' });
+    row(6000, 1248, 3);
+    L.spawn('monitor', 6180, 1280, { item: 'shield' });
+    L.spawn('spring', 6260, 1280, { dir: 'up', color: 'red' });
+
+    // Zone 5: Upper Glacial Gauntlet (x 6340..7680, floorY=832).
+    L.spawn('checkpoint', 6440, 832);
+    row(6500, 800, 5);
+    L.spawn('icicle', 6600, 606);
+    L.spawn('penguinator', 6660, 832, { dir: -1 });
+    // Light Switch #5 mid-gauntlet (~1420px from Switch #4).
+    L.spawn('lightswitch', 6760, 832 - 36, { ceilY: 600, duration: 780 });
+    L.spawn('spikes', 6880, 832);
+    L.spawn('starpointer', 7000, 606);
+    row(6950, 784, 4);
+    L.spawn('icewall', 7120, 832);
+    L.spawn('monitor', 7200, 832, { item: 'shield' });
+    L.spawn('icicle', 7280, 606);
+    L.spawn('penguinator', 7360, 832, { dir: -1 });
+    L.spawn('starpointer', 7460, 604);
+    L.spawn('icicle', 7520, 606);
+    row(7480, 800, 5);
+    L.spawn('monitor', 7610, 832, { item: 'ring' });
+
+    // Zone 6: EggGlacier Boss Arena (x 7680..8000, floorY=832, ceilY=608) + reachable arena Light Switch.
+    L.spawn('lightswitch', 7840, 832 - 36, { ceilY: 608, duration: 780 });
+    L.spawn('bosstrigger', 7680, 832, {
+      x1: 7680, x2: 8000, floorY: 832, ceilY: 608, bossType: 'egg_glacier',
+    });
+
+    L.finalize();
+    return L;
+  };
+
   // Backwards-compatible alias for single-level callers & loop tests
   G.buildLevel = G.buildIceCapLevel;
-  if (G.registerLevel) G.registerLevel(G.buildIceCapLevel);
+  if (G.registerLevel) {
+    G.registerLevel(G.buildIceCapLevel);
+    G.registerLevel(G.buildIceCapAct2Level);
+  }
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sonic 3 — Ice Cap Zone Act 3 · Sound Test</title>
+<title>Sonic 3 — Ice Cap &amp; Lava Reef · Sound Test</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; background: #06081c; color: #cfe0ff; font: 13px/1.45 monospace; }
@@ -18,7 +18,7 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>SOUND TEST · ICE CAP ZONE ACT 3</h1>
+  <h1>SOUND TEST · ICE CAP &amp; LAVA REEF</h1>
   <p class="note">Original tracks for YM2612-style FM + SN76489-style PSG + 8-bit DAC drums, synthesised in your browser by
     js/synth.js. Written in the style of the Sonic 3 &amp; Knuckles soundtrack: tempo, key centre and groove of each
     track were measured from the matching reference on the sonichq.net track list. No SEGA melodies are reproduced.</p>
@@ -31,7 +31,7 @@
 (function () {
   const ST = S3.Soundtrack, list = document.getElementById('list'), cache = {};
   let ctx = null, out = null, cur = null;
-  const order = ['title', 'level', 'boss', 'super', 'clear', 'oneup', 'gameover'];
+  const order = ['title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
   function track(k) {
     if (!cache[k]) {
       const r = S3.Synth.renderSong(ST.songs[k], ST.sampleRate, ST.patches);

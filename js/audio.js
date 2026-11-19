@@ -40,9 +40,11 @@
     noise(o) {
       const c = this.ctx, t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.1;
       const src = c.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
-      const f = c.createBiquadFilter(); f.type = o.hp ? 'highpass' : 'lowpass'; f.frequency.value = o.freq || 2000;
+      const f = c.createBiquadFilter(); f.type = o.hp ? 'highpass' : (o.bp ? 'bandpass' : 'lowpass');
+      f.frequency.setValueAtTime(o.freq || 2000, t0);
+      if (o.f1) f.frequency.exponentialRampToValueAtTime(Math.max(40, o.f1), t0 + dur);
       const g = c.createGain();
-      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(o.vol || 0.1, t0 + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(o.vol || 0.1, t0 + (o.att || 0.005)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
       src.connect(f); f.connect(g); g.connect(o.bus || this.sfxBus);
       src.start(t0); src.stop(t0 + dur + 0.02);
     }
@@ -82,6 +84,41 @@
         case 'instashield': N({ dur: 0.14, vol: 0.09, freq: 3200, hp: true }); T({ f0: 1150, f1: 380, dur: 0.13, vol: 0.08, type: 'sawtooth' }); T({ f0: 760, f1: 1680, dur: 0.11, vol: 0.06, type: 'triangle', delay: 0.02 }); break;
         case 'emerald': [659, 784, 988, 1319, 1568, 1976].forEach((f, i) => T({ f0: f, dur: 0.18, vol: 0.07, delay: i * 0.045 })); break;
         case 'transform': [523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => T({ f0: f, dur: 0.3, vol: 0.07, delay: i * 0.055 })); N({ dur: 0.6, vol: 0.04, freq: 5000, hp: true }); break;
+        case 'lava':
+          N({ dur: 0.32, vol: 0.09, freq: 3800, f1: 1400, hp: true });
+          N({ dur: 0.24, vol: 0.08, freq: 900, f1: 320 });
+          T({ f0: 110, f1: 42, dur: 0.34, vol: 0.1, type: 'triangle' });
+          T({ f0: 950, f1: 420, dur: 0.07, vol: 0.04, type: 'sawtooth', delay: 0.04 });
+          break;
+        case 'geyser':
+          N({ dur: 0.48, vol: 0.12, freq: 320, f1: 3400, att: 0.06 });
+          N({ dur: 0.38, vol: 0.06, freq: 2400, f1: 4800, hp: true, delay: 0.08 });
+          T({ f0: 68, f1: 155, dur: 0.44, vol: 0.1, type: 'sawtooth', att: 0.05 });
+          break;
+        case 'crumble':
+          N({ dur: 0.14, vol: 0.1, freq: 2600, hp: true });
+          for (let i = 0; i < 3; i++) {
+            N({ dur: 0.12, vol: 0.09 - i * 0.02, freq: 520 - i * 80, delay: i * 0.075 });
+            T({ f0: 135 - i * 20, f1: 48, dur: 0.12, vol: 0.09 - i * 0.02, type: 'triangle', delay: i * 0.075 });
+          }
+          break;
+        case 'quake':
+          N({ dur: 0.72, vol: 0.13, freq: 220, f1: 110, att: 0.04 });
+          T({ f0: 78, f1: 42, dur: 0.65, vol: 0.06, type: 'sawtooth', att: 0.03 });
+          for (let i = 0; i < 4; i++) T({ f0: 64 - i * 4, f1: 34, dur: 0.22, vol: 0.11, type: 'triangle', delay: i * 0.14 });
+          break;
+        case 'slam':
+          N({ dur: 0.26, vol: 0.14, freq: 650, f1: 160 });
+          N({ dur: 0.1, vol: 0.08, freq: 3600, hp: true });
+          T({ f0: 150, f1: 38, dur: 0.28, vol: 0.14, type: 'triangle' });
+          T({ f0: 540, f1: 240, dur: 0.18, vol: 0.07, type: 'square' });
+          T({ f0: 1180, f1: 890, dur: 0.22, vol: 0.05, type: 'sawtooth' });
+          break;
+        case 'fireball':
+          T({ f0: 780, f1: 190, dur: 0.18, vol: 0.08, type: 'sawtooth' });
+          N({ dur: 0.22, vol: 0.1, freq: 3400, f1: 650 });
+          N({ dur: 0.12, vol: 0.05, freq: 4200, hp: true, delay: 0.02 });
+          break;
       }
     }
 
@@ -149,7 +186,8 @@
       this.timer = setTimeout(tick, 0);
     }
     next() {
-      const order = [this.wanted && this.wanted(), 'title', 'level', 'boss', 'super', 'clear', 'oneup', 'gameover'];
+      const priority = [this.wanted && this.wanted(), 'title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
+      const order = priority.concat(Object.keys(G.Soundtrack.songs));
       return order.find((k) => k && G.Soundtrack.songs[k] && !this.done[k]) || null;
     }
     job(kind) {

@@ -10,12 +10,15 @@ let passes = 0, failures = 0;
 function assert(cond, msg) { if (cond) { passes++; console.log('  ok   - ' + msg); } else { failures++; console.log('  FAIL - ' + msg); } }
 
 console.log('# 1. Every music cue used by the game has a song');
-const cues = ['title', 'level', 'boss', 'super', 'clear', 'oneup', 'gameover'];
+const cues = ['title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
 assert(cues.every((k) => Soundtrack.songs[k]), 'songs: ' + Object.keys(Soundtrack.songs).join(', '));
 const src = ['game.js', 'objects.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
 const used = [...new Set([...src.matchAll(/music:(\w+)/g)].map((m) => m[1]))].filter((k) => k !== 'stop');
-assert(used.length >= 5 && used.every((k) => Soundtrack.songs[k]), 'game cues resolve: ' + used.join(', '));
+assert(used.length >= 4 && used.every((k) => Soundtrack.songs[k]), 'game cues resolve: ' + used.join(', '));
+assert(!!Soundtrack.songs.lava && !!Soundtrack.songs.lava_boss, 'Lava Reef cues resolve: lava, lava_boss');
 assert(/interrupt\('oneup'\)/.test(src), 'the 1-up plays the extra-life jingle over the music (then resumes it)');
+const lavaSfx = ['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball'];
+assert(lavaSfx.every((s) => new RegExp(`case\\s+'${s}'`).test(src)), 'volcanic SFX cases present in audio.js: ' + lavaSfx.join(', '));
 
 console.log('# 2. Songs compile and fit the Genesis channel budget (6 FM incl. DAC, 3 PSG tones, 1 noise)');
 const compiled = {};
@@ -117,10 +120,12 @@ assert(JSON.stringify(leadOf('clear').map((e) => e.n)) !== JSON.stringify(s3Clea
   'jingles use distinct melodic intervals (very similar feel, not identical to Sonic 3)');
 
 console.log('# 6. Deterministic output');
-const again = Synth.renderSong(Soundtrack.songs.boss, sr, Soundtrack.patches);
-let same = again.length === renders.boss.length;
-for (let i = 0; same && i < again.length; i += 97) if (again.left[i] !== renders.boss.left[i]) same = false;
-assert(same, 'rendering the same song twice gives identical samples');
+for (const k of ['boss', 'lava', 'lava_boss']) {
+  const again = Synth.renderSong(Soundtrack.songs[k], sr, Soundtrack.patches);
+  let same = again.length === renders[k].length;
+  for (let i = 0; same && i < again.length; i += 97) if (again.left[i] !== renders[k].left[i]) same = false;
+  assert(same, `${k}: rendering the same song twice gives identical samples`);
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

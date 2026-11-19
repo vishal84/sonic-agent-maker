@@ -13,6 +13,40 @@
   'use strict';
   G.Characters = G.Characters || {};
 
+  const isPlainObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof RegExp);
+
+  // Safely merge zone-specific palettes, sprites, anims, flashVariants, and top-level fields
+  // (e.g. boss tunables, deathEgg) onto an existing character profile without clobbering entries.
+  G.extendCharacter = function (id, patch) {
+    const target = G.Characters[id];
+    if (!target || !patch || typeof patch !== 'object') return target || null;
+    for (const key of Object.keys(patch)) {
+      const val = patch[key];
+      if (val === undefined) continue;
+      if (key === 'palettes' || key === 'sprites' || key === 'anims' || key === 'superSprites') {
+        target[key] = Object.assign(target[key] || {}, val);
+      } else if (key === 'flashVariants') {
+        const existing = !target.flashVariants
+          ? []
+          : Array.isArray(target.flashVariants)
+            ? target.flashVariants.slice()
+            : [target.flashVariants];
+        const incoming = Array.isArray(val) ? val : [val];
+        for (const entry of incoming) {
+          if (entry && !existing.some((e) => e && e.prefix === entry.prefix && e.palette === entry.palette)) {
+            existing.push(entry);
+          }
+        }
+        target.flashVariants = existing;
+      } else if (isPlainObj(target[key]) && isPlainObj(val)) {
+        Object.assign(target[key], val);
+      } else {
+        target[key] = val;
+      }
+    }
+    return target;
+  };
+
   const A = G.anim = {
     // ['a', ['b', 2]] -> ['a', 'b', 'b']
     expand(spec) {

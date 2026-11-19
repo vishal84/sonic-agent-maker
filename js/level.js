@@ -7,6 +7,11 @@
   G.buildLevel = function () {
     const W = 7680, H = 1536;
     const L = new G.Level({ width: W, height: H, name: 'ICE CAP ZONE', act: 3 });
+    L.id = 'icecap';
+    L.theme = 'ice';
+    L.music = 'level';
+    L.bossMusic = 'boss';
+    L.snowboardIntro = true;
     const arc = G.arcPts;
     L.start = { x: 96, y: 300 };
     L.bounds = { x1: 0, y1: 0, x2: 7360, y2: H };
@@ -119,4 +124,10 @@
     L.finalize();
     return L;
   };
+
+  G.LevelList = G.LevelList || [];
+  G.registerLevel = function (fn) {
+    if (G.LevelList.indexOf(fn) < 0) G.LevelList.push(fn);
+  };
+  G.registerLevel(G.buildLevel);
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

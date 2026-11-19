@@ -10,7 +10,9 @@
     constructor(opts) {
       opts = opts || {};
       this.headless = !!opts.headless;
-      this.level = G.buildLevel();
+      this.initialLevel = opts.initialLevel !== undefined ? opts.initialLevel : (opts.level || 0);
+      this.levelIndex = opts.level !== undefined ? opts.level : this.initialLevel;
+      this.level = this.buildLevelAt(this.levelIndex);
       this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
       this.emeralds = opts.emeralds !== undefined ? opts.emeralds : 7;   // all 7 Chaos Emeralds collected by Act 3
       this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
@@ -32,6 +34,36 @@
     }
 
     // ----------------------------------------------------------- level setup --
+    buildLevelAt(index) {
+      const list = G.LevelList;
+      if (list && list.length) {
+        const i = clamp(index | 0, 0, list.length - 1);
+        this.levelIndex = i;
+        return list[i]();
+      }
+      this.levelIndex = 0;
+      return G.buildLevel();
+    }
+    // Zone music cue helpers (Ice Cap defaults: music:level, music:boss)
+    levelMusicCue() { return 'music:' + ((this.level && this.level.music) || 'level'); }
+    bossMusicCue() { return 'music:' + ((this.level && this.level.bossMusic) || 'boss'); }
+    loadLevel(index, keepStats) {
+      this.level = this.buildLevelAt(index);
+      this.sonic.level = this.level;
+      this.tails.level = this.level;
+      if (!keepStats) { this.score = 0; this.lives = 3; }
+      this.checkpoint = null;
+      this.results = null;
+      this.resetLevel(true);
+      this.sfx(this.levelMusicCue());
+    }
+    nextLevel() {
+      if (G.LevelList && this.levelIndex + 1 < G.LevelList.length) {
+        this.loadLevel(this.levelIndex + 1, true);
+        return true;
+      }
+      return false;
+    }
     resetLevel(fromStart) {
       const L = this.level;
       for (const d of L.dyn.slice()) L.removeDyn(d);
@@ -48,10 +80,15 @@
       const start = (!fromStart && this.checkpoint) ? this.checkpoint : L.start;
       this.sonic.respawn(start.x, start.y);
       this.tails.respawn(start.x - 32, start.y);
+      this.sonic.groundObj = null; this.tails.groundObj = null;
       this.tails.flying = false; this.tails.noPhysics = false;
       this.tailsAI = new G.TailsAI(this);
       this.rings = 0;
-      if (fromStart) { this.checkpoint = null; this.time = 0; this.sonic.boarding = true; this.sonic.gsp = 2; this.sonic.facing = 1; }
+      if (fromStart) {
+        this.checkpoint = null; this.time = 0; this.sonic.facing = 1;
+        if (L.snowboardIntro !== false) { this.sonic.boarding = true; this.sonic.gsp = 2; }
+        else { this.sonic.boarding = false; this.sonic.gsp = 0; }
+      }
       else this.time = this.checkpoint ? this.checkpoint.time : 0;
       this.snapCamera();
       this.titleCardT = fromStart ? 150 : 0;
@@ -62,6 +99,11 @@
       this.cam.y = clamp(Math.round(this.sonic.y - 96), this.camBounds.y1, this.camBounds.y2 - VIEW_H);
     }
     restart() {
+      if (this.levelIndex !== this.initialLevel) {
+        this.level = this.buildLevelAt(this.initialLevel);
+        this.sonic.level = this.level;
+        this.tails.level = this.level;
+      }
       this.score = 0; this.lives = 3; this.checkpoint = null; this.results = null;
       this.resetLevel(true);
     }
@@ -102,7 +144,7 @@
       this.camBounds = { x1: arena.x1, y1: arena.floorY - 192, x2: arena.x2, y2: arena.floorY + 32 };
       const BossClass = (G.Bosses && G.Bosses[bossType || arena.bossType || 'eggmobile']) || G.Objects.Eggmobile;
       this.boss = this.add(new BossClass(this, arena));
-      this.bossMusic = true; this.sfx('music:boss');
+      this.bossMusic = true; this.sfx(this.bossMusicCue());
     }
     bossExploding() { this.sfx('music:stop'); }
     bossDefeated() {
@@ -142,7 +184,7 @@
       this.prevStart = this.input.start;
       if (this.state === 'title') {
         this.stateT++;
-        if (startPressed || this.input.jump) { this.restart(); this.sfx('music:level'); }
+        if (startPressed || this.input.jump) { this.restart(); this.sfx(this.levelMusicCue()); }
         return;
       }
       if (this.state === 'gameover' || this.state === 'end') {
@@ -156,7 +198,9 @@
       this.frame++;
       if (this.titleCardT > 0) this.titleCardT--;
       if (this.state === 'play' && !this.sonic.dead && this.titleCardT < 120) this.time++;
-      if (this.state === 'results') this.updateResults();
+      if (this.state === 'results') {
+        if (this.updateResults(startPressed)) return;
+      }
 
       // player input (Sonic)
       const s = this.sonic, si = s.input;
@@ -169,7 +213,7 @@
       for (let i = 0; i < this.objs.length; i++) {
         const o = this.objs[i];
         if (o.dead) continue;
-        if (!o.always && (o.x < camX1 || o.x > camX2)) continue;
+        if (!o.always && (o.x + (o.w || 0) < camX1 || o.x > camX2)) continue;
         o.update();
       }
       s.update();
@@ -229,7 +273,7 @@
           break;
         }
         case 'super': this.superTimer = 0; this.sfx('music:super'); break;
-        case 'unsuper': this.sfx('music:' + (this.boss ? 'boss' : 'level')); break;
+        case 'unsuper': this.sfx(this.boss ? this.bossMusicCue() : this.levelMusicCue()); break;
         case 'die': if (p === this.sonic) { this.sfx('die'); this.sfx('music:stop'); } break;
         case 'land': if (p.boarding && Math.abs(p.gsp) > 4) G.shards(this, p.x, p.y + p.hr, 4, ['#f8f8f8', '#d0e8ff'], { up: 1.5, speed: 1 }); break;
       }
@@ -264,20 +308,26 @@
       if (s.deadTimer > 60 && s.y > this.cam.y + VIEW_H + 48) {
         this.lives--;
         if (this.lives <= 0) { this.state = 'gameover'; this.stateT = 0; this.sfx('music:gameover'); }
-        else { this.resetLevel(false); this.sfx('music:level'); }
+        else { this.resetLevel(false); this.sfx(this.levelMusicCue()); }
       }
     }
-    updateResults() {
+    updateResults(startPressed) {
       const r = this.results; this.stateT++;
+      const advance = startPressed !== undefined ? startPressed : (this.input.start && !this.prevStart);
       if (this.stateT < 150 || r.done) {
-        if (r.done && this.stateT > 60 && this.input.start && !this.prevStart) { this.state = 'end'; this.stateT = 0; }
-        return;
+        if (r.done && this.stateT > 60 && advance) {
+          if (G.LevelList && this.levelIndex + 1 < G.LevelList.length) { this.nextLevel(); }
+          else { this.state = 'end'; this.stateT = 0; }
+          return true;
+        }
+        return false;
       }
       let moved = false;
       if (r.timeBonus > 0) { const d = Math.min(100, r.timeBonus); r.timeBonus -= d; r.total += d; this.score += d; moved = true; }
       if (r.ringBonus > 0) { const d = Math.min(100, r.ringBonus); r.ringBonus -= d; r.total += d; this.score += d; moved = true; }
       if (moved) { if ((this.frame & 3) === 0) this.sfx('tally'); }
       else { r.done = true; this.stateT = 0; this.sfx('tallydone'); }
+      return false;
     }
     timeString() {
       const t = Math.floor(this.time / 60), m = Math.floor(t / 60), s = t % 60;
@@ -299,7 +349,12 @@
       if (e.repeat) return;
       keys[e.code] = true;
       audio.resume();
-      if (e.code === 'KeyR') { game.restart(); audio.music('level'); }
+      if (e.code === 'KeyR') {
+        if (game.lives <= 0) game.lives = 3;
+        game.checkpoint = null; game.results = null;
+        game.resetLevel(true);
+        audio.music((game.level && game.level.music) || 'level');
+      }
       if (e.code === 'KeyM') audio.toggleMute();
     });
     window.addEventListener('keyup', (e) => { keys[e.code] = false; });

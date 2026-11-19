@@ -727,5 +727,265 @@
       add('fissure_jet0', buildFissureJet(0), 9, 32);
       add('fissure_jet1', buildFissureJet(1), 9, 32);
     })();
+
+    // =========================================================================
+    // 4. Egg Caldera Act 2 Final-Boss & Attack Sprites
+    // =========================================================================
+    (function buildEggCalderaSprites() {
+      // Strict 9-bit Genesis RGB palette (channel steps: 00 24 48 6C 90 B4 D8 FC)
+      const C = {
+        K: '#000000',
+        D0: '#242424', D1: '#48486C', D2: '#6C6C90', D3: '#9090B4', D4: '#D8D8FC',
+        O0: '#240024', O1: '#482448', O2: '#6C486C', O3: '#906C90', O4: '#B490D8',
+        B0: '#482400', B1: '#904800', B2: '#D89000', B3: '#FCB400',
+        M0: '#6C0000', M1: '#B42400', M2: '#FC4800', M3: '#FC9000', M4: '#FCFC48', M5: '#FCFCFC',
+      };
+
+      function makeFlash(src) {
+        const p = src.clone();
+        p.tint((col) => {
+          if (col === C.K) return '#242448';
+          if (col === C.D0 || col === C.O0 || col === C.B0 || col === C.M0) return '#9090B4';
+          if (col === C.D1 || col === C.O1 || col === C.B1 || col === C.M1) return '#D8D8FC';
+          return '#FCFCFC';
+        });
+        return p;
+      }
+
+      function addWithFlash(name, pix, ax, ay) {
+        add(name, pix, ax, ay);
+        add(name + '_flash', makeFlash(pix), ax, ay);
+      }
+
+      // 1. Egg Caldera armored obsidian siege hull (68x48, anchor 34, 14)
+      function buildCalderaHull(hot) {
+        const p = new Pix(68, 48);
+        // Heavy upper mounting collar beneath Egg Mobile cockpit
+        p.rect(10, 1, 48, 5, C.D1);
+        p.rect(12, 1, 44, 2, C.D3);
+        p.rect(14, 5, 40, 2, C.B1);
+        // Wide angular volcanic siege carapace (obsidian + charred titanium)
+        p.poly([[3, 8], [12, 5], [56, 5], [65, 8], [62, 28], [48, 43], [20, 43], [6, 28]], C.O1);
+        // Upper beveled obsidian shoulder plates
+        p.poly([[5, 9], [14, 6], [54, 6], [63, 9], [60, 18], [8, 18]], C.O2);
+        p.rect(12, 6, 44, 2, C.O3);
+        p.rect(15, 7, 20, 1, C.O4);
+        // Heavy dark lower keel plating
+        p.poly([[8, 28], [60, 28], [47, 42], [21, 42]], C.O0);
+        p.rect(19, 39, 30, 3, C.D0);
+        p.rect(21, 40, 26, 1, C.D2);
+        // Armored titanium shoulder pauldrons & hazard chevrons
+        for (const sx of [5, 53]) {
+          p.rect(sx, 10, 10, 16, C.D1);
+          p.rect(sx + 1, 10, 8, 2, C.D3);
+          p.rect(sx + 1, 24, 8, 2, C.D0);
+          // Exhaust louver slots
+          p.rect(sx + 2, 14, 6, 2, hot ? C.M4 : C.M2);
+          p.rect(sx + 2, 18, 6, 2, hot ? C.M5 : C.M3);
+          p.rect(sx + 2, 21, 6, 1, hot ? C.M3 : C.M1);
+        }
+        // Forged bronze vertical armor ribs with rivets
+        for (const rx of [16, 48]) {
+          p.rect(rx, 6, 4, 34, C.B1);
+          p.rect(rx + 1, 6, 1, 33, C.B2);
+          for (const ry of [10, 18, 26, 34]) {
+            p.set(rx + 1, ry, C.B3);
+            p.set(rx + 2, ry, C.B0);
+          }
+        }
+        // Central Supernova Caldera Reactor chamber
+        p.poly([[23, 13], [45, 13], [47, 25], [42, 35], [26, 35], [21, 25]], C.K);
+        p.poly([[24, 14], [44, 14], [46, 25], [41, 34], [27, 34], [22, 25]], hot ? C.M2 : C.M0);
+        p.ellipse(34, 24, 10, 8, hot ? C.M3 : C.M1);
+        p.ellipse(34, 24, 7.5, 5.8, hot ? C.M4 : C.M2);
+        p.ellipse(34, 23, 4.5, 3.5, hot ? C.M5 : C.M3);
+        if (hot) p.ellipse(34, 23, 2.5, 2.0, C.M5);
+        else p.ellipse(34, 22, 2.2, 1.5, C.M4);
+        // Heavy containment cross-bars over reactor core
+        p.rect(22, 23, 24, 2, C.D0);
+        p.rect(22, 23, 24, 1, C.D2);
+        p.rect(33, 14, 2, 20, C.D0);
+        p.rect(33, 14, 1, 20, C.D3);
+        // Top warning hazard stripes
+        for (let x = 20; x < 48; x += 6) {
+          p.rect(x, 9, 3, 2, C.B3);
+          p.rect(x + 3, 9, 3, 2, C.D0);
+        }
+        if (hot) {
+          // Cracked incandescent supernova stress fissures across obsidian armor
+          p.line(10, 12, 22, 21, 1.4, C.M4);
+          p.line(12, 12, 20, 19, 1.0, C.M5);
+          p.line(58, 12, 46, 21, 1.4, C.M4);
+          p.line(56, 12, 48, 19, 1.0, C.M5);
+          p.line(14, 30, 26, 34, 1.4, C.M3);
+          p.line(54, 30, 42, 34, 1.4, C.M3);
+          p.line(26, 37, 34, 42, 1.2, C.M4);
+          p.line(42, 37, 34, 42, 1.2, C.M4);
+          p.set(34, 41, C.M5);
+        }
+        return p.outline(C.K);
+      }
+
+      const calderaHull = buildCalderaHull(false);
+      const calderaHullHot = buildCalderaHull(true);
+      addWithFlash('caldera_hull', calderaHull, 34, 14);
+      addWithFlash('caldera_hull_hot', calderaHullHot, 34, 14);
+
+      // 2. Split left & right armor halves (34x38, anchor 17, 19) for Phase 3 crack & defeat Debris
+      function buildCalderaHullHalf(left) {
+        const p = new Pix(34, 38);
+        const sx = left ? 0 : 34;
+        for (let y = 0; y < 38; y++) {
+          for (let x = 0; x < 34; x++) {
+            const col = calderaHull.get(sx + x, y + 5);
+            if (col) p.set(x, y, col);
+          }
+        }
+        const seamX = left ? 32 : 1;
+        for (let y = 2; y < 36; y += 3) {
+          p.set(seamX, y, C.M4);
+          p.set(seamX + (left ? -1 : 1), y + 1, C.M2);
+          p.set(seamX + (left ? -2 : 2), y + 2, C.K);
+        }
+        return p;
+      }
+      addWithFlash('caldera_hull_l', buildCalderaHullHalf(true), 17, 19);
+      addWithFlash('caldera_hull_r', buildCalderaHullHalf(false), 17, 19);
+
+      // 3. Bottom volcanic seismic magma drill (32x26, anchor 16, 4)
+      function buildCalderaDrill() {
+        const p = new Pix(32, 26);
+        // Heavy obsidian-steel collar mount
+        p.rect(5, 1, 22, 5, C.D1);
+        p.rect(6, 1, 20, 2, C.D3);
+        p.rect(7, 5, 18, 2, C.B1);
+        p.set(8, 3, C.B3); p.set(23, 3, C.B3);
+        // Tapered ribbed seismic auger cone
+        p.poly([[6, 7], [26, 7], [16, 24]], C.D1);
+        p.poly([[7, 7], [15, 7], [15, 22]], C.D2);
+        p.poly([[8, 7], [12, 7], [14, 19]], C.D3);
+        p.poly([[18, 7], [25, 7], [17, 22]], C.D0);
+        // Spiral glowing magma auger flutes
+        p.line(7, 9, 24, 11, 1.5, C.M2);
+        p.line(8, 9, 20, 10, 1.0, C.M3);
+        p.line(9, 13, 22, 15, 1.5, C.M2);
+        p.line(10, 13, 19, 14, 1.0, C.M4);
+        p.line(12, 17, 20, 19, 1.4, C.M3);
+        // Superheated drill tip
+        p.tri(13, 19, 19, 19, 16, 24, C.M3);
+        p.tri(14, 20, 18, 20, 16, 23, C.M4);
+        p.set(16, 22, C.M5);
+        return p.outline(C.K);
+      }
+      addWithFlash('caldera_drill', buildCalderaDrill(), 16, 4);
+
+      // 4. Heavy magma mortar cannon (24x18, anchor 12, 9 — barrel points left; flip for right)
+      function buildCalderaCannon() {
+        const p = new Pix(24, 18);
+        // Rear swivel breech block
+        p.rect(11, 3, 11, 12, C.O1);
+        p.rect(12, 3, 9, 3, C.O3);
+        p.rect(12, 12, 9, 3, C.O0);
+        p.rect(14, 6, 5, 6, C.B1);
+        p.rect(15, 7, 3, 4, C.B2);
+        p.set(15, 7, C.B3);
+        // Heavy fluted mortar barrel extending left
+        p.rect(2, 4, 11, 10, C.D1);
+        p.rect(3, 4, 9, 3, C.D3);
+        p.rect(4, 5, 7, 1, C.D4);
+        p.rect(3, 11, 9, 3, C.D0);
+        // Reinforced bronze barrel bands
+        p.rect(5, 3, 2, 12, C.B2);
+        p.rect(9, 3, 2, 12, C.B1);
+        // Glowing molten muzzle throat
+        p.rect(1, 5, 3, 8, C.M1);
+        p.rect(1, 6, 2, 6, C.M3);
+        p.rect(1, 7, 1, 4, C.M4);
+        return p.outline(C.K);
+      }
+      addWithFlash('caldera_cannon', buildCalderaCannon(), 12, 9);
+
+      // 5. Cluster MagmaBomb mortar shells (18x18, anchor 9, 9)
+      function buildCalderaBomb(frame) {
+        const p = new Pix(18, 18);
+        // 4 short obsidian casing spikes
+        p.tri(9, 1, 11, 4, 7, 4, C.D2);
+        p.tri(9, 17, 11, 14, 7, 14, C.D0);
+        p.tri(1, 9, 4, 7, 4, 11, C.D2);
+        p.tri(17, 9, 14, 7, 14, 11, C.D0);
+        // Spherical volcanic shell body
+        p.ball(9, 9, 6.2, C.O1, C.O0, C.O3);
+        // Glowing cross-fissure magma veins (pulsing bright on frame 1)
+        p.line(5, 6, 13, 12, 1.5, frame ? C.M4 : C.M2);
+        p.line(13, 6, 5, 12, 1.5, frame ? C.M4 : C.M2);
+        p.circle(9, 9, frame ? 3.2 : 2.5, frame ? C.M4 : C.M3);
+        p.circle(9, 9, frame ? 1.8 : 1.2, frame ? C.M5 : C.M4);
+        return p.outline(C.K);
+      }
+      add('caldera_bomb0', buildCalderaBomb(0), 9, 9);
+      add('caldera_bomb1', buildCalderaBomb(1), 9, 9);
+
+      // 6. Ground magma shockwave crests (24x20, anchor 12, 18 — sweeps right; flip for left)
+      function buildCalderaWave(frame) {
+        const p = new Pix(24, 20);
+        const crestY = frame ? 2 : 4;
+        // Outer crimson-orange surging magma wave
+        p.poly([
+          [2, 18], [4, 12], [9, 6], [16, crestY], [22, crestY + 3],
+          [18, 9], [21, 13], [22, 18],
+        ], C.M1);
+        // Bright molten orange core body
+        p.poly([
+          [4, 18], [7, 12], [11, 7], [17, crestY + 2], [20, crestY + 4],
+          [16, 10], [19, 14], [19, 18],
+        ], C.M2);
+        // Incandescent gold-yellow leading wave edge
+        p.poly([
+          [9, 18], [12, 11], [17, crestY + 3], [19, crestY + 5], [15, 12], [17, 18],
+        ], C.M3);
+        p.line(12, 11, 18, crestY + 3, 1.6, frame ? C.M5 : C.M4);
+        p.set(18, crestY + 3, C.M5);
+        // Dark volcanic crust base spray
+        p.rect(3, 16, 17, 2, C.O1);
+        p.set(5, 16, C.M3); p.set(11, 16, C.M4); p.set(17, 16, C.M2);
+        // Flying ember flecks
+        p.set(frame ? 21 : 20, crestY + 1, C.M4);
+        p.set(frame ? 6 : 8, 5, C.M3);
+        return p.outline(C.K);
+      }
+      add('caldera_wave0', buildCalderaWave(0), 12, 18);
+      add('caldera_wave1', buildCalderaWave(1), 12, 18);
+
+      // 7. Trailing fire-wall pillars (16x28, anchor 8, 26)
+      function buildCalderaFlame(frame) {
+        const p = new Pix(16, 28);
+        const shift = frame ? 1 : -1;
+        // Outer crimson flame tongues
+        p.poly([
+          [2, 26], [1, 17], [4 + shift, 8], [8 + shift, 2],
+          [11, 9], [14, 15], [14, 26],
+        ], C.M1);
+        p.tri(2, 17, 4, 10, 6, 16, C.M2);
+        p.tri(14, 16, 12 - shift, 8, 10, 16, C.M2);
+        // Vivid mid-orange blazing column
+        p.poly([
+          [3, 26], [3, 18], [6 + shift, 9], [8, 5],
+          [11 - shift, 11], [13, 18], [13, 26],
+        ], C.M2);
+        // Bright gold inner flame core
+        p.poly([
+          [5, 26], [5, 18], [8 + (frame ? 0 : -1), 10], [11, 18], [11, 26],
+        ], C.M3);
+        // White-hot hearth flicker at center-base
+        p.poly([[6, 26], [7, 18], [8, 14], [9, 18], [10, 26]], C.M4);
+        p.rect(7, 20, 2, 5, C.M5);
+        // Rising spark pips
+        p.set(4, frame ? 4 : 6, C.M4);
+        p.set(12, frame ? 6 : 4, C.M3);
+        return p.outline(C.K);
+      }
+      add('caldera_flame0', buildCalderaFlame(0), 8, 26);
+      add('caldera_flame1', buildCalderaFlame(1), 8, 26);
+    })();
   });
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

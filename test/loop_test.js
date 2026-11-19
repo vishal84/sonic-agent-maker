@@ -3,7 +3,7 @@
 // slow (never stuck), and can always leave a loop in either direction from any layer state.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'terrain', 'player', 'level']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'terrain', 'player', 'level', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -146,6 +146,60 @@ console.log('\n# 8. Whole-level smoke run (6000 frames, naive bot) — no except
     return { right: !blocked || i % 90 > 30, down: blocked && i % 90 < 20, jump: (blocked && i % 90 < 20 && i % 4 < 2) || (!blocked && i % 180 === 0) };
   }, (i, q) => { if (Math.abs(q.x - lastX) < 0.1) stillFrames++; else stillFrames = 0; lastX = q.x; maxX = Math.max(maxX, q.x); if (q.dead) q.respawn(2000, 1000); });
   assert(maxX > 3400, 'bot progressed past loop 1 (maxX=' + maxX.toFixed(0) + ')');
+}
+
+// ---------------------------------------------------------------------------
+// Lava Reef Zone Act 3 loops (Loop 1 @ 2950,1056 r=96; Loop 2 @ 5600,1168 r=112)
+// ---------------------------------------------------------------------------
+const lavaLevel = G.buildLavaReefLevel();
+const LL1 = lavaLevel.loop1, LL2 = lavaLevel.loop2;
+function lavaSonic(x, y, layer) { const p = new G.Player(lavaLevel, x, y, 'sonic'); p.layer = layer || 1; return p; }
+console.log('\nLava Reef Loop 1 @', LL1, '\nLava Reef Loop 2 @', LL2);
+
+console.log('\n# 9. Lava Reef Loop 1: natural downhill run-up -> full 360 -> exit right');
+{
+  const p = lavaSonic(2300, 1024 - 19);
+  const st = traverseStats(p, LL1, 480, { right: true });
+  assert(st.seen.right && st.seen.top && st.seen.left, 'Lava Reef Loop 1 full circle (min gsp=' + st.minSpeed.toFixed(2) + ')');
+  assert(!st.fell, 'never fell off inside Lava Reef Loop 1');
+  assert(p.x > LL1.cx + LL1.R + 40, 'exited Lava Reef Loop 1 on the right (x=' + p.x.toFixed(1) + ')');
+  assert(p.grounded && p.angle < 1 * DEG && p.layer === 1, 'back on flat basalt floor on Layer A after Loop 1');
+}
+
+console.log('\n# 10. Lava Reef Loop 2: natural downhill run-up -> full 360 -> exit right');
+{
+  const p = lavaSonic(4900, 1152 - 19);
+  const st = traverseStats(p, LL2, 540, { right: true });
+  assert(st.seen.right && st.seen.top && st.seen.left, 'Lava Reef Loop 2 full circle (min gsp=' + st.minSpeed.toFixed(2) + ')');
+  assert(!st.fell, 'never fell off inside Lava Reef Loop 2');
+  assert(p.x > LL2.cx + LL2.R + 40, 'exited Lava Reef Loop 2 on the right (x=' + p.x.toFixed(1) + ')');
+  assert(p.grounded && p.angle < 1 * DEG && p.layer === 1, 'back on flat basalt floor on Layer A after Loop 2');
+}
+
+console.log('\n# 11. Lava Reef Loop 1 & Loop 2 bidirectional speed sweep (2..14 px/f, never stuck)');
+{
+  for (const [label, L, floorY, dxIn] of [['Loop 1', LL1, 1152, 190], ['Loop 2', LL2, 1280, 210]]) {
+    let bad = 0;
+    const near = (q) => Math.abs(q.x - L.cx) < L.R + 60;
+    for (let v = 2; v <= 14; v += 0.5) {
+      for (const dir of [1, -1]) {
+        const p = lavaSonic(L.cx - dir * dxIn, floorY - 19);
+        p.grounded = true; p.gsp = v * dir; p.facing = dir;
+        let lastX = p.x, still = 0, maxStill = 0, exited = false;
+        run(p, 600, dir === 1 ? { right: true } : { left: true }, (i, q) => {
+          if (near(q) && q.grounded && Math.abs(q.x - lastX) < 0.05) still++; else still = 0;
+          lastX = q.x; maxStill = Math.max(maxStill, still);
+          if (!near(q)) { exited = true; return true; }
+        });
+        if (!exited) run(p, 300, dir === 1 ? { left: true } : { right: true }, (i, q) => { if (!near(q)) { exited = true; return true; } });
+        if (!exited || maxStill > 90) {
+          bad++;
+          console.log(`    Lava Reef ${label} speed ${v * dir}: exited=${exited} maxStill=${maxStill} x=${p.x.toFixed(1)} y=${p.y.toFixed(1)} layer=${p.layer}`);
+        }
+      }
+    }
+    assert(bad === 0, `Lava Reef ${label}: all entry speeds 2..14 both directions leave cleanly (${bad} problems)`);
+  }
 }
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');

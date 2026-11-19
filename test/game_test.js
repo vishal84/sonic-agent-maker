@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'objects', 'badniks/base', 'bosses/base', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -499,8 +499,280 @@ console.log('# 16. Modularity: Pluggable Badnik, Boss and Object registries');
   assert(ci && ci.customItem && ci.x === 50, 'G.registerObject custom factories dispatch via G.makeObject');
 }
 
+console.log('# 17. Ice Cap clear -> Enter advances cleanly to Lava Reef Zone Act 3 + population');
+let lavaGame;
+{
+  const g = bossGame; lavaGame = g;
+  const scoreBefore = g.score, livesBefore = g.lives;
+  const transitionSfx = new Set();
+  // Wait for results post-tally lock (stateT > 60), then press Enter cleanly
+  for (let i = 0; i < 80; i++) {
+    press(g, { start: i === 70 || i === 71 });
+    g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); transitionSfx.add(s); }
+    g.sfxQueue.length = 0;
+  }
+  assert(g.state === 'play' && g.levelIndex === 1, `advanced to levelIndex=${g.levelIndex}, state=${g.state}`);
+  assert(g.level.id === 'lavareef' && g.level.theme === 'lava' && g.level.name === 'LAVA REEF ZONE' && g.level.act === 3,
+    `Lava Reef metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
+  assert(g.sonic.boarding === false, 'Sonic starts on foot (no snowboard intro in Lava Reef)');
+  assert(g.score === scoreBefore && g.lives === livesBefore, `score (${g.score}) and lives (${g.lives}) preserved across zone transition`);
+  assert(transitionSfx.has('music:lava'), 'music:lava cued on Lava Reef start');
+
+  const types = {};
+  for (const o of g.objs) { const n = o.constructor.name; types[n] = (types[n] || 0) + 1; }
+  assert(types.Magmaworm >= 3 && types.Pyrexon >= 3 && types.Cindermister >= 3,
+    `Lava Reef badnik population: Magmaworm=${types.Magmaworm}, Pyrexon=${types.Pyrexon}, Cindermister=${types.Cindermister}`);
+  assert(types.LavaPool >= 5 && types.LavaGeyser >= 3 && types.CrumbleBlock >= 5,
+    `Lava Reef hazard population: LavaPool=${types.LavaPool}, LavaGeyser=${types.LavaGeyser}, CrumbleBlock=${types.CrumbleBlock}`);
+  assert(types.Ring >= 60 && types.Monitor >= 5 && types.Checkpoint === 3,
+    `Lava Reef pickups/checkpoints: Ring=${types.Ring}, Monitor=${types.Monitor}, Checkpoint=${types.Checkpoint}`);
+  assert(G.Badniks.magmaworm && G.Badniks.pyrexon && G.Badniks.cindermister && G.Bosses.egg_crucible,
+    'Lava Reef badniks and egg_crucible boss registered in registries');
+}
+
+console.log('# 18. Lava Reef sprites generated via G.SpriteBuilders');
+{
+  const S = G.sprites;
+  const lavaNeed = [
+    'crumble_tile', 'crumble_tile_hot', 'lava_vent', 'lava_vent_hot', 'lava_bubble0', 'lava_bubble1',
+    'magmaworm_head0', 'magmaworm_head1', 'magmaworm_body0', 'magmaworm_body1', 'magmaworm_ember', 'magmaworm_ripple0', 'magmaworm_ripple1',
+    'pyrexon_base', 'pyrexon_neck', 'pyrexon_head', 'pyrexon_head_charge', 'cinder_ball0', 'cinder_ball1',
+    'cindermister_idle', 'cindermister_charge0', 'cindermister_charge1', 'cindermister_vent', 'cinder_cloud0', 'cinder_cloud1', 'cinder_cloud2',
+    'crucible_hull', 'crucible_hull_flash', 'crucible_hull_hot', 'crucible_hull_hot_flash',
+    'crucible_hull_l', 'crucible_hull_r', 'crucible_ladle', 'crucible_ladle_glow', 'crucible_vent',
+    'crucible_shield0', 'crucible_shield1', 'crucible_shield', 'crucible_chain', 'crucible_gantry',
+    'slag_anvil_hot0', 'slag_anvil_hot1', 'slag_anvil_cool', 'slag_anvil_crack', 'fissure_warn0', 'fissure_jet0',
+  ];
+  const missing = lavaNeed.filter((n) => !S[n]);
+  assert(missing.length === 0, `all ${lavaNeed.length} Lava Reef object/badnik/boss sprites generated` + (missing.length ? ' (missing: ' + missing.join(',') + ')' : ''));
+}
+
+console.log('# 19. Lava Reef badnik mechanics & combat + lava hazards');
+{
+  function newLavaGame() {
+    const g = new G.Game({ headless: true, skipTitle: true, level: 1 });
+    g.restart();
+    for (const o of g.objs) o.destroy();
+    g.objs.length = 0;
+    return g;
+  }
+
+  // (A) Magmaworm: submerge -> parabolic leap -> apex MagmaEmber -> ball kill
+  {
+    const g = newLavaGame();
+    g.sonic.respawn(1750, 960 - 19); g.snapCamera(); run(g, 40, () => ({}));
+    const mw = g.add(new G.Objects.Magmaworm(g, 1880, 960, { dir: -1, ampY: 72, period: 150, offset: 0 }));
+    let sawLeap = false, sawEmber = false, minY = Infinity;
+    run(g, 90, () => {
+      if (mw.state === 'leap') { sawLeap = true; minY = Math.min(minY, mw.y); }
+      if (g.objs.some((o) => o instanceof G.Objects.MagmaEmber)) sawEmber = true;
+      return {};
+    });
+    assert(sawLeap && minY < 960 - 50 && sawEmber, `Magmaworm leaped (minY=${minY.toFixed(0)}) and shed falling MagmaEmber`);
+    const mw2 = g.add(new G.Objects.Magmaworm(g, 1880, 960, { dir: -1, ampY: 72, period: 150, offset: 60 }));
+    const score0 = g.score;
+    g.sonic.respawn(mw2.x, mw2.y - 8); g.sonic.setBall(true); g.sonic.jumping = true; g.sonic.grounded = false; g.sonic.ysp = 2; g.snapCamera();
+    run(g, 10, () => ({}));
+    assert(mw2.dead && g.score === score0 + 100, `Magmaworm killed by rolling/jumping Sonic (+${g.score - score0} score)`);
+  }
+
+  // (B) Pyrexon: charge -> fire bouncing CinderBall -> ball kill on head
+  {
+    const g = newLavaGame();
+    // Place Sonic & Tails 170px left (within 190px aggro, past first floor bounce ~105px out)
+    g.sonic.respawn(1710, 960 - 19); g.tails.respawn(1680, 960 - 19); g.snapCamera(); run(g, 40, () => ({}));
+    const px = g.add(new G.Objects.Pyrexon(g, 1880, 960, { dir: -1 }));
+    let sawCharge = false, ball = null, sawBounce = false;
+    run(g, 120, () => {
+      if (px.state === 'charge') sawCharge = true;
+      if (!ball) ball = g.objs.find((o) => o instanceof G.Objects.CinderBall);
+      if (ball && ball.bounces >= 1) sawBounce = true;
+      return {};
+    });
+    assert(sawCharge && !!ball && sawBounce, `Pyrexon charged, spat CinderBall, and CinderBall bounced on basalt terrain`);
+    const score0 = g.score;
+    g.sonic.respawn(px.headX, px.headY - 8); g.sonic.setBall(true); g.sonic.jumping = true; g.sonic.grounded = false; g.sonic.ysp = 2; g.snapCamera();
+    run(g, 10, () => ({}));
+    assert(px.dead && g.score === score0 + 100, `Pyrexon head destroyed by Sonic (+${g.score - score0} score)`);
+  }
+
+  // (C) Cindermister: idle -> pressurize -> vent plume (upward thermal launch) -> pod kill
+  {
+    const g = newLavaGame();
+    g.sonic.respawn(1760, 960 - 19); g.snapCamera(); run(g, 40, () => ({}));
+    const cm = g.add(new G.Objects.Cindermister(g, 1880, 960, { period: 170, offset: 60 }));
+    let sawPress = false, sawVent = false;
+    run(g, 70, () => {
+      if (cm.state === 'pressurize') sawPress = true;
+      if (cm.state === 'vent') sawVent = true;
+      return {};
+    });
+    assert(sawPress && sawVent, 'Cindermister cycled pressurize -> vent');
+    // Unprotected Sonic entering active plume takes damage & upward thermal launch
+    g.rings = 5; g.sonic.respawn(cm.x, cm.y - 44); g.sonic.invuln = 0; g.sonic.grounded = false; g.sonic.ysp = 0; g.snapCamera();
+    run(g, 2, () => ({}));
+    assert(g.sonic.hurt && g.sonic.ysp <= -6.0, `Cindermister plume damaged & launched Sonic upward (ysp=${g.sonic.ysp.toFixed(2)})`);
+    // Ball Sonic destroys pod dome
+    const score0 = g.score;
+    g.sonic.respawn(cm.x, cm.y - 14); g.sonic.hurt = false; g.sonic.setBall(true); g.sonic.jumping = true; g.sonic.grounded = false; g.sonic.ysp = 2; g.snapCamera();
+    run(g, 10, () => ({}));
+    assert(cm.dead && g.score === score0 + 100, `Cindermister pod destroyed by Sonic (+${g.score - score0} score)`);
+  }
+
+  // (D) CrumbleBlock shudders -> shatters -> reforms, and LavaGeyser erupts & damages
+  {
+    const g = newLavaGame();
+    const cb = g.add(new G.Objects.CrumbleBlock(g, 1800, 920, { w: 64, h: 16 }));
+    g.sonic.respawn(1832, 920 - 19); g.snapCamera(); run(g, 40, () => ({}));
+    const shook = cb.state === 'shake' || cb.state === 'broken';
+    run(g, 30, () => ({}));
+    const broke = cb.state === 'broken' && cb.dyn && !cb.dyn.active;
+    run(g, 200, () => ({}));
+    const reformed = cb.state === 'idle' && cb.dyn && cb.dyn.active;
+    assert(shook && broke && reformed, `CrumbleBlock shuddered, shattered, and reformed cleanly (state=${cb.state})`);
+
+    const lg = g.add(new G.Objects.LavaGeyser(g, 1950, 960, { height: 84, period: 180, offset: 50 }));
+    let sawTele = false, sawErupt = false, maxH = 0;
+    run(g, 90, () => {
+      if (lg.state === 'telegraph') sawTele = true;
+      if (lg.state === 'erupt') { sawErupt = true; maxH = Math.max(maxH, lg.curHeight); }
+      return {};
+    });
+    assert(sawTele && sawErupt && maxH > 70, `LavaGeyser telegraphed and erupted (maxHeight=${maxH.toFixed(0)}px)`);
+    g.rings = 5; g.sonic.respawn(lg.x, lg.y - 40); g.sonic.invuln = 0; g.sonic.grounded = false; g.snapCamera();
+    let lgHurt = false;
+    run(g, 5, (i, gg) => { if (gg.sonic.hurt) lgHurt = true; return {}; });
+    assert(lgHurt && g.rings === 0, 'erupting LavaGeyser damaged Sonic and scattered rings');
+  }
+}
+
+console.log('# 20. Full Lava Reef Zone Act 3 traversal to Egg Crucible boss arena');
+{
+  const g = lavaGame;
+  const bot = makeBot();
+  const arenaSfx = new Set();
+  let checkpointsHit = 0, lastCp = null, frames = 0;
+  for (; frames < 9000; frames++) {
+    press(g, bot(frames, g)); g.step();
+    for (const s of g.sfxQueue) { sfxSeen.add(s); arenaSfx.add(s); }
+    g.sfxQueue.length = 0;
+    if (g.checkpoint && g.checkpoint.id !== lastCp) { lastCp = g.checkpoint.id; checkpointsHit++; }
+    if (g.bossArena) break;
+  }
+  assert(g.bossArena !== null, `reached Lava Reef boss arena in ${frames} frames (${(frames / 60).toFixed(1)}s), lives=${g.lives}, score=${g.score}`);
+  assert(checkpointsHit >= 2, 'Lava Reef checkpoints activated: ' + checkpointsHit);
+  assert(g.camBounds.x1 === 7680 && g.camBounds.x2 === 8000, `camera locked to Lava Reef arena (${g.camBounds.x1}..${g.camBounds.x2})`);
+  assert(arenaSfx.has('music:lava_boss'), 'music:lava_boss cued on arena entry');
+  assert(g.boss instanceof G.Objects.EggCrucible && g.boss.hp === 8, 'EggCrucible spawned with 8 HP');
+}
+
+console.log('# 21. Full 3-phase Egg Crucible boss fight -> Capsule -> Results -> Enter -> End');
+{
+  const g = lavaGame;
+  let activeBoss = g.boss;
+  const bot = makeBot();
+  let frames = 0, minHp = 8;
+  let sawAnvilCool = false, sawPhase2 = false, sawMagmaTide = false, sawChain = false;
+  let sawPhase3 = false, sawShieldsShattered = false, sawFissureErupt = false;
+  let sawDebris = false, sawEscape = false, sawCapsule = false, sawResults = false;
+
+  // Give the bot enough rings/safety so it finishes all 3 phases even after the traversal run
+  if (g.rings < 10) g.rings = 10;
+
+  for (; frames < 14000; frames++) {
+    const boss = g.boss;
+    const s = g.sonic;
+    let keys;
+    if (g.state === 'play' && boss && !boss.dead && boss.phase === 1 && !sawAnvilCool && frames < 260) {
+      // Hold safe outer edge while waiting for Phase 1 SlagAnvil to drop & cool into a solid stepping stone
+      const dx = (g.bossArena.x1 + 28) - s.x;
+      keys = { right: dx > 4, left: dx < -4, jump: false };
+    } else if (g.state === 'play' && boss && !boss.dead) {
+      const dx = boss.x - s.x;
+      let right = false, left = false, jump = false;
+      if (boss.magmaHeight > 4) {
+        // Phase 2 Magma Tide: stay on safe left basalt island, strike pendulum when it swings left
+        const safeX = g.bossArena.x1 + 36;
+        if (Math.abs(dx) < 56 && boss.x < g.bossArena.x1 + 100 && boss.y > s.y - 115) {
+          right = dx > 4; left = dx < -4;
+          if (s.grounded) jump = true;
+        } else {
+          right = safeX - s.x > 4; left = safeX - s.x < -4;
+          if (s.grounded && s.x > boss.magmaX1 - 6 && s.x < boss.magmaX2 + 6) jump = true;
+        }
+      } else {
+        // Phase 1 & Phase 3: dodge erupting LavaFissures, chase boss and jump when under it
+        const dangerFissure = g.objs.find((o) => o instanceof G.Objects.LavaFissure && Math.abs(o.x - s.x) < 26 && (o.state === 'erupt' || o.t > 30));
+        if (dangerFissure) {
+          right = s.x >= dangerFissure.x; left = s.x < dangerFissure.x;
+        } else {
+          right = dx > 6; left = dx < -6;
+          if (Math.abs(dx) < 44 && s.grounded && boss.y > s.y - 115) jump = true;
+        }
+      }
+      if (!s.grounded) jump = true;
+      keys = { right, left, jump };
+    } else if (g.state === 'play' && g.bossArena && !boss) {
+      // Capsule: run to it and hold full jump onto the top release button
+      const cap = g.objs.find((o) => o instanceof G.Objects.Capsule && !o.dead);
+      let right = false, left = false, jump = false;
+      if (cap) {
+        const dx = cap.x - s.x;
+        right = dx > 4; left = dx < -4;
+        if ((Math.abs(dx) < 52 || s.pushing) && s.grounded && cap.state === 'idle') jump = true;
+        if (!s.grounded) jump = true;
+      }
+      keys = { right, left, jump };
+    } else {
+      keys = bot(frames, g);
+    }
+
+    press(g, keys);
+    g.step();
+    for (const s of g.sfxQueue) sfxSeen.add(s);
+    g.sfxQueue.length = 0;
+
+    if (g.boss) activeBoss = g.boss;
+    if (activeBoss) {
+      minHp = Math.min(minHp, activeBoss.hp);
+      if (activeBoss.phase === 2) sawPhase2 = true;
+      if (activeBoss.magmaHeight > 4) sawMagmaTide = true;
+      if (activeBoss.chainActive) sawChain = true;
+      if (activeBoss.phase === 3) sawPhase3 = true;
+      if (activeBoss.phase === 3 && !activeBoss.shieldsActive) sawShieldsShattered = true;
+      if (activeBoss.state === 'escape') sawEscape = true;
+    }
+    for (const o of g.objs) {
+      if (o instanceof G.Objects.SlagAnvil && o.state === 'cool' && o.dyn && o.dyn.active) sawAnvilCool = true;
+      if (o instanceof G.Objects.LavaFissure && o.state === 'erupt') sawFissureErupt = true;
+      if (o instanceof G.Objects.Debris) sawDebris = true;
+      if (o instanceof G.Objects.Capsule) sawCapsule = true;
+    }
+    if (g.state === 'results') sawResults = true;
+    if (g.state === 'gameover' || (g.results && g.results.done)) break;
+  }
+
+  assert(sawAnvilCool, 'Phase 1: SlagAnvil dropped and cooled into a solid stepping stone');
+  assert(sawPhase2 && sawMagmaTide && sawChain, 'Phase 2: Magma Tide rose and Lava-Chain pendulum activated');
+  assert(sawPhase3 && sawShieldsShattered && sawFissureErupt, 'Phase 3: shields shattered and LavaFissures erupted');
+  assert(minHp === 0 && sawDebris && sawEscape && activeBoss && activeBoss.dead && sawCapsule, `Egg Crucible defeated (minHp=${minHp}), exploded into Debris, escaped, and dropped Capsule in ${frames} frames`);
+  assert(sawResults && g.results && g.results.done && g.results.total > 0, 'Lava Reef act-clear results tally completed: ' + JSON.stringify(g.results));
+
+  // Wait > 60 frames after tally done, then press Enter -> campaign ends cleanly (state === 'end')
+  for (let i = 0; i < 80; i++) {
+    press(g, { start: i === 70 || i === 71 });
+    g.step();
+    for (const s of g.sfxQueue) sfxSeen.add(s);
+    g.sfxQueue.length = 0;
+  }
+  assert(g.state === 'end', `pressing Enter after Lava Reef results advances to state='end' (actual='${g.state}')`);
+}
+
 console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
+assert(['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball', 'music:lava', 'music:lava_boss'].every((s) => sfxSeen.has(s)),
+  'Lava Reef volcanic SFX & music cues emitted');
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

@@ -48,12 +48,29 @@
       src.connect(f); f.connect(g); g.connect(o.bus || this.sfxBus);
       src.start(t0); src.stop(t0 + dur + 0.02);
     }
+    fm(o) {
+      const c = this.ctx, t0 = c.currentTime + (o.delay || 0), dur = o.dur || 0.3;
+      const car = c.createOscillator(), mod = c.createOscillator(), modG = c.createGain(), g = c.createGain();
+      car.type = o.type || 'sine'; mod.type = o.modType || 'sine';
+      car.frequency.setValueAtTime(o.f0, t0);
+      if (o.fMid) car.frequency.exponentialRampToValueAtTime(Math.max(20, o.fMid), t0 + dur * (o.midAt || 0.45));
+      if (o.f1) car.frequency.exponentialRampToValueAtTime(Math.max(20, o.f1), t0 + dur);
+      mod.frequency.setValueAtTime(o.modF || 7, t0);
+      if (o.modF1) mod.frequency.exponentialRampToValueAtTime(Math.max(0.5, o.modF1), t0 + dur);
+      modG.gain.setValueAtTime(o.depth || 40, t0);
+      if (o.depth1 !== undefined) modG.gain.linearRampToValueAtTime(o.depth1, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(o.vol || 0.08, t0 + (o.att || 0.02));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      mod.connect(modG); modG.connect(car.frequency); car.connect(g); g.connect(o.bus || this.sfxBus);
+      mod.start(t0); car.start(t0); mod.stop(t0 + dur + 0.02); car.stop(t0 + dur + 0.02);
+    }
 
     // ---- SFX -------------------------------------------------------------------
     play(name) {
       if (name.indexOf('music:') === 0) { this.music(name.slice(6)); return; }
       if (!this.ctx || this.muted) return;
-      const T = (o) => this.tone(o), N = (o) => this.noise(o);
+      const T = (o) => this.tone(o), N = (o) => this.noise(o), F = (o) => this.fm(o);
       switch (name) {
         case 'ring': T({ f0: 1976, dur: 0.07, vol: 0.08 }); T({ f0: 2637, dur: 0.18, vol: 0.08, delay: 0.07 }); break;
         case 'jump': T({ f0: 420, f1: 900, dur: 0.16, vol: 0.09 }); break;
@@ -118,6 +135,36 @@
           T({ f0: 780, f1: 190, dur: 0.18, vol: 0.08, type: 'sawtooth' });
           N({ dur: 0.22, vol: 0.1, freq: 3400, f1: 650 });
           N({ dur: 0.12, vol: 0.05, freq: 4200, hp: true, delay: 0.02 });
+          break;
+        case 'switch':
+          N({ dur: 0.045, vol: 0.09, freq: 4200, hp: true });
+          T({ f0: 1580, f1: 640, dur: 0.04, vol: 0.08, type: 'square' });
+          N({ dur: 0.055, vol: 0.08, freq: 3200, hp: true, delay: 0.045 });
+          T({ f0: 2100, f1: 1180, dur: 0.045, vol: 0.07, type: 'triangle', delay: 0.045 });
+          [587, 880, 1175, 1760].forEach((f, i) => T({ f0: f, dur: 0.14, vol: 0.07, type: i < 2 ? 'triangle' : 'square', delay: 0.08 + i * 0.045 }));
+          break;
+        case 'ghost':
+          F({ f0: 540, fMid: 880, midAt: 0.4, f1: 370, dur: 0.62, vol: 0.085, type: 'sine', modF: 7.5, modF1: 5.2, depth: 52, depth1: 75, att: 0.08 });
+          F({ f0: 810, fMid: 1320, midAt: 0.42, f1: 560, dur: 0.56, vol: 0.04, type: 'triangle', modF: 8.2, depth: 42, att: 0.1, delay: 0.03 });
+          N({ dur: 0.48, vol: 0.045, freq: 1400, f1: 720, bp: true, att: 0.08 });
+          break;
+        case 'darkness':
+          F({ f0: 195, f1: 42, dur: 0.72, vol: 0.09, type: 'sawtooth', modF: 18, modF1: 4, depth: 16, depth1: 4, att: 0.03 });
+          T({ f0: 115, f1: 36, dur: 0.78, vol: 0.11, type: 'triangle', att: 0.04 });
+          T({ f0: 320, f1: 72, dur: 0.24, vol: 0.055, type: 'square', delay: 0.08 });
+          N({ dur: 0.65, vol: 0.07, freq: 520, f1: 95, att: 0.04 });
+          break;
+        case 'beam':
+          F({ f0: 1180, fMid: 2950, midAt: 0.5, f1: 1640, dur: 0.44, vol: 0.075, type: 'triangle', modF: 26, modF1: 16, depth: 95, depth1: 45, att: 0.025 });
+          T({ f0: 2100, f1: 3650, dur: 0.34, vol: 0.045, type: 'sine', delay: 0.03, att: 0.02 });
+          N({ dur: 0.42, vol: 0.075, freq: 2400, f1: 6400, bp: true, att: 0.03 });
+          N({ dur: 0.3, vol: 0.055, freq: 5200, hp: true, delay: 0.06 });
+          break;
+        case 'icecrash':
+          N({ dur: 0.24, vol: 0.12, freq: 720, f1: 180 });
+          T({ f0: 145, f1: 40, dur: 0.24, vol: 0.11, type: 'triangle' });
+          N({ dur: 0.36, vol: 0.11, freq: 6200, f1: 2600, hp: true });
+          [2480, 3320, 2890, 4150, 3640, 2240].forEach((f, i) => T({ f0: f, f1: f * 0.58, dur: 0.095, vol: 0.048 - i * 0.004, type: i % 2 ? 'triangle' : 'square', delay: i * 0.024 }));
           break;
       }
     }
@@ -186,7 +233,7 @@
       this.timer = setTimeout(tick, 0);
     }
     next() {
-      const priority = [this.wanted && this.wanted(), 'title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
+      const priority = [this.wanted && this.wanted(), 'title', 'level', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2', 'super', 'clear', 'oneup', 'gameover'];
       const order = priority.concat(Object.keys(G.Soundtrack.songs));
       return order.find((k) => k && G.Soundtrack.songs[k] && !this.done[k]) || null;
     }

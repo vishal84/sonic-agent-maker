@@ -38,9 +38,18 @@
     lavaLead: { alg: 4, fb: 6, glide: 14, scoop: -45, scoopMs: 45, vib: { depth: 18, rate: 5.8, delay: 190 }, ops: [op(1, 17, 4, 32, 8, 4, 160, 0, 0, 3), op(1, 0, 3, 6, 4, 3, 160, 0, 0, 2), op(2, 20, 6, 48, 16, 6, 180, 0, 0, 5), op(1, 4, 4, 10, 8, 4, 160, 7, 0, 2)] },
     cavernBell: { alg: 4, fb: 2, vib: { depth: 10, rate: 5.0, delay: 240 }, ops: [op(5, 22, 0, 38, 28, 10, 70, 0, 0, 4), op(2, 6, 0, 14, 24, 6, 50, -4, 0, 2), op(3, 28, 0, 26, 26, 6, 60, 0, 0, 4), op(1, 2, 2, 6, 10, 3, 60, 4, 0, 1)] },
     anvilChord: { alg: 4, fb: 5, ops: [op(1, 18, 0, 80, 14, 14, 320, 0, 0, 3), op(1, 2, 0, 24, 14, 14, 300, -5, 0, 2), op(4, 20, 0, 420, 48, 0, 400, 0, 0, 5), op(1, 6, 0, 42, 22, 16, 300, 6, 0, 2)] },
+    // Nocturnal cryo, haunted cavern, and final-boss FM patches for Act 2 zones & bosses
+    nocturneBass: { alg: 4, fb: 5, ops: [op(1, 11, 0, 260, 18, 26, 800), op(1, 0, 0, 52, 10, 32, 800), op(3, 15, 0, 1050, 54, 0, 1100), op(2, 5, 0, 110, 18, 50, 800, 5)] },
+    cryoLead: { alg: 4, fb: 5, glide: 12, scoop: -35, scoopMs: 42, vib: { depth: 18, rate: 5.8, delay: 200 }, ops: [op(1, 18, 2, 36, 8, 4, 160, 0, 0, 4), op(1, 0, 2, 6, 5, 3, 170, 0, 0, 3), op(4, 24, 0, 75, 28, 8, 200, 0, 0, 6), op(1, 5, 0, 22, 10, 6, 170, 7, 0, 3)] },
+    cryoBrass: { alg: 4, fb: 6, ops: [op(1, 15, 14, 36, 8, 8, 220, 0, 0, 2), op(1, 0, 4, 10, 5, 4, 240, -5, 0, 2), op(2, 19, 18, 28, 10, 6, 220, 0, 0, 4), op(1, 4, 6, 10, 6, 4, 240, 7, 0, 2)] },
+    cryptBass: { alg: 0, fb: 5, ops: [op(1, 28, 0, 70, 14, 12, 320), op(1, 22, 0, 360, 24, 18, 420), op(2, 20, 0, 820, 32, 0, 500), op(1, 0, 0, 55, 16, 34, 700)] },
+    hauntBell: { alg: 4, fb: 2, glide: 10, vib: { depth: 14, rate: 5.4, delay: 180 }, ops: [op(5, 20, 0, 46, 26, 10, 90, 0, 0, 4), op(1, 2, 2, 12, 14, 5, 80, -4, 0, 2), op(3, 24, 0, 32, 24, 6, 80, 0, 0, 4), op(2, 6, 0, 18, 20, 6, 70, 5, 0, 2)] },
+    calderaLead: { alg: 4, fb: 7, glide: 14, scoop: -50, scoopMs: 44, vib: { depth: 20, rate: 6.2, delay: 140 }, ops: [op(1, 15, 2, 28, 6, 4, 150, 0, 0, 3), op(1, 0, 2, 5, 4, 2, 160, 0, 0, 2), op(2, 18, 4, 40, 14, 5, 170, 0, 0, 5), op(1, 4, 3, 8, 6, 3, 160, 8, 0, 2)] },
+    calderaBrass: { alg: 4, fb: 6, ops: [op(1, 14, 18, 26, 6, 6, 210, 0, 0, 2), op(1, 0, 5, 8, 4, 4, 220, -6, 0, 2), op(1, 18, 22, 18, 6, 6, 210, 0, 0, 2), op(1, 4, 6, 8, 5, 4, 220, 8, 0, 2)] },
     // PSG square tones (single envelope) and the noise kit for hi-hats
     psgArp: { tl: 5, ar: 0, d1: 90, sl: 24, d2: 30, rr: 200 },
     psgCrystal: { tl: 6, ar: 0, d1: 65, sl: 20, d2: 20, rr: 140 },
+    psgHaunt: { tl: 7, ar: 0, d1: 36, sl: 14, d2: 10, rr: 95, vib: { depth: 11, rate: 5.5, delay: 90 } },
     psgEcho: { tl: 8, ar: 0, d1: 10, sl: 8, d2: 3, rr: 70 },
     psgPad: { tl: 9, ar: 40, d1: 4, sl: 6, d2: 1, rr: 40 },
     hats: { h: { rate: 12000, tl: 8, ar: 0, d1: 1100, sl: 96, rr: 900 }, o: { rate: 12000, tl: 8, ar: 0, d1: 260, sl: 96, rr: 400 }, x: { rate: 11000, tl: 8, ar: 0, d1: 40, sl: 96, rr: 200 } },
@@ -365,6 +374,207 @@
         intro: { drums: '................|h.h.h.h.h.h.h.h.' },
         A: { drums: 'HhhhHhhhHhhhHhhh' },
         B: { drums: 'HhhhHhhoHhhhHhho' } } },
+    ],
+  };
+
+  // Ice Cap Zone Act 2 — original darker nocturnal synthwave/funk groove in F minor (142 BPM):
+  // midnight slap-synth bass, icy cryo lead, crisp clav/ePiano stabs, and moonlit crystal bell breakdown.
+  S.icecap2 = {
+    title: 'Ice Cap Zone Act 2', bpm: 142, swing: 0.24, loudness: 0.15,
+    ref: { bpm: 142, key: 'F minor', track: 'Ice Cap Act 2 (nocturnal)' },
+    sections: {
+      intro: { bars: 4, chords: 'Fm9 | Dbmaj9 | Eb9 | C7sus4 C7' },
+      A: { bars: 8, chords: 'Fm9 | Fm7/Eb | Dbmaj9 | C7sus4 C7 | Fm9 | Bbm9 | Dbmaj9 | C7sus4 C7b9' },
+      B: { bars: 8, chords: 'Bbm9 | Eb9 | Fm9 | Fm7/Eb | Dbmaj9 | Bbm9 | Gm7b5 | C7sus4 C7' },
+      A2: { bars: 8, chords: '=A' },
+      C: { bars: 8, chords: 'Fm9 | Dbmaj9 | Bbm9 | Fm9 | Dbmaj9 | Bbm9 | Gm7b5 | C7sus4 C7b9' },
+    },
+    form: ['intro', '|:', 'A', 'B', 'A2', 'C'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'nocturneBass', vol: 15, oct: 2, gate: 0.5, by: {
+        intro: { bass: 'R---------------|R---------------|R-------O---F---|R-------R.R.F.A.', gate: 0.85 },
+        A: { bass: 'R.rO.RR.R-.OrRA.|R.rO.rR.R-.OFRA.' },
+        B: { bass: 'R.rO.RR.R-.OrFA.|R.rO.RR.R-.OrRA.' },
+        C: { bass: 'R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------R---F-A-', gate: 0.85 } } },
+      { name: 'lead', type: 'fm', patch: 'cryoLead', vol: 12, by: {
+        intro: { mml: 'r1 | r1 | o5 r2 e-8 d-8 c8 <b-8 | >c2 r8 <g8 a-8 b-8' },
+        A: { mml: `o5 c8. <a-16 f8 >c8^16 <b-16 a-8 g8 f8 | g4^16 e-16 c8 g8. f16^8 e-8 | f8. d-16^8 <a-8 >c8. d-16 e-8 f8 | g2 r8 e8 f8 g8 |
+                   a-8. g16 f8 c8^16 <a-16 >c8 f8 a-8 | b-4. f8 d-8 r16 d-16 f8 b-8 | a-4 g8 f16 e-16 f8 g8 a-8 f8 | g4. e8 c8 <b-8 a-8 g8` },
+        B: { mml: `o5 d-8. c16 <b-8 >d-8 f8. e-16 d-8 c8 | <b-4^16 g16 e-8 g8. b-16 >d-8 c8 | c8. <a-16^8 f8 >c8. <b-16 a-8 g8 | f2 r8 c8 e-8 g8 |
+                   a-8. f16^8 d-8 f8. a-16 >c8 <a-8 | b-4^16 f16 d-8 f8. b-16 a-8 f8 | g8. f16 d-8 <b-8 >d-8 f8 g8 a-8 | g4. e8 c8 &e8 g8 b-8` },
+        A2: { mml: `o5 c8. <a-16 f8 >c8^16 <b-16 a-8 g8 f8 | g4^16 e-16 c8 g8. a-16 g8 e-8 | f8. d-16^8 <a-8 >c8. d-16 f8 a-8 | g2 r8 e8 g8 b-8 |
+                    >c8. <b-16 a-8 f8 c8. f16 a-8 >c8 | d-4. <b-8 f8 r16 f16 b-8 >d-8 | c8. <b-16 a-8 f8 d-16 e-16 f8 a-8 >c8 | <b-4 g8 e8 g8 b-8 >c8 <g8` },
+        C: { patch: 'iceBell', vol: 12, mml: 'o5 c2. <a-4 | f2 a-4 >c4 | d-2. <b-4 | >c2 <a-4 f4 | a-2. f4 | b-2 f4 d-4 | g2 f4 d-4 | c4 g4 e4 c4' } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 3, vol: -6, patch: 'psgEcho', pan: -1 },
+      chordsPart({
+        intro: { chord: 'X-------X-------', patch: 'strings', vol: 9.5, gate: 1 },
+        A: { chord: '..X..X....X..X..', patch: 'clav', vol: 10.5, gate: 0.42 },
+        B: { chord: 'X..X..X...X..X..', patch: 'ePiano', vol: 10.5, gate: 0.38 },
+        C: { chord: 'X-------X-------', patch: 'strings', vol: 9.5, gate: 1 } }, { lo: 56, hi: 77 }),
+      { name: 'arp', type: 'psg', patch: 'psgCrystal', vol: 13, oct: 4, gate: 0.58, pan: 1, by: {
+        intro: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 3 5 ^1 ^3 ^1 5 3' },
+        A: null,
+        B: { arp: '1 5 ^1 5 3 5 ^1 5 1 5 ^1 5 3 5 ^1 5', patch: 'psgArp' },
+        A2: null,
+        C: { arp: '1 3 5 ^1 ^3 ^5 ^3 ^1 1 3 5 ^1 ^3 ^1 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        intro: { drums: '................|................|K.......K.......|K...S.k.T.T.S.SS' },
+        A: { drums: 'C..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.S.S.|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.S.TMFF' },
+        B: { drums: 'C..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.P.SS|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K.k.S.s.TTMMFFSS' },
+        C: { drums: 'K.......S.......|K.......S.......|K.......S.......|K.....k.S...S.s.|K.......S.......|K.......S.......|K.......S.......|K.k.S.s.T.T.M.FF' } } },
+      { name: 'hats', type: 'noise', vol: 12, pan: 0.25, by: {
+        intro: { drums: '................|................|H.h.H.h.H.h.H.h.|H.h.H.h.H.hhHhho' },
+        A: { drums: 'HhHhHhHhHhHhHhHo' },
+        B: { drums: 'HhhhHhhoHhhhHhho' },
+        C: { drums: 'h.h.h.h.h.h.h.h.' } } },
+    ],
+  };
+
+  // Egg Glacier Boss — original aggressive ice-cavern Act 2 boss theme in C# minor (156 BPM):
+  // driving pluck bass, piercing cryo lead & brass stabs, shimmering icicle arps, double-kick DAC.
+  S.boss2 = {
+    title: 'Egg Glacier Boss', bpm: 156, loudness: 0.2,
+    ref: { bpm: 156, key: 'C# minor', track: 'Act 2 Cryo Boss (original)' },
+    sections: {
+      intro: { bars: 2, chords: 'C#m | D G#7' },
+      A: { bars: 8, chords: 'C#m | C#m | D | G#7 | C#m | F#m | A | G#7' },
+      B: { bars: 8, chords: 'F#m | C#m | A | B | F#m | C#m | D#m7b5 | G#7' },
+    },
+    form: ['intro', '|:', 'A', 'B'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'pluckBass', vol: 15, oct: 2, gate: 0.68, by: {
+        intro: { bass: 'R.R.R.R.R.R.RRRR|R.R.R.R.R.R.RRRR' },
+        A: { bass: 'R.RO.RR.R.RF.ROA' },
+        B: { bass: 'R.RO.RR.R.RO.RFA' } } },
+      { name: 'lead', type: 'fm', patch: 'cryoLead', vol: 12.5, gate: 0.82, by: {
+        intro: { mml: 'r2 o4 c+8 e8 g+8 >c+8 | d4 c+8 c8 <g+8 >c8 d+8 f+8' },
+        A: { mml: `o4 c+8 c+8 e8 c+8 g+8 c+8 f+8 e8 | d+4 e8 f+8 g+4 >c+8 <g+8 | a4. f+8 d4 f+8 a8 | >c4 <a8 g+8 f+4 d+4 |
+                   c+8 c+8 g+8 e8 >c+8 <g+8 b8 a8 | f+4 a8 >c+8 <a4 f+8 a8 | e4 c+8 <a8 >c+8 e8 a8 g+8 | f+4 d+8 c8 d+4 g+4` },
+        B: { patch: 'brassLead', vol: 12.5, mml: `o5 f+4 c+8 <a8 >c+8 f+8 a8 f+8 | g+4 e8 c+8 e8 g+8 >c+8 <g+8 | a4 e8 c+8 e8 a8 b8 a8 | b2 f+4 d+4 |
+                   a8 g+8 f+8 e8 f+4 a8 >c+8 | e4 c+8 <g+8 >c+4 e8 c+8 | d+4 <a8 f+8 a4 >d+8 c+8 | c4 <g+8 d+8 g+4 >c4` } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -5, patch: 'psgEcho', pan: -1 },
+      chordsPart({
+        intro: { chord: 'X.......X.......' },
+        A: { chord: 'X..X..X...X..X..' },
+        B: { chord: 'X..X..X...X.X...' } }, { patch: 'cryoBrass', patches: [null, null, 'psgPad'], vol: 11.5, gate: 0.46, lo: 54, hi: 75 }),
+      { name: 'arp', type: 'psg', patch: 'psgCrystal', vol: 13, oct: 4, gate: 0.5, pan: 1, by: {
+        A: { arp: '................|................|................|................|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5', vol: 11 },
+        B: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 13, by: {
+        intro: { drums: 'I...I...I.I.J.JJ|K.k.K.k.S.s.Ssss' },
+        A: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.S.ss|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' },
+        B: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.P.SS|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' } } },
+      { name: 'hats', type: 'noise', vol: 12, pan: -0.25, by: {
+        intro: { drums: '................|h.h.h.h.h.h.h.h.' },
+        A: { drums: 'HhhhHhhhHhhhHhhh' },
+        B: { drums: 'HhhhHhhoHhhhHhho' } } },
+    ],
+  };
+
+  // Lava Reef Zone Act 2 — moody, mysterious subterranean Sandopolis-meets-Lava-Reef groove in
+  // E minor (132 BPM): woody crypt bass, hollow haunt bells, vibrato PSG echoes, eerie bII color.
+  S.lavareef2 = {
+    title: 'Lava Reef Zone Act 2', bpm: 132, swing: 0.22, loudness: 0.16,
+    ref: { bpm: 132, key: 'E minor', track: 'Lava Reef Act 2 (haunted cavern)' },
+    sections: {
+      intro: { bars: 4, chords: 'Em9 | Cmaj7 | Am9 | B7sus4 B7' },
+      A: { bars: 8, chords: 'Em | Em | Cmaj7 | B7 | Em | Am7 | F#m7b5 | B7sus4 B7' },
+      B: { bars: 8, chords: 'Am9 | Em9 | Cmaj7 | B7 | Am9 | Em9 | Fmaj7 | B7sus4 B7' },
+      A2: { bars: 8, chords: '=A' },
+      C: { bars: 8, chords: 'Em9 | Cmaj7 | Am9 | Em9 | Fmaj7 | Am9 | F#m7b5 | B7sus4 B7b9' },
+    },
+    form: ['intro', '|:', 'A', 'B', 'A2', 'C'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'cryptBass', vol: 15, oct: 2, gate: 0.56, by: {
+        intro: { bass: 'R-------F-------|R-------F-------|R-------O---F---|R.R.R.R.R.R.F.A.', gate: 0.85 },
+        A: { bass: 'R.rO.rR.R-.OrFA.|R.rO.RR.R-.OFRA.' },
+        B: { bass: 'R.rO.RR.R.F.O.RA|R.rO.RR.R.F.O.FA' },
+        C: { bass: 'R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------O---F---|R-------R.R.F.A.', gate: 0.85 } } },
+      { name: 'lead', type: 'fm', patch: 'hauntBell', vol: 12.5, by: {
+        intro: { mml: 'o5 b4. g8 e4 r4 | g4. e8 c4 r4 | a4. e8 c8 d8 e8 g8 | f+2 r8 <b8 >d+8 f+8' },
+        A: { mml: `o4 e8. g16 b8 >e8^16 d16 <b8 g8 f+8 | e4^16 g16 b8 >d8. c16 <b8 g8 | g8. e16 c8 g8 b8. a16 g8 e8 | f+2 r8 d+8 f+8 a8 |
+                   g8. f+16 e8 b8 >e8. d16 <b8 g8 | a4. e8 c8 r16 c16 e8 a8 | a4 g8 f+16 e16 f+8 a8 >c8 <a8 | b4. f+8 d+8 &f+8 a8 b8` },
+        B: { patch: 'mournLead', vol: 12, mml: `o5 c8. <b16 a8 >c8 e8. d16 c8 <a8 | b4^16 g16 e8 g8. b16 >e8 d8 | c8. <g16^8 e8 g8. >c16 <b8 g8 | f+2 r8 d+8 f+8 b8 |
+                   >c8. <a16^8 e8 a8. >c16 e8 c8 | <b4^16 g16 e8 g8. b16 a8 g8 | f8. e16 c8 <a8 >c8 f8 a8 g8 | f+4. d+8 <b8 >d+8 f+8 a8` },
+        A2: { mml: `o5 e8. g16 b8 >e8^16 d16 <b8 g8 f+8 | e4^16 g16 b8 >d8. c16 <b8 g8 | g8. e16 c8 g8 b8. a16 g8 e8 | f+4. d+8 <b8 >d+8 f+8 a8 |
+                    g8. b16 >e8 d8 c8 <b8 g8 e8 | a4. c8 e8 r16 e16 c8 <a8 | >c8. <b16 a8 f+8 a8 >c8 d+8 c8 | <b4 f+8 d+8 f+8 a8 b8 f+8` },
+        C: { patch: 'cavernBell', vol: 12, mml: 'o5 b2. g4 | e2 g4 b4 | a2. e4 | g2 f+4 e4 | a2. f4 | e2 c4 <a4 | >c2 <a4 f+4 | b4 f+4 d+4 <b4' } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 3, vol: -5, patch: 'psgHaunt', pan: -1 },
+      chordsPart({
+        intro: { chord: 'X-------X-------', patch: 'strings', vol: 10, gate: 1 },
+        A: { chord: '..X..X....X..X..', patch: 'clav', vol: 11, gate: 0.44 },
+        B: { chord: 'X..X..X...X.X...', patch: 'anvilChord', vol: 11, gate: 0.48 },
+        C: { chord: 'X-------X-------', patch: 'strings', vol: 10, gate: 1 } }, { lo: 55, hi: 76 }),
+      { name: 'arp', type: 'psg', patch: 'psgHaunt', vol: 12.5, oct: 4, gate: 0.56, pan: 1, by: {
+        intro: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 1 5' },
+        A: null,
+        B: { arp: '1 5 ^1 5 3 5 ^1 5 1 5 ^1 5 3 5 ^1 5', patch: 'psgCrystal' },
+        A2: null,
+        C: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 5 ^1 ^3 ^5 ^3 ^1 5', patch: 'psgCrystal', vol: 13 } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        intro: { drums: 'I...............|I.......J.......|I...J...I...J...|K...S.k.T.T.S.SS' },
+        A: { drums: 'C..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S.S.|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kS.k.K.S.TMFF' },
+        B: { drums: 'C..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.P.SS|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K..kS.k.K.k.S..k|K.k.S.s.TTMMFFSS' },
+        C: { drums: 'I.......P.......|K.......P.......|I.......P.......|K.....k.S...S.s.|I.......P.......|K.......P.......|K.......S.......|K.k.S.s.T.T.M.FF' } } },
+      { name: 'hats', type: 'noise', vol: 12.5, pan: 0.25, by: {
+        intro: { drums: '................|................|H.h.H.h.H.h.H.h.|H.h.H.h.H.hhHhho' },
+        A: { drums: 'HhHhHhHhHhHhHhHo' },
+        B: { drums: 'HhhhHhhoHhhhHhho' },
+        C: { drums: 'h.h.h.h.h.h.h.h.' } } },
+    ],
+  };
+
+  // Egg Caldera Boss — intense climactic final-boss showdown in D minor (160 BPM):
+  // full 6-channel YM2612 (5 FM + DAC) + 3 PSG + noise assault with multi-section escalation.
+  S.lava_boss2 = {
+    title: 'Egg Caldera Boss', bpm: 160, loudness: 0.2,
+    ref: { bpm: 160, key: 'D minor', track: 'Final Boss (original)' },
+    sections: {
+      intro: { bars: 2, chords: 'Dm | Eb A7' },
+      A: { bars: 8, chords: 'Dm | Dm | Bb | A7 | Dm | Gm | Eb | A7' },
+      B: { bars: 8, chords: 'Gm | Dm | Bb | C | Gm | Dm | Em7b5 | A7' },
+      C: { bars: 8, chords: 'Dm | Bb | Gm | A7 | Eb | Gm | Em7b5 | A7' },
+    },
+    form: ['intro', '|:', 'A', 'B', 'C'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'magmaBass', vol: 14.5, oct: 2, gate: 0.66, by: {
+        intro: { bass: 'R.R.R.R.R.R.RRRR|R.R.R.R.R.R.RRRR' },
+        A: { bass: 'R.RO.RR.R.RF.ROA' },
+        B: { bass: 'R.RO.RR.R.RO.RFA' },
+        C: { bass: 'R.R.O.R.R.F.O.FA|R.R.O.R.R.F.O.RA' } } },
+      { name: 'lead', type: 'fm', patch: 'calderaLead', vol: 12.5, pan: -0.18, gate: 0.84, by: {
+        intro: { mml: 'o4 d8 d8 f8 a8 >d4 c8 <a8 | b-4 a8 g8 a8 >c+8 e8 g8' },
+        A: { mml: `o4 d8 d8 f8 d8 a8 d8 g8 f8 | e4 f8 g8 a4 >d8 <a8 | b-4. f8 d4 f8 b-8 | >c+4 <b-8 a8 g4 e4 |
+                   d8 d8 a8 f8 >d8 <a8 >c8 <b-8 | g4 b-8 >d8 <b-4 g8 b-8 | >e-4 <b-8 g8 b-8 >e-8 d8 c8 | c+4 <a8 e8 a4 >c+4` },
+        B: { patch: 'brassLead', vol: 12.5, mml: `o5 g4 d8 <b-8 >d8 g8 b-8 g8 | a4 f8 d8 f8 a8 >d8 <a8 | b-4 f8 d8 f8 b-8 >c8 <b-8 | >c2 <g4 e4 |
+                   b-8 a8 g8 f8 g4 b-8 >d8 | f4 d8 <a8 >d4 f8 d8 | e4 <b-8 g8 b-4 >e8 d8 | c+4 <a8 e8 a4 >c+4` },
+        C: { mml: `o5 d8 f8 a8 >d8 c8 <a8 f8 d8 | f8 d8 <b-8 >d8 f8 b-8 >d8 <b-8 | g8 b-8 >d8 g8 f8 d8 <b-8 g8 | a4 e8 c+8 e8 a8 >c+8 e8 |
+                   e-8 d8 <b-8 g8 b-8 >e-8 g8 e-8 | d8 c8 <b-8 g8 b-8 >d8 f8 d8 | e8 d8 <b-8 g8 b-8 >e8 g8 f8 | e4 c+8 <a8 >c+8 e8 a4` } } },
+      { name: 'counter', type: 'fm', patch: 'calderaBrass', vol: 9.5, pan: 0.25, gate: 0.78, by: {
+        intro: { mml: 'o3 r1 | e-2 a2' },
+        A: { mml: 'o3 d2. a4 | d2 f4 e4 | b-2. f4 | a2 e4 c+4 | d2. f4 | g2 d4 b-4 | e-2. b-4 | a2 e4 c+4' },
+        B: { mml: 'o4 g2. d4 | f2 d4 <a4 | b-2. f4 | >c2 <g4 e4 | g2. d4 | f2 d4 <a4 | b-2 g4 e4 | a2 e4 c+4' },
+        C: { mml: 'o4 d4 a4 f4 d4 | f4 d4 <b-4 >d4 | g4 d4 <b-4 g4 | a2 e4 c+4 | >e-4 <b-4 g4 b-4 | >d4 <b-4 g4 b-4 | >e4 <b-4 g4 e4 | a4 e4 c+4 <a4' } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -5.5, patch: 'psgEcho', pan: -1 },
+      chordsPart({
+        intro: { chord: 'X.......X.......' },
+        A: { chord: 'X..X..X...X..X..' },
+        B: { chord: 'X..X..X...X.X...' },
+        C: { chord: 'X.X.X..XX.X.X...' } }, { patch: 'anvilChord', patches: [null, null, 'psgPad'], vol: 11, gate: 0.45, lo: 53, hi: 74 }),
+      { name: 'arp', type: 'psg', patch: 'psgArp', vol: 13, oct: 4, gate: 0.48, pan: 1, by: {
+        A: { arp: '................|................|................|................|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5|1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5', vol: 11 },
+        B: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 5 3' },
+        C: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 3 5 ^1 ^3 ^1 5 3', patch: 'psgCrystal', vol: 13.5 } } },
+      { name: 'drums', type: 'dac', vol: 12.5, by: {
+        intro: { drums: 'I...I...I.I.J.JJ|K.k.K.k.S.s.Ssss' },
+        A: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.S.ss|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' },
+        B: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.P.SS|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' },
+        C: { drums: 'C.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.s.K.k.S.SS|C.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.k.S.S.TTMMFFSS' } } },
+      { name: 'hats', type: 'noise', vol: 13, pan: -0.25, by: {
+        intro: { drums: '................|h.h.h.h.h.h.h.h.' },
+        A: { drums: 'HhhhHhhhHhhhHhhh' },
+        B: { drums: 'HhhhHhhoHhhhHhho' },
+        C: { drums: 'HhHhHhHoHhHhHhHo' } } },
     ],
   };
 

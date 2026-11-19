@@ -14,7 +14,7 @@
       this.levelIndex = opts.level !== undefined ? opts.level : this.initialLevel;
       this.level = this.buildLevelAt(this.levelIndex);
       this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
-      this.emeralds = opts.emeralds !== undefined ? opts.emeralds : 7;   // all 7 Chaos Emeralds collected by Act 3
+      this.emeralds = opts.emeralds !== undefined ? opts.emeralds : 7;   // all 7 Chaos Emeralds unlocked by default
       this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
       this.cam = { x: 0, y: 0 };
       this.camBounds = Object.assign({}, this.level.bounds);

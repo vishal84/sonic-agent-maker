@@ -126,7 +126,7 @@ When `game.killBadnik(badnik, player)` fires:
 
 ## 5. Spawning in Level Syntax
 
-In `js/level.js`:
+In your level file (`js/levels/ice_cap.js`, `js/levels/lava_reef.js`, etc.):
 ```javascript
 L.spawn('badnik_name', x, y, { dir: -1, customProp: value });
 ```

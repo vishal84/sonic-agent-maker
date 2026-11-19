@@ -1,4 +1,4 @@
-// bosses/lava_reef.js — Dr. Robotnik's "Egg Crucible" (Lava Reef Zone Act 3 end boss).
+// bosses/lava_reef.js — Dr. Robotnik's "Egg Crucible" (Lava Reef Zone Act 1 end boss).
 // Multi-phase volcanic furnace contraption built around the authentic S3K Egg Mobile cockpit:
 //   Phase 1 (HP 8..6): Patrol + orbiting obsidian heat-shields, molten SlagAnvil drops (red-hot
 //                      hazard that cools into standable crystalline stepping stones), low swoops.

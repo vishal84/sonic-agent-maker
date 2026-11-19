@@ -33,7 +33,7 @@
     brassLead: { alg: 4, fb: 6, glide: 18, scoop: -50, scoopMs: 50, vib: { depth: 14, rate: 6, delay: 150 }, ops: [op(1, 20, 20, 24, 6, 4, 140, 0, 0, 2), op(1, 0, 4, 6, 4, 2, 160, 0, 0, 2), op(1, 24, 25, 16, 6, 4, 140, 0, 0, 2), op(1, 5, 6, 6, 4, 2, 160, 7, 0, 2)] },
     synthLead: { alg: 4, fb: 4, glide: 15, scoop: -40, scoopMs: 45, vib: { depth: 22, rate: 5.8, delay: 200 }, ops: [op(1, 21, 0, 10, 6, 2, 120, 0, 0, 2), op(1, 0, 2, 4, 4, 2, 140, 0, 0, 2), op(1, 24, 0, 12, 8, 2, 120, 0, 0, 2), op(1, 5, 2, 4, 6, 2, 140, 7, 0, 2)] },
     mournLead: { alg: 4, fb: 4, glide: 16, scoop: -25, scoopMs: 45, vib: { depth: 24, rate: 5.2, delay: 150 }, ops: [op(2, 21, 12, 20, 10, 3, 140, 0, 0, 3), op(1, 2, 10, 8, 5, 2, 150, 0, 0, 2), op(4, 27, 8, 30, 16, 4, 150, 0, 0, 5), op(1, 6, 10, 10, 6, 2, 150, 6, 0, 2)] },
-    // Volcanic / industrial FM patches for Lava Reef Zone Act 3 & Egg Crucible Boss
+    // Volcanic / industrial FM patches for Lava Reef Zone Act 1 & Egg Crucible Boss
     magmaBass: { alg: 4, fb: 6, ops: [op(1, 12, 0, 220, 18, 22, 700), op(1, 0, 0, 45, 10, 28, 700), op(3, 14, 0, 950, 50, 0, 1000), op(2, 5, 0, 110, 18, 45, 700, 5)] },
     lavaLead: { alg: 4, fb: 6, glide: 14, scoop: -45, scoopMs: 45, vib: { depth: 18, rate: 5.8, delay: 190 }, ops: [op(1, 17, 4, 32, 8, 4, 160, 0, 0, 3), op(1, 0, 3, 6, 4, 3, 160, 0, 0, 2), op(2, 20, 6, 48, 16, 6, 180, 0, 0, 5), op(1, 4, 4, 10, 8, 4, 160, 7, 0, 2)] },
     cavernBell: { alg: 4, fb: 2, vib: { depth: 10, rate: 5.0, delay: 240 }, ops: [op(5, 22, 0, 38, 28, 10, 70, 0, 0, 4), op(2, 6, 0, 14, 24, 6, 50, -4, 0, 2), op(3, 28, 0, 26, 26, 6, 60, 0, 0, 4), op(1, 2, 2, 6, 10, 3, 60, 4, 0, 1)] },
@@ -55,7 +55,7 @@
   // Level — reference: Ice Cap Zone Act 1/2 (≈138.75 BPM, key centre C, bass roots C–Bb–Ab–Bb,
   // mellow FM bells + slap bass, PSG arps/echo, kick 1-7-9 / snare 5-13 groove).
   S.level = {
-    title: 'Ice Cap Zone Act 3', bpm: 138, swing: 0.28, loudness: 0.14,
+    title: 'Ice Cap Zone Act 1', bpm: 138, swing: 0.28, loudness: 0.14,
     ref: { track: 'Ice Cap Act 1 / Act 2', file: '12-ice_cap_act_1.mp3', bpm: 138.75, key: 'C minor' },
     sections: {
       intro: { bars: 4, chords: 'Cm9 | Abmaj9 | Bb9 | G7sus4 G7' },
@@ -273,11 +273,11 @@
     ],
   };
 
-  // Lava Reef Zone Act 3 — original subterranean volcanic rock theme inspired by S&K Lava Reef
+  // Lava Reef Zone Act 1 — original subterranean volcanic rock theme inspired by S&K Lava Reef
   // Act 1 (driving industrial rock groove, gritty FM bass, metallic stabs) & Act 2 (crystalline
   // subterranean chimes and shimmering PSG arps in the contrast section). D minor with bII drama.
   S.lava = {
-    title: 'Lava Reef Zone Act 3', bpm: 138, swing: 0.1, loudness: 0.16,
+    title: 'Lava Reef Zone Act 1', bpm: 138, swing: 0.1, loudness: 0.16,
     ref: { track: 'Lava Reef Act 1 / Act 2 (inspired)', bpm: 138, key: 'D minor' },
     sections: {
       intro: { bars: 4, chords: 'Dm | Dm | Bbmaj7 | A7sus4 A7' },

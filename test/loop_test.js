@@ -3,7 +3,7 @@
 // slow (never stuck), and can always leave a loop in either direction from any layer state.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'terrain', 'player', 'level', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'terrain', 'player', 'levels/registry', 'levels/ice_cap', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -149,7 +149,7 @@ console.log('\n# 8. Whole-level smoke run (6000 frames, naive bot) — no except
 }
 
 // ---------------------------------------------------------------------------
-// Lava Reef Zone Act 3 loops (Loop 1 @ 2950,1056 r=96; Loop 2 @ 5600,1168 r=112)
+// Lava Reef Zone Act 1 loops (Loop 1 @ 2950,1056 r=96; Loop 2 @ 5600,1168 r=112)
 // ---------------------------------------------------------------------------
 const lavaLevel = G.buildLavaReefLevel();
 const LL1 = lavaLevel.loop1, LL2 = lavaLevel.loop2;

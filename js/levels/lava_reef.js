@@ -1,4 +1,4 @@
-// levels/lava_reef.js — "Lava Reef Zone Act 3": subterranean volcanic slopes -> crumbling basalt
+// levels/lava_reef.js — "Lava Reef Zone Act 1": subterranean volcanic slopes -> crumbling basalt
 // lava basins -> high-speed Loop 1 -> Upper Crystal Gallery vs Lower Magma-River Speedway split ->
 // Loop 2 -> Volcanic Launch Shaft -> Upper Volcanic Gauntlet -> Egg Crucible Boss Arena.
 (function (G) {
@@ -7,7 +7,7 @@
 
   G.buildLavaReefLevel = function () {
     const W = 8320, H = 1536;
-    const L = new G.Level({ width: W, height: H, name: 'LAVA REEF ZONE', act: 3 });
+    const L = new G.Level({ width: W, height: H, name: 'LAVA REEF ZONE', act: 1 });
     L.id = 'lavareef';
     L.theme = 'lava';
     L.music = 'lava';

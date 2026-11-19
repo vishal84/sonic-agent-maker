@@ -1,4 +1,4 @@
-# Sonic 3 — Ice Cap Zone Act 3 (fan level, HTML5 Canvas)
+# Sonic Agent Maker (HTML5 Canvas)
 
 A brand-new Ice Cap Zone level in the style of *Sonic the Hedgehog 3* (Sega Genesis, 1994): Sonic
 with Tails following, Genesis-faithful 360° physics, two full loops, Ice Cap badniks (Penguinator,
@@ -144,7 +144,9 @@ of each were measured from the matching reference track on the
 | Cue | Song | Reference | Tempo | Key centre |
 | --- | --- | --- | --- | --- |
 | title screen | Title | S3 Title Screen | 150 | D major |
-| level | Ice Cap Zone Act 3 | Ice Cap Act 1 / 2 | 138 (swung 16ths) | C minor |
+| level | Ice Cap Zone Act 1 | Ice Cap Act 1 / 2 | 138 (swung 16ths) | C minor |
+| lava | Lava Reef Zone Act 1 | Lava Reef Act 1 / 2 (inspired) | 138 | D minor |
+| lava_boss | Egg Crucible Boss | Lava Reef Boss (original) | 152 | E minor |
 | boss | Ice Cap Boss | Act 2 Boss | 150 | B minor |
 | Super Sonic | Super Sonic | S3 Super Sonic | 124 | D major |
 | act clear | Act Clear (jingle) | Act Cleared | — | G major |
@@ -199,7 +201,7 @@ Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation ru
 | `js/terrain.js` | Segment geometry, spatial hash, one-sided raycasts, loops + path swappers |
 | `js/characters/*.js` | Character profiles: Sonic, Tails (+ CPU follower AI), Robotnik (+ boss tunables, Death Egg) — see *Characters* |
 | `js/player.js` | Shared player physics driven by the profile: slopes, rolling, spin dash, jump, hurt, fall-off, layers, Super form |
-| `js/level.js` | The Act 3 layout: terrain polys, loops, decorations, object spawns |
+| `js/levels/*.js` | Level registry (`registry.js`) and zone Act 1 layouts (`ice_cap.js`, `lava_reef.js`): terrain polys, loops, decorations, object spawns |
 | `js/sprites.js` | Sprite bank: decodes the character frames from the profiles (+ flash / Super palette variants), procedural object art, 5×7 HUD font |
 | `js/objects.js` | Rings, monitors, springs, spikes, icicles, checkpoints, badniks, ice wall/blocks, Robotnik's Ice Cap boss, frost balls, capsule |
 | `js/render.js` | 320×224 renderer, parallax, terrain styling, loop band, HUD, title card, results |

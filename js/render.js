@@ -346,6 +346,97 @@
     });
   }
 
+  // ------------------------------------------- generic title splash tiles --
+  function titleCloudsTile() {
+    return tile(320, 72, (x, w, h) => {
+      // Distant high wispy cloud streaks (upper band)
+      const wisps = [[12, 10, 52], [96, 6, 44], [176, 12, 60], [258, 8, 48]];
+      for (const [cx, cy, cw] of wisps) {
+        x.fillStyle = '#a8e0ff'; wrapRect(x, cx, cy + 3, cw, 3, w, h);
+        x.fillStyle = '#fcfcfc'; wrapRect(x, cx + 6, cy, cw - 12, 4, w, h);
+        wrapRect(x, cx + 14, cy - 2, cw - 28, 3, w, h);
+      }
+      // Classic Genesis puffy cumulus cloud bank along lower horizon
+      const puffs = [
+        [18, 56, 22], [44, 52, 26], [76, 56, 20], [110, 50, 28],
+        [146, 54, 24], [180, 52, 26], [216, 56, 22], [250, 48, 30], [290, 54, 24],
+      ];
+      // Lower shadow base
+      x.fillStyle = '#6ca8ec';
+      x.fillRect(0, 54, w, 18);
+      for (const [px, py, r] of puffs) {
+        for (const dx of [-w, 0, w]) {
+          x.fillStyle = '#6ca8ec';
+          x.beginPath(); x.arc(px + dx, py + 4, r + 2, Math.PI, TAU); x.fill();
+        }
+      }
+      // Mid-tone cloud body
+      x.fillStyle = '#b8e0fc';
+      x.fillRect(0, 56, w, 16);
+      for (const [px, py, r] of puffs) {
+        for (const dx of [-w, 0, w]) {
+          x.fillStyle = '#b8e0fc';
+          x.beginPath(); x.arc(px + dx, py + 2, r, Math.PI, TAU); x.fill();
+        }
+      }
+      // Crisp bright white top domes
+      for (const [px, py, r] of puffs) {
+        for (const dx of [-w, 0, w]) {
+          x.fillStyle = '#fcfcfc';
+          x.beginPath(); x.arc(px + dx - 1, py - 1, Math.max(6, r - 3), Math.PI, TAU); x.fill();
+        }
+      }
+      // Flat Genesis-style banded cloud undersides
+      x.fillStyle = '#90c8f8'; x.fillRect(0, 62, w, 4);
+      x.fillStyle = '#68a4e8'; x.fillRect(0, 66, w, 6);
+    });
+  }
+  function titleIslandsTile() {
+    return tile(320, 44, (x, w, h) => {
+      // Far misty azure mountain silhouettes
+      const peaks = [[0, 44], [28, 18], [58, 30], [92, 12], [128, 32], [164, 20], [198, 34], [238, 14], [278, 28], [304, 16], [320, 44]];
+      x.fillStyle = '#2464c0';
+      x.beginPath(); x.moveTo(0, h);
+      for (const p of peaks) x.lineTo(p[0], p[1]);
+      x.lineTo(w, h); x.closePath(); x.fill();
+      x.fillStyle = '#3c84dc';
+      x.beginPath(); x.moveTo(0, h);
+      for (const p of peaks) x.lineTo(p[0], p[1] + 5);
+      x.lineTo(w, h); x.closePath(); x.fill();
+
+      // Classic Sonic-style distant checkerboard island hills (zone-agnostic)
+      const islands = [[16, 68, 20], [124, 56, 15], [228, 72, 22]];
+      for (const [ix, iw, ih] of islands) {
+        const topY = h - ih;
+        // Checkerboard soil body
+        for (let py = topY + 4; py < h; py += 4) {
+          for (let px = ix; px < ix + iw; px += 4) {
+            const rel = (px - ix + 2) / iw;
+            const arch = Math.sin(rel * Math.PI);
+            if (py < h - ih * arch + 3) continue;
+            const odd = (((px - ix) >> 2) + ((py - topY) >> 2)) & 1;
+            x.fillStyle = odd ? '#9c5c20' : '#6c3c14';
+            x.fillRect(px, py, 4, 4);
+          }
+        }
+        // Lush emerald grass cap
+        for (let px = ix - 1; px < ix + iw + 1; px += 2) {
+          const rel = clamp((px - ix + 1) / iw, 0, 1);
+          const arch = Math.sin(rel * Math.PI);
+          if (arch < 0.12) continue;
+          const gy = Math.round(h - ih * arch);
+          x.fillStyle = '#188838'; x.fillRect(px, gy + 2, 2, 4);
+          x.fillStyle = '#30c848'; x.fillRect(px, gy, 2, 3);
+          x.fillStyle = '#78f068'; x.fillRect(px, gy, 2, 1);
+        }
+        // Distant tiny waterfall strip
+        const wx = ix + Math.round(iw * 0.56);
+        x.fillStyle = '#68c8fc'; x.fillRect(wx, topY + 6, 4, ih - 6);
+        x.fillStyle = '#e8f8ff'; x.fillRect(wx + 1, topY + 6, 2, ih - 6);
+      }
+    });
+  }
+
   // ---------------------------------------------------- terrain decorations --
   // An axis-aligned edge is hidden when another polygon has a collinear edge overlapping it
   // (adjacent terrain pieces), so no seam lines are drawn inside solid ground.
@@ -461,6 +552,7 @@
       };
       this.caveTile = caveTile(); this.mountains = mountainTile(); this.cliffs = cliffTile();
       this.lavaCaveTile = lavaCaveTile(); this.lavaLakeTile = lavaLakeTile();
+      this.titleClouds = titleCloudsTile(); this.titleIslands = titleIslandsTile();
       this.decoLevel = game.level;
       this.deco = buildDeco(game.level);
       this.stars = []; for (let i = 0; i < 60; i++) this.stars.push([G.hash(i, 1) * 640, G.hash(i, 2) * 140, G.hash(i, 3)]);
@@ -784,7 +876,7 @@
       const k = t > 130 ? (t - 130) / 20 : t < 30 ? (30 - t) / 30 : 0;
       const off = Math.round(k * k * 340);
       const zoneTitle = String(g.level.name || 'ICE CAP ZONE').replace(/\s+ZONE$/i, '');
-      const actStr = String(g.level.act || 3);
+      const actStr = String(g.level.act || 1);
       const bannerW = Math.max(176, G.textWidth(zoneTitle, 2) + 32);
       const sideCol = isLava ? '#200a14' : '#1838c0';
       const stripeCol = isLava ? '#f8d840' : '#f8f8f8';
@@ -811,7 +903,7 @@
       const t = Math.min(1, g.stateT / 40), off = Math.round((1 - t) * (1 - t) * 320);
       ctx.fillStyle = g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : 'rgba(16,24,80,0.6)';
       ctx.fillRect(0, 40, W, 140);
-      const actLabel = 'ACT ' + (g.level.act || 3);
+      const actLabel = 'ACT ' + (g.level.act || 1);
       G.drawText(ctx, 'SONIC GOT', 60 + off, 50, '#f8d840', '#101030', 2);
       G.drawText(ctx, 'THROUGH', 76 - off, 70, '#f8d840', '#101030', 2);
       G.drawText(ctx, actLabel, Math.round((W - G.textWidth(actLabel, 2)) / 2) + off, 90, '#f8f8f8', '#101030', 2);
@@ -829,31 +921,308 @@
     }
     drawTitle(ctx) {
       const g = this.game, f = g.stateT;
-      const grad = ctx.createLinearGradient(0, 0, 0, H); grad.addColorStop(0, '#0c1448'); grad.addColorStop(1, '#4868c8');
-      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-      this.tileLayer(ctx, this.mountains, f * 0.2, 90, W);
-      this.tileLayer(ctx, this.cliffs, f * 0.5, 120, W);
-      ctx.fillStyle = '#e4f0ff'; ctx.fillRect(0, 168, W, H - 168);
-      ctx.fillStyle = '#c0d4ff'; ctx.fillRect(0, 168, W, 2);
-      // emblem
-      ctx.fillStyle = '#1838c0'; ctx.fillRect(40, 30, 240, 70);
-      ctx.fillStyle = '#f8f8f8'; ctx.fillRect(40, 28, 240, 2); ctx.fillRect(40, 100, 240, 2);
-      G.drawText(ctx, 'SONIC 3', 76, 40, '#f8f8f8', '#101030', 3);
-      if (G.LevelList && G.LevelList.length > 1) {
-        G.drawText(ctx, 'ICE CAP & LAVA REEF', 84, 72, '#f8d840', '#101030', 1);
-        G.drawText(ctx, 'ACT 3', 140, 86, '#ffa840', '#101030', 1);
-      } else {
-        G.drawText(ctx, 'ICE CAP ZONE  ACT 3', 84, 76, '#f8d840', '#101030', 1);
+      const cx = 160, ringCY = 78;
+
+      // 1. Zone-agnostic classic Sega Genesis sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, 140);
+      sky.addColorStop(0, '#001868');
+      sky.addColorStop(0.32, '#0c40b8');
+      sky.addColorStop(0.68, '#2884ec');
+      sky.addColorStop(0.92, '#78c8fc');
+      sky.addColorStop(1, '#d8f4ff');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 142);
+
+      // Subtle twinkling high-altitude stars
+      for (let i = 0; i < 24; i++) {
+        const s = this.stars[i];
+        const sx = Math.round((s[0] * 0.5) % W), sy = Math.round(s[1] * 0.36);
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(f * 0.04 + s[2] * 12));
+        ctx.fillStyle = `rgba(224,244,255,${tw.toFixed(2)})`;
+        ctx.fillRect(sx, sy, (i % 5 === 0) ? 2 : 1, 1);
       }
-      G.blit(ctx, 'sonic_idle', 120, 160, {}); G.blit(ctx, 'tails_idle_wag' + ((f >> 3) & 3), 180, 160, { flip: true });
-      G.blit(ctx, 'ring' + ((f >> 3) & 3), 150, 140);
-      if (f & 32) G.drawText(ctx, 'PRESS ENTER', 116, 186, '#1838c0', '#c0d4ff');
+
+      // Scrolling Genesis clouds (two parallax speeds)
+      this.tileLayer(ctx, this.titleClouds, f * 0.28, 70, W);
+      // Distant checkerboard horizon islands
+      this.tileLayer(ctx, this.titleIslands, f * 0.14, 98, W);
+
+      // 2. Classic Genesis shimmering ocean (H-scroll perspective bands)
+      const seaY = 140;
+      const sea = ctx.createLinearGradient(0, seaY, 0, H);
+      sea.addColorStop(0, '#206ce0');
+      sea.addColorStop(0.28, '#1448b8');
+      sea.addColorStop(0.65, '#0c2c84');
+      sea.addColorStop(1, '#061448');
+      ctx.fillStyle = sea; ctx.fillRect(0, seaY, W, H - seaY);
+      // Crisp horizon surf foam line
+      ctx.fillStyle = '#e8f8ff'; ctx.fillRect(0, seaY, W, 2);
+      ctx.fillStyle = '#78c8fc'; ctx.fillRect(0, seaY + 2, W, 2);
+      // Animated horizontal water glint bars (faster closer to foreground)
+      for (let row = 0; row < 14; row++) {
+        const ry = seaY + 5 + Math.round(row * row * 0.42 + row * 1.6);
+        if (ry >= H) break;
+        const spd = 0.25 + row * 0.14;
+        const barH = row > 8 ? 2 : 1;
+        const col = row < 4 ? '#98e0ff' : row < 9 ? '#58a8fc' : '#3074d8';
+        ctx.fillStyle = col;
+        for (let k = 0; k < 5; k++) {
+          const bw = 10 + ((k * 7 + row * 5) % 18) + row;
+          const rx = ((Math.round(k * 72 + row * 29 - f * spd) % (W + 40)) + (W + 40)) % (W + 40) - 20;
+          ctx.fillRect(rx, ry, bw, barH);
+        }
+      }
+
+      // 3. Soft golden emblem backlight halo
+      const halo = ctx.createRadialGradient(cx, ringCY, 12, cx, ringCY, 82);
+      halo.addColorStop(0, 'rgba(255,240,160,0.42)');
+      halo.addColorStop(0.55, 'rgba(96,176,255,0.20)');
+      halo.addColorStop(1, 'rgba(24,56,192,0)');
+      ctx.fillStyle = halo; ctx.fillRect(cx - 86, 0, 172, 160);
+
+      // 4. Symmetrical Genesis aviation wings behind the Golden Ring
+      this.drawTitleWings(ctx, cx, ringCY + 4);
+
+      // 5. Inner royal-blue sunburst disc inside the Golden Ring
+      const rx = 56, ry = 46;
+      ctx.save();
+      ctx.beginPath(); ctx.ellipse(cx, ringCY, rx - 5, ry - 5, 0, 0, TAU); ctx.clip();
+      const innerBg = ctx.createRadialGradient(cx, ringCY - 10, 4, cx, ringCY, rx);
+      innerBg.addColorStop(0, '#3078f8');
+      innerBg.addColorStop(0.6, '#1434a8');
+      innerBg.addColorStop(1, '#081458');
+      ctx.fillStyle = innerBg; ctx.fillRect(cx - rx, ringCY - ry, rx * 2, ry * 2);
+      // Rotating subtle starburst rays inside the emblem
+      ctx.fillStyle = 'rgba(136,204,255,0.16)';
+      for (let i = 0; i < 12; i++) {
+        const a0 = (i / 12) * TAU + f * 0.008;
+        ctx.beginPath(); ctx.moveTo(cx, ringCY);
+        ctx.lineTo(cx + Math.cos(a0) * 70, ringCY + Math.sin(a0) * 70);
+        ctx.lineTo(cx + Math.cos(a0 + 0.14) * 70, ringCY + Math.sin(a0 + 0.14) * 70);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+
+      // 6. Golden Ring BACK rim (upper half drawn behind characters so quills/ears can pop above!)
+      this.drawTitleRingArc(ctx, cx, ringCY, rx, ry, Math.PI * 0.92, Math.PI * 2.08, f);
+
+      // 7. Authentic Sonic & Tails rising triumphantly inside the Golden Ring (2x crisp Genesis art)
+      ctx.save();
+      // Clip cleanly to the upper sky + inner ring ellipse above the SONIC logo (y <= 92) so
+      // quills/ears can pop dramatically above the top ring rim while tails/feet never poke
+      // outside the ring sides or behind the letter cutouts.
+      ctx.beginPath();
+      ctx.rect(cx - rx + 2, 0, (rx - 2) * 2, ringCY + 14);
+      ctx.clip();
+      // Tails (hovering / wagging beside Sonic on the right side of the ring)
+      const tailsFrame = 'tails_idle_wag' + ((f >> 3) % 5);
+      const tSp = G.sprites[tailsFrame];
+      if (tSp && tSp.flip) {
+        const bobT = Math.round(Math.sin(f * 0.08 + 1.2) * 1.5);
+        ctx.drawImage(tSp.flip.img, Math.round(cx + 22 - tSp.flip.ax * 2), Math.round(ringCY + 7 + bobT - tSp.flip.ay * 2), tSp.flip.w * 2, tSp.flip.h * 2);
+      }
+      // Sonic (hero pose cycling victory finger-wave frames on center-left of the ring)
+      const vCycle = [0, 1, 2, 3, 2, 1];
+      const sonicFrame = 'sonic_victory' + vCycle[(f >> 3) % vCycle.length];
+      const sSp = G.sprites[sonicFrame] || G.sprites.sonic_idle;
+      if (sSp) {
+        const bobS = Math.round(Math.sin(f * 0.08) * 1.5);
+        ctx.drawImage(sSp.img, Math.round(cx - 21 - sSp.ax * 2), Math.round(ringCY + 1 + bobS - sSp.ay * 2), sSp.w * 2, sSp.h * 2);
+      }
+      ctx.restore();
+
+      // 8. Golden Ring FRONT rim (lower half wraps in front of characters' torsos) + ring glint sparkle
+      this.drawTitleRingArc(ctx, cx, ringCY, rx, ry, -0.1, Math.PI + 0.1, f);
+      // Animated glint sweep & sparkle along the Golden Ring
+      const gAng = ((f * 0.045) % TAU);
+      const gx = cx + Math.cos(gAng) * rx, gy = ringCY + Math.sin(gAng) * ry;
+      if (Math.sin(gAng) < 0.45) G.blit(ctx, 'sparkle' + ((f >> 2) & 3), gx, gy);
+      // 7 Chaos Emeralds arranged cleanly in the upper sky crown above the wings
+      for (let i = 0; i < 7; i++) {
+        const a = Math.PI + 0.48 + (i / 6) * (Math.PI - 0.96);
+        const ex = cx + Math.cos(a) * (rx + 16);
+        const ey = ringCY + Math.sin(a) * (ry + 16) + Math.sin(f * 0.07 + i * 0.9) * 1.5;
+        G.blit(ctx, 'emerald' + i, ex, ey);
+      }
+
+      // 9. Bold Genesis-style beveled "SONIC" display lettering across the lower-center emblem
+      this.drawBigSonicWord(ctx, cx, 88);
+
+      // 10. Classic crimson folded swallowtail ribbon banner reading "AGENT MAKER"
+      this.drawTitleRibbon(ctx, cx, 118, 'AGENT MAKER');
+
+      // 11. Pulsing "PRESS ENTER" callout over the shimmering ocean (outlined for crisp legibility)
+      const pressText = 'PRESS ENTER';
+      if ((f >> 4) % 3 !== 0) {
+        const px = Math.round((W - G.textWidth(pressText)) / 2), py = 162;
+        const pCol = (f & 8) ? '#fcfc68' : '#fcfcfc';
+        for (const [ox, oy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) {
+          G.drawText(ctx, pressText, px + ox, py + oy, '#040a28');
+        }
+        G.drawText(ctx, pressText, px, py, pCol, '#081038');
+      }
+
+      // 12. Crisp high-contrast bottom controls strip (strictly inside 320px width)
+      ctx.fillStyle = 'rgba(4,12,44,0.62)';
+      ctx.fillRect(0, 190, W, 34);
+      ctx.fillStyle = '#3878d8';
+      ctx.fillRect(0, 190, W, 1);
       const h1 = 'ARROWS MOVE  Z JUMP  DOWN+Z SPINDASH';
       const h2 = 'ENTER PAUSE  R RESTART  M MUTE';
-      G.drawText(ctx, h1, Math.round((W - G.textWidth(h1)) / 2), 203, '#2848a8');
-      G.drawText(ctx, h2, Math.round((W - G.textWidth(h2)) / 2), 213, '#2848a8');
-      // snow
-      this.drawSnow(ctx, W);
+      G.drawText(ctx, h1, Math.round((W - G.textWidth(h1)) / 2), 196, '#dcecff', '#040820');
+      G.drawText(ctx, h2, Math.round((W - G.textWidth(h2)) / 2), 208, '#98c4fc', '#040820');
+    }
+    drawTitleWings(ctx, cx, cy) {
+      // Symmetrical retro aviation emblem wings (4 swept feather blades per side)
+      const feathers = [
+        { ox: 44, y0: -26, tipX: 126, tipY: -30, h: 11 },
+        { ox: 48, y0: -14, tipX: 116, tipY: -15, h: 10 },
+        { ox: 48, y0: -2,  tipX: 102, tipY: -1,  h: 9 },
+        { ox: 44, y0: 9,   tipX: 86,  tipY: 11,  h: 8 },
+      ];
+      for (const side of [-1, 1]) {
+        for (const ft of feathers) {
+          const pts = [
+            [cx + side * ft.ox, cy + ft.y0],
+            [cx + side * ft.tipX, cy + ft.tipY],
+            [cx + side * (ft.tipX - 10), cy + ft.tipY + ft.h],
+            [cx + side * ft.ox, cy + ft.y0 + ft.h + 1],
+          ];
+          // Outer dark navy outline
+          ctx.fillStyle = '#0c1438';
+          ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1] - 2);
+          ctx.lineTo(pts[1][0] + side * 3, pts[1][1] - 1);
+          ctx.lineTo(pts[2][0] + side * 2, pts[2][1] + 2);
+          ctx.lineTo(pts[3][0], pts[3][1] + 2);
+          ctx.closePath(); ctx.fill();
+          // Metallic blue-silver feather body
+          const grad = ctx.createLinearGradient(0, cy + ft.y0, 0, cy + ft.y0 + ft.h);
+          grad.addColorStop(0, '#f4f8ff');
+          grad.addColorStop(0.35, '#88c4ff');
+          grad.addColorStop(0.75, '#3468d8');
+          grad.addColorStop(1, '#1c3890');
+          ctx.fillStyle = grad;
+          ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+          ctx.lineTo(pts[1][0], pts[1][1]);
+          ctx.lineTo(pts[2][0], pts[2][1]);
+          ctx.lineTo(pts[3][0], pts[3][1]);
+          ctx.closePath(); ctx.fill();
+          // Crisp top metallic specular rim
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1] + 1); ctx.lineTo(pts[1][0] - side * 2, pts[1][1] + 1); ctx.stroke();
+        }
+        // Gold clasp hub joining wings to the ring
+        ctx.fillStyle = '#482000'; ctx.fillRect(cx + side * 49 - 4, cy - 16, 8, 28);
+        ctx.fillStyle = '#fcb400'; ctx.fillRect(cx + side * 49 - 3, cy - 15, 6, 26);
+        ctx.fillStyle = '#fcfc68'; ctx.fillRect(cx + side * 49 - 2, cy - 13, 2, 22);
+      }
+    }
+    drawTitleRingArc(ctx, cx, cy, rx, ry, a0, a1, f) {
+      // Multi-layered 3D Genesis golden torus stroke
+      const strokeArc = (col, lw, ox, oy) => {
+        ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.ellipse(cx + (ox || 0), cy + (oy || 0), rx, ry, 0, a0, a1); ctx.stroke();
+      };
+      strokeArc('#381400', 14, 0, 1);     // deep outer shadow/outline
+      strokeArc('#a84c00', 11, 0, 1);     // dark amber bevel
+      strokeArc('#e88c00', 10, 0, 0);     // warm gold base
+      strokeArc('#fcb400', 7, 0, -0.5);   // bright Sonic gold mid
+      strokeArc('#fcfc48', 3.5, 0, -1.5); // lemon-gold specular crest
+      strokeArc('#ffffff', 1.2, 0, -2.5); // white rim glint
+      // Animated moving gold highlight gleam
+      const sweep = ((f * 0.04) % TAU);
+      if (sweep >= a0 && sweep <= a1) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, sweep - 0.16, sweep + 0.16); ctx.stroke();
+      }
+    }
+    drawBigSonicWord(ctx, cx, y) {
+      // Bold chunky beveled pixel glyphs for "SONIC" (7x8 bitmap per letter, scale 3 -> 21x24 each)
+      const BIG = {
+        S: ['.######', '#######', '##.....', '.#####.', '..#####', '.....##', '#######', '######.'],
+        O: ['.#####.', '#######', '##...##', '##...##', '##...##', '##...##', '#######', '.#####.'],
+        N: ['##...##', '###..##', '####.##', '#######', '##.####', '##..###', '##...##', '##...##'],
+        I: ['#######', '..###..', '..###..', '..###..', '..###..', '..###..', '..###..', '#######'],
+        C: ['.######', '#######', '##.....', '##.....', '##.....', '##.....', '#######', '.######'],
+      };
+      const word = 'SONIC', sc = 3, cw = 7 * sc, gap = 4, totalW = word.length * cw + (word.length - 1) * gap;
+      const x0 = Math.round(cx - totalW / 2);
+      const rowCols = ['#ffffff', '#c8ecff', '#68b4ff', '#3074f8', '#2054d8', '#1c40b8', '#183098', '#2854c8'];
+      const paintPass = (ox, oy, colFn) => {
+        for (let i = 0; i < word.length; i++) {
+          const g = BIG[word[i]], lx = x0 + i * (cw + gap);
+          for (let r = 0; r < 8; r++) {
+            const fill = typeof colFn === 'function' ? colFn(r) : colFn;
+            ctx.fillStyle = fill;
+            for (let c = 0; c < 7; c++) {
+              if (g[r][c] === '#') ctx.fillRect(lx + c * sc + ox, y + r * sc + oy, sc, sc);
+            }
+          }
+        }
+      };
+      // Heavy arcade drop shadow + crisp 2px dark navy outline + white inner border + Genesis metallic blue fill
+      paintPass(2, 3, '#040818');
+      for (const [ox, oy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+        paintPass(ox, oy, '#081030');
+      }
+      for (const [ox, oy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        paintPass(ox, oy, '#dceeff');
+      }
+      paintPass(0, 0, (r) => rowCols[r]);
+      // Crisp top highlight sheen strip
+      paintPass(0, 0, (r) => (r === 0 ? '#ffffff' : 'rgba(0,0,0,0)'));
+    }
+    drawTitleRibbon(ctx, cx, y, label) {
+      // Classic Sega Genesis crimson folded swallowtail ribbon banner
+      const frontW = 204, frontH = 24, fx = Math.round(cx - frontW / 2);
+      // 1. Left & right fluttering swallowtail back-ends (slightly lower for 3D fold depth)
+      const tailY = y + 5, tailH = 20;
+      for (const side of [-1, 1]) {
+        const innerX = side < 0 ? fx + 10 : fx + frontW - 10;
+        const outerX = side < 0 ? fx - 26 : fx + frontW + 26;
+        const notchX = side < 0 ? fx - 14 : fx + frontW + 14;
+        // Dark border
+        ctx.fillStyle = '#24040c';
+        ctx.beginPath();
+        ctx.moveTo(innerX, tailY - 1);
+        ctx.lineTo(outerX + side * 2, tailY - 1);
+        ctx.lineTo(notchX + side * 2, tailY + tailH / 2);
+        ctx.lineTo(outerX + side * 2, tailY + tailH + 1);
+        ctx.lineTo(innerX, tailY + tailH + 1);
+        ctx.closePath(); ctx.fill();
+        // Crimson tail fill
+        ctx.fillStyle = '#98101c';
+        ctx.beginPath();
+        ctx.moveTo(innerX, tailY);
+        ctx.lineTo(outerX, tailY);
+        ctx.lineTo(notchX, tailY + tailH / 2);
+        ctx.lineTo(outerX, tailY + tailH);
+        ctx.lineTo(innerX, tailY + tailH);
+        ctx.closePath(); ctx.fill();
+        // Gold edge trim on tail
+        ctx.strokeStyle = '#e8b028'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(innerX, tailY + 2); ctx.lineTo(outerX - side * 2, tailY + 2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(innerX, tailY + tailH - 2); ctx.lineTo(outerX - side * 2, tailY + tailH - 2); ctx.stroke();
+        // Fold shadow triangle connecting front ribbon to tail
+        ctx.fillStyle = '#48040c';
+        ctx.beginPath();
+        ctx.moveTo(side < 0 ? fx : fx + frontW, y + frontH);
+        ctx.lineTo(innerX, y + frontH);
+        ctx.lineTo(innerX, tailY + tailH);
+        ctx.closePath(); ctx.fill();
+      }
+      // 2. Front ribbon body with dark border + crimson vertical sheen + gold trim lines
+      ctx.fillStyle = '#24040c'; ctx.fillRect(fx - 2, y - 2, frontW + 4, frontH + 4);
+      const rg = ctx.createLinearGradient(0, y, 0, y + frontH);
+      rg.addColorStop(0, '#f03430');
+      rg.addColorStop(0.35, '#cc1824');
+      rg.addColorStop(0.75, '#a00c1c');
+      rg.addColorStop(1, '#780814');
+      ctx.fillStyle = rg; ctx.fillRect(fx, y, frontW, frontH);
+      ctx.fillStyle = '#fcd440'; ctx.fillRect(fx, y + 1, frontW, 2); ctx.fillRect(fx, y + frontH - 3, frontW, 2);
+      ctx.fillStyle = '#fff4a8'; ctx.fillRect(fx, y + 1, frontW, 1);
+      // 3. Bold centered ribbon title text ("AGENT MAKER")
+      const tw = G.textWidth(label, 2) - 6; // visual width of last 5px glyph at 2x (trimmed trailing space)
+      G.drawText(ctx, label, Math.round(cx - tw / 2), y + 5, '#fcf8e8', '#3c040c', 2);
     }
     drawSnow(ctx, maxX) {
       const g = this.game;

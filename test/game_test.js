@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'level', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice_cap', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -63,6 +63,7 @@ console.log('# 1. Boot + object population');
   for (const o of g.objs) { const n = o.constructor.name; types[n] = (types[n] || 0) + 1; }
   assert(g.objs.length > 100, `objects spawned (${g.objs.length})`);
   assert(types.Ring > 60 && types.Penguinator >= 5 && types.StarPointer >= 3 && types.Monitor >= 5 && types.Checkpoint === 3, 'object mix: ' + JSON.stringify(types));
+  assert(g.level.id === 'icecap' && g.level.name === 'ICE CAP ZONE' && g.level.act === 1, `Ice Cap metadata loaded (${g.level.name} Act ${g.level.act})`);
   assert(g.sonic.boarding === true, 'Sonic starts on the snowboard');
   assert(g.level.dyn.length > 0, 'dynamic solids registered');
 }
@@ -499,7 +500,7 @@ console.log('# 16. Modularity: Pluggable Badnik, Boss and Object registries');
   assert(ci && ci.customItem && ci.x === 50, 'G.registerObject custom factories dispatch via G.makeObject');
 }
 
-console.log('# 17. Ice Cap clear -> Enter advances cleanly to Lava Reef Zone Act 3 + population');
+console.log('# 17. Ice Cap clear -> Enter advances cleanly to Lava Reef Zone Act 1 + population');
 let lavaGame;
 {
   const g = bossGame; lavaGame = g;
@@ -513,7 +514,7 @@ let lavaGame;
     g.sfxQueue.length = 0;
   }
   assert(g.state === 'play' && g.levelIndex === 1, `advanced to levelIndex=${g.levelIndex}, state=${g.state}`);
-  assert(g.level.id === 'lavareef' && g.level.theme === 'lava' && g.level.name === 'LAVA REEF ZONE' && g.level.act === 3,
+  assert(g.level.id === 'lavareef' && g.level.theme === 'lava' && g.level.name === 'LAVA REEF ZONE' && g.level.act === 1,
     `Lava Reef metadata loaded (${g.level.name} Act ${g.level.act}, id=${g.level.id}, theme=${g.level.theme})`);
   assert(g.sonic.boarding === false, 'Sonic starts on foot (no snowboard intro in Lava Reef)');
   assert(g.score === scoreBefore && g.lives === livesBefore, `score (${g.score}) and lives (${g.lives}) preserved across zone transition`);
@@ -647,7 +648,7 @@ console.log('# 19. Lava Reef badnik mechanics & combat + lava hazards');
   }
 }
 
-console.log('# 20. Full Lava Reef Zone Act 3 traversal to Egg Crucible boss arena');
+console.log('# 20. Full Lava Reef Zone Act 1 traversal to Egg Crucible boss arena');
 {
   const g = lavaGame;
   const bot = makeBot();

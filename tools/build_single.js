@@ -96,7 +96,7 @@ const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Sonic 3 — Ice Cap &amp; Lava Reef Zone Act 3 (Genesis Sprites)</title>
+<title>Sonic Agent Maker</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
   html, body { margin: 0; background: transparent; }
@@ -123,7 +123,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
 <div id="wrap">
-  <canvas id="game" width="640" height="448" tabindex="0" aria-label="Sonic 3 Ice Cap &amp; Lava Reef Zone Act 3"></canvas>
+  <canvas id="game" width="640" height="448" tabindex="0" aria-label="Sonic Agent Maker"></canvas>
   <div id="focus">▶ Click to play<small>Enter = start / pause · Arrows move · Z / X / Space jump · Down + Jump = spin dash</small></div>
 </div>
 <div id="bar">

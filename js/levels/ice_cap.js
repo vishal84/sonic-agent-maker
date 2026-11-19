@@ -1,12 +1,12 @@
-// level.js — "Ice Cap Zone Act 3": a brand-new layout (snowboard run -> ice caves -> two loops ->
-// upper/lower split -> launch shaft -> frozen corridor -> boss arena).
+// levels/ice_cap.js — "Ice Cap Zone Act 1": snowboard run -> ice caves -> two loops ->
+// upper/lower split -> launch shaft -> frozen corridor -> boss arena.
 (function (G) {
   'use strict';
   const TAU = Math.PI * 2;
 
-  G.buildLevel = function () {
+  G.buildIceCapLevel = function () {
     const W = 7680, H = 1536;
-    const L = new G.Level({ width: W, height: H, name: 'ICE CAP ZONE', act: 3 });
+    const L = new G.Level({ width: W, height: H, name: 'ICE CAP ZONE', act: 1 });
     L.id = 'icecap';
     L.theme = 'ice';
     L.music = 'level';
@@ -125,9 +125,7 @@
     return L;
   };
 
-  G.LevelList = G.LevelList || [];
-  G.registerLevel = function (fn) {
-    if (G.LevelList.indexOf(fn) < 0) G.LevelList.push(fn);
-  };
-  G.registerLevel(G.buildLevel);
+  // Backwards-compatible alias for single-level callers & loop tests
+  G.buildLevel = G.buildIceCapLevel;
+  if (G.registerLevel) G.registerLevel(G.buildIceCapLevel);
 })(typeof window !== 'undefined' ? (window.S3 = window.S3 || {}) : (globalThis.S3 = globalThis.S3 || {}));

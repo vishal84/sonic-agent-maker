@@ -11,7 +11,7 @@ description: >-
 
 # Sonic Character Creator (v1.0 - Operational Skill)
 
-This skill provides the comprehensive playbook, mathematical schemas, and toolchain for authoring and integrating new playable characters into the **Sonic 3 & Knuckles Ice Cap Zone** web engine (`~/sonic3-icecap/`).
+This skill provides the comprehensive playbook, mathematical schemas, and toolchain for authoring and integrating new playable characters into the **Sonic Agent Maker** web engine (`~/sonic-agent-maker/`).
 
 ---
 

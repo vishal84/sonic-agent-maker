@@ -110,5 +110,5 @@ node tools/build_single.js
 ```
 
 Outputs:
-- `dist/sonic3-icecap.html`: Fully self-contained single-file game with all scripts, sprites, and audio synthesizers inlined.
-- `dist/sonic3-icecap.zip`: Compressed archive for easy distribution.
+- `dist/sonic-agent-maker.html`: Fully self-contained single-file game with all scripts, sprites, and audio synthesizers inlined.
+- `dist/sonic-agent-maker.zip`: Compressed archive for easy distribution.

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 // tools/build_single.js — bundles the game into:
-//   1. dist/sonic3-icecap.html (self-contained single-file HTML game + 1-click HTML/ZIP export bar)
-//   2. dist/sonic3-icecap.zip  (complete source repository + standalone HTML bundle)
+//   1. dist/sonic-agent-maker.html (self-contained single-file HTML game + 1-click HTML/ZIP export bar)
+//   2. dist/sonic-agent-maker.zip  (complete source repository + standalone HTML bundle)
 'use strict';
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
 const root = path.join(__dirname, '..');
-const out = process.argv[2] || path.join(root, 'dist', 'sonic3-icecap.html');
-const zipOut = path.join(path.dirname(out), 'sonic3-icecap.zip');
+const out = process.argv[2] || path.join(root, 'dist', 'sonic-agent-maker.html');
+const zipOut = path.join(path.dirname(out), 'sonic-agent-maker.zip');
 const index = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = [...index.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
 if (!scripts.length) throw new Error('no <script src> tags found in index.html');
@@ -84,7 +84,7 @@ const repoFiles = [
 ].filter((f) => fs.existsSync(path.join(root, f)));
 
 const sourceZipBuf = buildZip(repoFiles.map((f) => ({
-  name: 'sonic3-icecap/' + f,
+  name: 'sonic-agent-maker/' + f,
   data: fs.readFileSync(path.join(root, f)),
 })));
 const sourceZipB64 = sourceZipBuf.toString('base64');
@@ -130,9 +130,9 @@ const html = `<!DOCTYPE html>
   <div id="hint">Enter start/pause · Arrows/WASD move · Z/X/Space jump · Down+Jump spin dash · R restart · M mute</div>
   <div class="dl-group">
     <button id="btn-copy" class="dl-btn" type="button" title="Copies the complete standalone game HTML to your clipboard so you can paste it into any file">📋 Copy HTML</button>
-    <a id="btn-tab" class="dl-btn secondary" target="_blank" href="http://127.0.0.1:8765/dist/sonic3-icecap.html" title="Open standalone outside iframe">↗ Open in Tab</a>
-    <a id="dl-html" class="dl-btn secondary" download="sonic3-icecap.html" href="#">⬇ Download HTML</a>
-    <a id="dl-zip" class="dl-btn secondary" download="sonic3-icecap-source.zip" href="#">⬇ .ZIP</a>
+    <a id="btn-tab" class="dl-btn secondary" target="_blank" href="http://127.0.0.1:8765/dist/sonic-agent-maker.html" title="Open standalone outside iframe">↗ Open in Tab</a>
+    <a id="dl-html" class="dl-btn secondary" download="sonic-agent-maker.html" href="#">⬇ Download HTML</a>
+    <a id="dl-zip" class="dl-btn secondary" download="sonic-agent-maker-source.zip" href="#">⬇ .ZIP</a>
   </div>
 </div>
 <script>
@@ -219,19 +219,19 @@ ${js}
 fs.mkdirSync(path.dirname(out), { recursive: true });
 fs.writeFileSync(out, html);
 
-// Also write dist/sonic3-icecap.zip containing both the source files and the standalone dist/sonic3-icecap.html
+// Also write dist/sonic-agent-maker.zip containing both the source files and the standalone dist/sonic-agent-maker.html
 const fullZipBuf = buildZip([
-  ...repoFiles.map((f) => ({ name: 'sonic3-icecap/' + f, data: fs.readFileSync(path.join(root, f)) })),
-  { name: 'sonic3-icecap/dist/sonic3-icecap.html', data: Buffer.from(html, 'utf8') },
+  ...repoFiles.map((f) => ({ name: 'sonic-agent-maker/' + f, data: fs.readFileSync(path.join(root, f)) })),
+  { name: 'sonic-agent-maker/dist/sonic-agent-maker.html', data: Buffer.from(html, 'utf8') },
 ]);
 fs.writeFileSync(zipOut, fullZipBuf);
 
 // Also copy directly to ~/Downloads for immediate workstation access
 const userDownloads = path.join(require('os').homedir(), 'Downloads');
 if (fs.existsSync(userDownloads)) {
-  fs.copyFileSync(out, path.join(userDownloads, 'sonic3-icecap.html'));
-  fs.copyFileSync(zipOut, path.join(userDownloads, 'sonic3-icecap.zip'));
-  console.log(`synced to ${userDownloads}/sonic3-icecap.html and sonic3-icecap.zip`);
+  fs.copyFileSync(out, path.join(userDownloads, 'sonic-agent-maker.html'));
+  fs.copyFileSync(zipOut, path.join(userDownloads, 'sonic-agent-maker.zip'));
+  console.log(`synced to ${userDownloads}/sonic-agent-maker.html and sonic-agent-maker.zip`);
 }
 
 // dist/soundtest.html: the Sound Test page with its scripts inlined (single file)

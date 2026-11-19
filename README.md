@@ -28,7 +28,7 @@ music track (also built as a single file: `dist/soundtest.html`).
 ### Single-file build (for chat embeds, e-mail, USB sticks…)
 
 ```bash
-node tools/build_single.js            # -> dist/sonic3-icecap.html (all JS inlined, ~160 KB)
+node tools/build_single.js            # -> dist/sonic-agent-maker.html (all JS inlined)
 ```
 
 The bundle is self-contained, runs from `file://`, and is iframe-friendly: fixed 2× scale (640×448)
@@ -238,7 +238,7 @@ To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,boss
 | `js/soundtrack.js` | FM/PSG patches and the songs (chord charts, patterns, MML), with their reference measurements |
 | `js/audio.js` | Web Audio output: synthesized SFX, background music rendering, looping playback, 1-up jingle interrupt |
 | `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
-| `tools/build_single.js` | Bundles everything (reading `<script>` tags from `index.html`) into `dist/sonic3-icecap.html` and `dist/sonic3-icecap.zip` |
+| `tools/build_single.js` | Bundles everything (reading `<script>` tags from `index.html`) into `dist/sonic-agent-maker.html` and `dist/sonic-agent-maker.zip` |
 | `tools/s3_frames.py` | Re-extracts a Sonic 3 frame (`python3 tools/s3_frames.py sonic 8D`) from the skdisasm map/DPLC/art into a profile sprite entry |
 | `tools/analyze_reference.py` | Measures tempo / key / bass-root motion of the reference tracks the songs are matched to |
 | `test/*.js` | Headless Node test suites |

@@ -10,7 +10,7 @@ description: >-
 
 # Sonic Boss Creator (v1.0 - Operational Skill)
 
-This skill provides the end-to-end framework, state-machine patterns, and collision protocols for architecting authentic Sega Genesis multi-phase boss battles in the **Sonic 3 & Knuckles Ice Cap Zone** web engine (`~/sonic3-icecap/`).
+This skill provides the end-to-end framework, state-machine patterns, and collision protocols for architecting authentic Sega Genesis multi-phase boss battles in the **Sonic Agent Maker** web engine (`~/sonic-agent-maker/`).
 
 ---
 

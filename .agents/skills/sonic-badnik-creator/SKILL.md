@@ -11,7 +11,7 @@ description: >-
 
 # Sonic Badnik Creator (v1.0 - Operational Skill)
 
-This skill provides the architecture, templates, and mathematical physics rules for designing and implementing authentic Sega Genesis Badnik enemies in the **Sonic 3 & Knuckles Ice Cap Zone** web engine (`~/sonic3-icecap/`).
+This skill provides the architecture, templates, and mathematical physics rules for designing and implementing authentic Sega Genesis Badnik enemies in the **Sonic Agent Maker** web engine (`~/sonic-agent-maker/`).
 
 ---
 

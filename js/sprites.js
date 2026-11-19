@@ -304,6 +304,9 @@
     bank[name].flip = { img: pix.flipX().toCanvas(), w: pix.w, h: pix.h, ax: pix.w - 1 - ax, ay };
     return bank[name];
   }
+  G.addSprite = add;
+  G.SpriteBuilders = G.SpriteBuilders || [];
+  G.registerSpriteBuilder = function (fn) { G.SpriteBuilders.push(fn); };
   // Decode one character profile: every frame in its palette, an '_flash' copy for frames matching
   // flashVariants (boss hit flash) and, for characters with a Super form, one copy per Super palette
   // ('super<i>_<frame>', using superSprites[frame] when the Super pose differs).
@@ -344,6 +347,8 @@
     for (let f = 0; f < 2; f++) add('shield' + f, shieldBubble(f), 24, 24);
     // font
     G.fontCache = {};
+    // external sprite builders (badniks, bosses, themed objects)
+    for (const fn of G.SpriteBuilders) fn(G);
   };
 
   // Draw text with the 5x7 font (8px advance). color: fill, shadow: optional.

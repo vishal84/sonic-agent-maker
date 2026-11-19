@@ -17,7 +17,9 @@ This skill provides the architecture, templates, and mathematical physics rules 
 
 ## 1. Badnik Design Contract
 
-Every Badnik extends `G.Objects.Badnik` in `js/badniks/` and registers itself in `G.Badniks.<id>`:
+Every Badnik extends `G.Objects.Badnik` (defined in `js/badniks/base.js`), lives in its zone's kebab-case module (`js/badniks/ice-cap.js`, `js/badniks/lava-reef.js`, or `js/badniks/<zone-slug>.js`), and registers itself in `G.Badniks.<id>` via `G.registerBadnik('<id>', ClassName)`:
+
+> **Separation of Art & Simulation**: Keep `js/badniks/<zone-slug>.js` 100% DOM-free simulation. Place all procedural 9-bit Genesis sprite builders for your zone's badniks in the matching `js/sprites/<zone-slug>.js` file via `G.registerSpriteBuilder(...)`.
 
 ```javascript
 (function (G) {
@@ -124,10 +126,12 @@ When `game.killBadnik(badnik, player)` fires:
 
 ---
 
-## 5. Spawning in Level Syntax
+## 5. Spawning in Level Syntax & Zone Wiring
 
-In your level file (`js/levels/ice_cap.js`, `js/levels/lava_reef.js`, etc.):
+In your zone's kebab-case level file (`js/levels/ice-cap.js`, `js/levels/lava-reef.js`, `js/levels/<zone-slug>.js`):
 ```javascript
 L.spawn('badnik_name', x, y, { dir: -1, customProp: value });
 ```
-Factory `G.makeObject` will automatically match `'badnik_name'` from `G.Badniks` without requiring switch updates in core code.
+Factory `G.makeObject` (in `js/objects/base.js`) automatically dispatches `'badnik_name'` from `G.Badniks` without requiring switch updates in core code.
+
+When introducing a new zone `<zone-slug>`, add `<script>` tags for `js/sprites/<zone-slug>.js` and `js/badniks/<zone-slug>.js` in `index.html` and `spritesheet.html`, and add matching entries to the headless load lists in `test/game_test.js` and `test/loop_test.js`.

@@ -12,7 +12,7 @@ function assert(cond, msg) { if (cond) { passes++; console.log('  ok   - ' + msg
 console.log('# 1. Every music cue used by the game has a song');
 const cues = ['title', 'level', 'boss', 'lava', 'lava_boss', 'super', 'clear', 'oneup', 'gameover'];
 assert(cues.every((k) => Soundtrack.songs[k]), 'songs: ' + Object.keys(Soundtrack.songs).join(', '));
-const src = ['game.js', 'objects.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
+const src = ['game.js', 'objects/base.js', 'objects/ice-cap.js', 'objects/lava-reef.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
 const used = [...new Set([...src.matchAll(/music:(\w+)/g)].map((m) => m[1]))].filter((k) => k !== 'stop');
 assert(used.length >= 4 && used.every((k) => Soundtrack.songs[k]), 'game cues resolve: ' + used.join(', '));
 assert(!!Soundtrack.songs.lava && !!Soundtrack.songs.lava_boss, 'Lava Reef cues resolve: lava, lava_boss');

@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice_cap', 'levels/lava_reef', 'objects', 'objects_lava', 'badniks/base', 'badniks/lava_reef', 'bosses/base', 'bosses/lava_reef', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -224,7 +224,6 @@ console.log('# 8. Super Sonic: 50 rings + a second jump press in the air');
   assert(sfxSeen.has('music:level'), 'level music restored after reverting');
   // every frame the renderer can ask for exists in the generated sprite bank (built with a canvas stub)
   globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, set fillStyle(v) {} }), width: 0, height: 0 }) };
-  vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'sprites.js'), 'utf8'), { filename: 'sprites.js' });
   G.buildSprites();
   const base = ['sonic_idle', 'sonic_walk7', 'sonic_run3', 'sonic_roll4', 'sonic_spindash5', 'sonic_skid3', 'sonic_push3', 'sonic_spring', 'sonic_balance2', 'sonic_impatient1', 'sonic_victory3', 'sonic_transform4', 'sonic_hurt', 'sonic_dead', 'sonic_board0', 'sonic_board2', 'sonic_boardjump'];
   const need = base.slice();
@@ -774,6 +773,42 @@ console.log('# 9. Sound events emitted');
 assert(['ring', 'jump', 'badnik', 'checkpoint', 'spring', 'monitor', 'bosshit', 'music:boss', 'shatter', 'transform'].every((s) => sfxSeen.has(s)), 'sfx seen: ' + [...sfxSeen].sort().join(','));
 assert(['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball', 'music:lava', 'music:lava_boss'].every((s) => sfxSeen.has(s)),
   'Lava Reef volcanic SFX & music cues emitted');
+
+console.log('# 22. Symmetric per-zone architecture & character extensions');
+{
+  assert(typeof G.extendCharacter === 'function', 'G.extendCharacter is a function');
+  assert(Array.isArray(G.SpriteBuilders) && G.SpriteBuilders.length >= 2,
+    `G.SpriteBuilders has per-zone sprite builders registered (${G.SpriteBuilders && G.SpriteBuilders.length})`);
+
+  const icObjects = ['icicle', 'icewall', 'iceblock'];
+  const lrObjects = ['lavapool', 'lavageyser', 'crumbleblock'];
+  assert(icObjects.every((k) => typeof G.CustomObjects[k] === 'function'),
+    'Ice Cap objects registered in G.CustomObjects: ' + icObjects.join(', '));
+  assert(lrObjects.every((k) => typeof G.CustomObjects[k] === 'function'),
+    'Lava Reef objects registered in G.CustomObjects: ' + lrObjects.join(', '));
+
+  const icBadniks = ['penguinator', 'starpointer'];
+  const lrBadniks = ['magmaworm', 'pyrexon', 'cindermister'];
+  assert(icBadniks.every((k) => typeof G.Badniks[k] === 'function'),
+    'Ice Cap badniks registered in G.Badniks: ' + icBadniks.join(', '));
+  assert(lrBadniks.every((k) => typeof G.Badniks[k] === 'function'),
+    'Lava Reef badniks registered in G.Badniks: ' + lrBadniks.join(', '));
+
+  const icBosses = ['eggmobile', 'iczboss'];
+  assert(icBosses.every((k) => typeof G.Bosses[k] === 'function') && typeof G.Bosses.egg_crucible === 'function',
+    'Ice Cap (eggmobile, iczboss) and Lava Reef (egg_crucible) bosses registered in G.Bosses');
+
+  const R = G.Characters.robotnik;
+  const shipSprites = ['robotnik_head0', 'robotnik_head1', 'robotnik_head_hurt', 'robotnik_head_defeated', 'eggmobile', 'eggmobile_cockpit', 'eggmobile_flame'];
+  const iczSprites = ['iczboss_body', 'iczboss_pole', 'iczboss_platform', 'iczboss_engine', 'iczboss_engine_broken', 'iczboss_half_l', 'iczboss_half_r', 'iczboss_bottom', 'frost_ball', 'frost_cloud0', 'deathegg'];
+  assert(R && R.palettes && R.palettes.ship && shipSprites.every((k) => !!R.sprites[k]),
+    'G.Characters.robotnik has shared ship palette & sprites');
+  assert(R && R.palettes && R.palettes.icz && R.palettes.iczFlash && R.palettes.deathegg &&
+    R.deathEgg && R.deathEgg.sprite === 'deathegg' && iczSprites.every((k) => !!R.sprites[k]),
+    'G.Characters.robotnik extended with ICZ boss sprites, palettes, and deathEgg');
+  assert(R && R.boss && R.boss.hp === 8 && R.boss.parts && Array.isArray(R.boss.debris),
+    'G.Characters.robotnik extended with ICZ boss tunables');
+}
 
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

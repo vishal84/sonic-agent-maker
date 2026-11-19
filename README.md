@@ -6,9 +6,11 @@ Star Pointer), and Dr. Robotnik's Ice Cap end-boss machine. Vanilla JS, no build
 
 > **Artwork note.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, the Ice Cap end-boss
 > machine) and the Death Egg use the original Sega Genesis *Sonic 3* frames and palettes, decoded from
-> the community Sonic 3 & Knuckles disassembly and stored RLE-packed in `js/characters/*.js`. Tiles,
-> badniks and objects are original procedural art (`js/sprites.js`); the music is an original Genesis-style FM
-> soundtrack synthesised in the browser (`js/synth.js`, `js/soundtrack.js`).
+> the community Sonic 3 & Knuckles disassembly and stored RLE-packed in `js/characters/*.js` (with
+> Ice Cap boss / Death Egg RLE frames layered in `js/sprites/ice-cap.js`). Tiles, badniks, and objects
+> are original procedural art (`js/sprites/base.js`, `js/sprites/ice-cap.js`, `js/sprites/lava-reef.js`);
+> the music is an original Genesis-style FM soundtrack synthesised in the browser (`js/synth.js`,
+> `js/soundtrack.js`).
 > Personal fan project; Sonic, Tails, Dr. Robotnik and all related art are © SEGA.
 
 ## Run
@@ -102,15 +104,16 @@ of every pose. `spritesheet.html?filter=^sonic_&cols=8` previews them (`filter` 
 
 ## Characters (`js/characters/`)
 
-Each character is one data file registered in `S3.Characters`; `js/player.js`, `js/sprites.js`,
-`js/objects.js` and the renderer read everything from it, so a character is tweaked in one place.
+Each character is registered in `S3.Characters`; `js/player.js`, `js/sprites/base.js`,
+`js/objects/base.js`, and the renderer read everything from it, so a character is tweaked in one place.
+Zone-specific sprite/tunable extensions merge cleanly onto existing profiles via `S3.extendCharacter(id, patch)`.
 
 | File | Contents |
 | --- | --- |
-| `registry.js` | `S3.Characters`, the animation resolver (`S3.anim`, `S3.spriteName(player, frame)`) |
+| `registry.js` | `S3.Characters`, `S3.extendCharacter(id, patch)`, the animation resolver (`S3.anim`, `S3.spriteName(player, frame)`) |
 | `sonic.js` | palettes (+3 Super golds), hitbox, `physics` overrides, abilities (spindash, balance, snowboard, `superForm`: ring cost, transform time, drain, Super physics), anims, frames |
 | `tails.js` | palette, hitbox, abilities (spindash, flight), anims, frames, CPU follower AI + its tunables (`ai.delay`, …) |
-| `robotnik.js` | head / Egg Mobile / Ice Cap boss / Death Egg frames and palettes (incl. hit flash), `boss` tunables (HP, speeds, timings, hitboxes, part offsets, debris), `deathEgg` sky placement |
+| `robotnik.js` | shared Dr. Robotnik head & Egg Mobile frames/palettes (`ship`, `head`/`hurt`/`defeated` anims). Zone modules extend `S3.Characters.robotnik` via `S3.extendCharacter` (e.g., Ice Cap boss art & Death Egg in `js/sprites/ice-cap.js`, ICZ `boss` tunables in `js/bosses/ice-cap.js`) |
 
 Profile fields: `palettes` (Genesis 16-colour lines, `main` default), `sprites`
 (`[w, h, anchorX, anchorY, runs, paletteKey?]`, runs = `A`..`P` palette index + repeat count),
@@ -181,35 +184,61 @@ a "never stuck" assertion (position must keep changing or he must be back on the
 ## Tests (Node ≥ 16, no deps)
 
 ```bash
-node test/loop_test.js   # 20 assertions — loop physics / no-stuck guarantees
-node test/game_test.js   # 76 assertions — headless full game: boarding, ice wall, run to the boss,
-                         # boss defeat + capsule + results, damage/scatter/death/respawn,
-                         # monitors/springs/spikes/badniks, Tails flight rescue, Super Sonic
-                         # (transform, speed, drain, invulnerability, revert), sprite bank, SFX events
-node test/music_test.js  # 44 assertions — soundtrack: cues, channel budget, tempo/key vs references,
+node test/loop_test.js   # Loop physics / no-stuck guarantees across Ice Cap & Lava Reef loops
+node test/game_test.js   # Headless full campaign: Ice Cap Act 1 (boarding, ice wall, boss + capsule),
+                         # Lava Reef Act 1 (lava hazards, badniks, 3-phase Egg Crucible boss),
+                         # damage/scatter/respawn, monitors/springs/spikes, Tails flight rescue,
+                         # Super Sonic, Jump Shield, sprite bank, per-zone registries, SFX events
+node test/music_test.js  # Soundtrack: cues, channel budget, tempo/key vs references,
                          # finite/normalised/stereo renders, seamless loops, determinism, speed
 ```
 
-Everything except `render.js`/`audio.js` is DOM-free, so the whole simulation runs in Node.
+Everything except `js/render.js`, `js/audio.js`, and Canvas baking inside `S3.buildSprites()` is DOM-free, so the whole simulation runs in Node.
 
-## Files
+## Files & Symmetric Per-Zone Architecture
+
+Every playable zone follows a symmetric kebab-case `<zone-slug>.js` layout across five folders (`levels/`, `sprites/`, `objects/`, `badniks/`, `bosses/`), alongside shared `registry.js` / `base.js` modules:
+
+```text
+js/
+├── core.js
+├── characters/   registry.js, sonic.js, tails.js, robotnik.js
+├── terrain.js
+├── player.js
+├── levels/       registry.js, ice-cap.js, lava-reef.js
+├── sprites/      base.js, ice-cap.js, lava-reef.js
+├── objects/      base.js, ice-cap.js, lava-reef.js
+├── badniks/      base.js, ice-cap.js, lava-reef.js
+├── bosses/       base.js, ice-cap.js, lava-reef.js
+├── render.js
+├── synth.js
+├── soundtrack.js
+├── audio.js
+└── game.js
+```
+
+To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register its builder/objects/badniks/boss/sprites via the shared registries, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the headless load lists in `test/game_test.js` / `test/loop_test.js`.
 
 | File | Role |
 | --- | --- |
-| `index.html` | Canvas + script tags (plain globals in the `S3` namespace) |
+| `index.html` | Canvas + ordered `<script>` tags (plain globals in the `S3` namespace) |
+| `spritesheet.html` | Visual sprite bank inspector (`?filter=`, `?cols=`, `?scale=`) |
+| `soundtest.html` | Interactive FM/PSG soundtrack player |
 | `js/core.js` | Namespace + math helpers |
+| `js/characters/*.js` | Character profiles: `registry.js` (`S3.Characters`, `S3.extendCharacter`), `sonic.js`, `tails.js` (+ CPU follower AI), `robotnik.js` (shared head & Egg Mobile) |
 | `js/terrain.js` | Segment geometry, spatial hash, one-sided raycasts, loops + path swappers |
-| `js/characters/*.js` | Character profiles: Sonic, Tails (+ CPU follower AI), Robotnik (+ boss tunables, Death Egg) — see *Characters* |
 | `js/player.js` | Shared player physics driven by the profile: slopes, rolling, spin dash, jump, hurt, fall-off, layers, Super form |
-| `js/levels/*.js` | Level registry (`registry.js`) and zone Act 1 layouts (`ice_cap.js`, `lava_reef.js`): terrain polys, loops, decorations, object spawns |
-| `js/sprites.js` | Sprite bank: decodes the character frames from the profiles (+ flash / Super palette variants), procedural object art, 5×7 HUD font |
-| `js/objects.js` | Rings, monitors, springs, spikes, icicles, checkpoints, badniks, ice wall/blocks, Robotnik's Ice Cap boss, frost balls, capsule |
+| `js/levels/*.js` | Level registry (`registry.js`) and per-zone Act 1 layouts (`ice-cap.js`, `lava-reef.js`): terrain polys, loops, decorations, object spawns |
+| `js/sprites/*.js` | Core sprite bank (`base.js`: RLE character decoder, shared object/HUD sprites, `S3.SpriteBuilders`) and per-zone art (`ice-cap.js` ICZ sprites + Robotnik ICZ/Death Egg extension, `lava-reef.js` LRZ procedural sprites) |
+| `js/objects/*.js` | Shared object base, registries & factory (`base.js`: rings, monitors, springs, spikes, checkpoints, platforms, capsule, emeralds) and per-zone objects (`ice-cap.js`: icicles, ice wall/blocks; `lava-reef.js`: lava pools, geysers, crumble blocks) |
+| `js/badniks/*.js` | Badnik base class & `S3.Badniks` registry (`base.js`) and per-zone badniks (`ice-cap.js`: Penguinator, Star Pointer; `lava-reef.js`: Magmaworm, Pyrexon, Cindermister) |
+| `js/bosses/*.js` | Boss base class, `BossTrigger`, & `S3.Bosses` registry (`base.js`) and per-zone bosses (`ice-cap.js`: Eggmobile ICZ machine + `robotnik.boss` tunables; `lava-reef.js`: Egg Crucible 3-phase boss) |
 | `js/render.js` | 320×224 renderer, parallax, terrain styling, loop band, HUD, title card, results |
 | `js/synth.js` | Genesis-style sound engine: YM2612-like FM, SN76489-like PSG/noise, DAC drums, song compiler + offline renderer |
 | `js/soundtrack.js` | FM/PSG patches and the songs (chord charts, patterns, MML), with their reference measurements |
 | `js/audio.js` | Web Audio output: synthesized SFX, background music rendering, looping playback, 1-up jingle interrupt |
 | `js/game.js` | Game loop, camera, states, scoring, boss and results flow, input |
-| `tools/build_single.js` | Bundles everything into `dist/sonic3-icecap.html` (single file, iframe-friendly) |
+| `tools/build_single.js` | Bundles everything (reading `<script>` tags from `index.html`) into `dist/sonic3-icecap.html` and `dist/sonic3-icecap.zip` |
 | `tools/s3_frames.py` | Re-extracts a Sonic 3 frame (`python3 tools/s3_frames.py sonic 8D`) from the skdisasm map/DPLC/art into a profile sprite entry |
 | `tools/analyze_reference.py` | Measures tempo / key / bass-root motion of the reference tracks the songs are matched to |
 | `test/*.js` | Headless Node test suites |

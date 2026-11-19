@@ -17,7 +17,15 @@ This skill provides the comprehensive playbook, mathematical schemas, and toolch
 
 ## 1. Character Architecture Overview
 
-Every character is registered in `S3.Characters.<id>` inside `js/characters/<id>.js` and loaded before `player.js` and `sprites.js`.
+Every character is registered in `S3.Characters.<id>` inside `js/characters/<id>.js` (after `js/characters/registry.js`) and loaded before `js/player.js`, `js/levels/*.js`, and `js/sprites/base.js` (plus per-zone sprite modules `js/sprites/ice-cap.js`, `js/sprites/lava-reef.js`, etc.).
+
+### Extending Shared Characters per Zone (`G.extendCharacter`)
+
+Shared character profiles (such as `js/characters/robotnik.js`, which holds only Dr. Robotnik's shared head and Egg Mobile frames/palettes) must remain zone-agnostic. Zone modules safely attach zone-specific assets without clobbering existing fields using `G.extendCharacter(id, patch)` from `js/characters/registry.js`:
+- `js/sprites/<zone-slug>.js`: merges zone `palettes`, `sprites`, `anims`, `flashVariants` (normalized to an array of `{ prefix, palette }` entries), and sky props (e.g. `deathEgg`).
+- `js/bosses/<zone-slug>.js`: merges zone boss tunables (e.g. `boss`).
+
+Wire new characters into `index.html`, `spritesheet.html`, `test/game_test.js`, and `test/loop_test.js` right after `js/characters/registry.js`.
 
 A complete character profile implements this schema:
 

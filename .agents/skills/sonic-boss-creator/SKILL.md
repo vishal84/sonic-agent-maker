@@ -33,7 +33,13 @@ graph TD
 
 ## 2. Base Boss Class & Contract (`G.Objects.Boss`)
 
-New bosses inherit from `G.Objects.Boss` and register with `G.registerBoss(type, BossClass)`:
+Core boss infrastructure (`G.Boss`, `G.Objects.Boss`, `BossTrigger`, `G.Bosses`, `G.registerBoss`) lives in `js/bosses/base.js`. Each zone's boss implementation lives in its own kebab-case module (`js/bosses/ice-cap.js`, `js/bosses/lava-reef.js`, or `js/bosses/<zone-slug>.js`), inherits from `G.Objects.Boss`, and registers with `G.registerBoss(type, BossClass)`:
+
+> **Symmetric Per-Zone Separation**:
+> - Shared Dr. Robotnik head & Egg Mobile assets live in `js/characters/robotnik.js`.
+> - Zone boss art, palettes, and `flashVariants` belong in `js/sprites/<zone-slug>.js` (via `G.extendCharacter('robotnik', ...)` for RLE frames and/or `G.registerSpriteBuilder(...)` for procedural 9-bit Genesis sprites).
+> - Zone boss logic and tunables live in `js/bosses/<zone-slug>.js` (e.g., attaching zone tunables via `G.extendCharacter('robotnik', { boss: ... })`).
+> - When creating a new zone `<zone-slug>`, wire `js/sprites/<zone-slug>.js` and `js/bosses/<zone-slug>.js` into `index.html`, `spritesheet.html`, `test/game_test.js`, and `test/loop_test.js`.
 
 ```javascript
 (function (G) {
@@ -108,7 +114,7 @@ New bosses inherit from `G.Objects.Boss` and register with `G.registerBoss(type,
 ## 3. Hit-Flash Palettes (`Pal_Flash`)
 
 In authentic Genesis Sonic games, bosses flash white/bright every frame they take damage:
-* Register an `_flash` variant for every vulnerable boss part sprite in `sprites.js` or via the character profile's `flashVariants: { prefix: 'boss_', palette: 'flashPalette' }`.
+* Register an `_flash` variant for every vulnerable boss part sprite in `js/sprites/<zone-slug>.js` via `G.registerSpriteBuilder(...)` (e.g. `js/sprites/lava-reef.js`) or by extending the character profile with `G.extendCharacter('robotnik', { palettes: { ... }, flashVariants: [{ prefix: 'boss_', palette: 'flashPalette' }] })` (e.g. `js/sprites/ice-cap.js`; `js/sprites/base.js` supports both single-object and array `flashVariants`).
 * When `boss.flash > 0`, swap to `boss_<part>_flash` during drawing.
 * Boss is immune to repeated damage while `this.flash > 0` (typically 32 frames of invulnerability).
 

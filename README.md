@@ -7,23 +7,24 @@
 <h1>Sonic Agent Maker</h1>
 
 <p>
-  <strong>An authentic Sega Genesis–style <em>Sonic the Hedgehog 3</em> HTML5 Canvas engine &amp; multi-zone campaign</strong><br/>
-  Zero dependencies · 320×224 native pixel art · 360° two-layer loop physics · Real-time FM/PSG/DAC synth soundtrack · Modular per-zone architecture
+  <strong>An authentic Sega Genesis–style <em>Sonic the Hedgehog 3</em> HTML5 Canvas engine &amp; 4-act multi-zone campaign</strong><br/>
+  Zero dependencies · 320×224 native pixel art · Nocturnal dynamic lighting &amp; Sandopolis-style ghost switches · 4 multi-phase bosses · 13-track FM/PSG/DAC synth soundtrack
 </p>
 
 <p>
   <img src="https://img.shields.io/badge/JavaScript-Vanilla_ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=000" alt="Vanilla JS" />
-  <img src="https://img.shields.io/badge/Canvas-320%C3%97224_60Hz-1D4ED8?style=for-the-badge" alt="320x224 60Hz Canvas" />
-  <img src="https://img.shields.io/badge/Sprites-429_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="429 Sprites" />
-  <img src="https://img.shields.io/badge/Audio-YM2612_FM_%2B_PSG_%2B_DAC-DC2626?style=for-the-badge" alt="FM PSG DAC Audio" />
-  <img src="https://img.shields.io/badge/Tests-245_Passing-16A34A?style=for-the-badge" alt="245 Tests Passing" />
+  <img src="https://img.shields.io/badge/Campaign-4_Acts_%C2%B7_4_Bosses-9333EA?style=for-the-badge" alt="4 Acts and 4 Bosses" />
+  <img src="https://img.shields.io/badge/Sprites-474_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="474 Sprites" />
+  <img src="https://img.shields.io/badge/Audio-13_FM%2FPSG%2FDAC_Tracks-DC2626?style=for-the-badge" alt="13 FM PSG DAC Tracks" />
+  <img src="https://img.shields.io/badge/Tests-358_Passing-16A34A?style=for-the-badge" alt="358 Tests Passing" />
 </p>
 
 <p>
   <a href="#play--build"><strong>Play &amp; Build</strong></a> ·
-  <a href="#campaign-zones"><strong>Campaign Zones</strong></a> ·
+  <a href="#campaign-zones"><strong>4-Act Campaign</strong></a> ·
+  <a href="#darkness-switches--ghosts"><strong>Darkness &amp; Ghosts</strong></a> ·
   <a href="#characters"><strong>Characters</strong></a> ·
-  <a href="#badnik-bestiary"><strong>Badnik Bestiary</strong></a> ·
+  <a href="#badnik-bestiary"><strong>Badniks</strong></a> ·
   <a href="#boss-encounters"><strong>Bosses</strong></a> ·
   <a href="#soundtrack"><strong>Soundtrack</strong></a> ·
   <a href="#architecture"><strong>Architecture</strong></a> ·
@@ -51,7 +52,7 @@
 <pre><code>node tools/build_single.js
 # -> dist/sonic-agent-maker.html (all 27 scripts inlined)
 # -> dist/sonic-agent-maker.zip  (full source + bundle)
-# -> dist/soundtest.html         (standalone FM jukebox)</code></pre>
+# -> dist/soundtest.html         (13-track FM jukebox)</code></pre>
       <p><sub>Self-contained, runs offline from <code>file://</code>, iframe-friendly with 2× integer scaling (640×448) and focus auto-pause.</sub></p>
     </td>
     <td width="48%" valign="top">
@@ -107,34 +108,58 @@
 
 <a id="campaign-zones"></a>
 
-## Campaign Zones
+## 4-Act Campaign Zones
 
-Clear **Ice Cap Zone Act 1** and break the Egg Capsule to seamlessly advance to **Lava Reef Zone Act 1** with score, lives, and Chaos Emeralds carried over.
+Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Acts 1 &amp; 2** — score, lives, and Chaos Emeralds carry seamlessly across every Egg Capsule clear.
 
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/images/zone-ice-cap.png" alt="Ice Cap Zone Act 1 Gameplay" width="100%" />
-      <h3>Ice Cap Zone — Act 1</h3>
+      <img src="docs/images/zone-ice-cap.png" alt="Ice Cap Zone Act 1 Nocturnal Snow Gameplay" width="100%" />
+      <h3>Act 1 · Ice Cap Zone</h3>
       <p><sub><code>js/levels/ice-cap.js</code> · 7680 × 1536 · 138 BPM C minor</sub></p>
       <p align="left">
-        Auto-snowboard down the aurora-lit mountain slope with the <strong>Death Egg</strong> looming overhead, smash straight through the ice wall into the subterranean glacial caverns, blast through two 360° loops (<code>r=96</code> and <code>r=112</code>), choose between the high Star Pointer slab or lower Penguinator corridor, and confront Dr. Robotnik's ICZ Freezer Machine.
+        Carve down a <strong>nocturnal purple &amp; black</strong> snowy mountain ridge under pulsing aurora ribbons and a moonlit <strong>Death Egg</strong>, smash straight through the ice wall into volumetric-lit glacial caverns, blast through two 360° loops, and face Dr. Robotnik's 8-HP ICZ Freezer Machine.
       </p>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/images/zone-lava-reef.png" alt="Lava Reef Zone Act 1 Gameplay" width="100%" />
-      <h3>Lava Reef Zone — Act 1</h3>
+      <img src="docs/images/zone-ice-cap-act2.png" alt="Ice Cap Zone Act 2 Dark Cavern LightSwitch and Ghosts" width="100%" />
+      <h3>Act 2 · Ice Cap Zone (Blizzard &amp; Darkness)</h3>
+      <p><sub><code>js/levels/ice-cap.js</code> · 8320 × 1536 · 142 BPM F minor</sub></p>
+      <p align="left">
+        Fight through a howling 3-layer snow blizzard into pitch-dark amethyst crystal caverns. Pull <strong>7 overhead Light Switches</strong> to keep the darkness at bay and banish haunting spectral <strong>Hyudoro Ghosts</strong> before confronting the 12-HP <strong>EggGlacier</strong>.
+      </p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/zone-lava-reef.png" alt="Lava Reef Zone Act 1 Volcanic Gameplay" width="100%" />
+      <h3>Act 1 · Lava Reef Zone</h3>
       <p><sub><code>js/levels/lava-reef.js</code> · 8320 × 1536 · 138 BPM D minor</sub></p>
       <p align="left">
-        Descend into glowing basalt &amp; obsidian caverns lit by amber crystal spires, animated lava falls, and rising embers. Navigate crumbling basalt bridges over bubbling molten pools, dodge erupting <strong>Lava Geysers</strong>, clear two volcanic obsidian 360° loops, and survive Dr. Robotnik's 3-phase <strong>Egg Crucible</strong>.
+        Descend into glowing basalt &amp; obsidian caverns lit by amber crystal spires, animated lava falls, and warm magma uplight. Sprint across crumbling basalt bridges over bubbling <code>LavaPool</code>s, dodge <code>LavaGeyser</code> vents, clear two obsidian loops, and defeat the 8-HP <strong>Egg Crucible</strong>.
+      </p>
+    </td>
+    <td width="50%" align="center" valign="top">
+      <img src="docs/images/zone-lava-reef-act2.png" alt="Lava Reef Zone Act 2 Haunted Ruins LightSwitch and Ghosts" width="100%" />
+      <h3>Act 2 · Lava Reef Zone (Haunted Ruins)</h3>
+      <p><sub><code>js/levels/lava-reef.js</code> · 8640 × 1536 · 132 BPM E minor</sub></p>
+      <p align="left">
+        Navigate ash-choked subterranean volcanic temples where the lights steadily fail. Race between <strong>8 pullable Light Switches</strong> while evading unhittable ghosts, lava basins, and badnik gauntlets on the way to the 12-HP final boss — <strong>EggCaldera</strong>.
       </p>
     </td>
   </tr>
 </table>
 
 <details>
-  <summary><strong>Zone Route Maps &amp; Stage Highlights</strong></summary>
+  <summary><strong>Location-Based Dynamic Lighting &amp; Stage Route Maps</strong></summary>
   <br/>
+
+**Dynamic Location Lighting (`js/render.js` `drawLocationLights`)**
+- **Outdoor Snow Ridge:** Midnight-black to royal-purple night sky, violet/magenta/cyan aurora ribbons, moonlit Death Egg halo, and 3-layer parallax snowfall (ramped to a heavy blizzard in Ice Cap Act 2).
+- **Cavern Mouths:** Angled volumetric cyan-violet light shafts spilling into the cave entrance (`level.caveMouthX`).
+- **Loop Chambers:** Bioluminescent amethyst &amp; ice-cyan crystalline spotlight pools illuminating both 360° loops.
+- **Volcanic Basins:** Warm flickering molten amber uplight rising from Lava Reef pools, crystals, and lava falls.
 
 **Ice Cap Zone Act 1 (`7680 × 1536`)**
 
@@ -148,18 +173,55 @@ Clear **Ice Cap Zone Act 1** and break the Egg Capsule to seamlessly advance to 
                             checkpoint    ╲_◯_╱   ╲   lower corridor          ╲_◯_╱ ↑ ─┴─────────┘
 ```
 
-1. **Snowboard run** — Open mountain descent with parallax aurora, mountains, snowfall, and Death Egg; smash the ice wall at full speed.
-2. **Glacial cave &amp; Loop 1 (`r=96`)** — Star Post checkpoint, falling icicles, Penguinators, downhill run-up into Loop 1 + Speed Shoes monitor.
-3. **Upper / Lower split** — Yellow spring to the upper Star Pointer / 1-UP slab, or stay low through Penguinators &amp; spikes.
-4. **Loop 2 (`r=112`) &amp; Launch shaft** — Red spring + vertical moving platform (with a hidden Shield alcove below) up to the frozen boss corridor.
-
-**Lava Reef Zone Act 1 (`8320 × 1536`)**
-
-1. **Volcanic descent &amp; Lava Basin #1** — Basalt slopes, glowing crystals, Ring monitor, crumbling basalt bridges (`CrumbleBlock`) over molten `LavaPool`s.
-2. **Loop 1 (`r=96`) &amp; Crystal Gallery split** — Upper Obsidian Crystal Gallery vs. lower Magma-River Speedway with `LavaGeyser` vents and `Magmaworm` arcs.
-3. **Loop 2 (`r=112`) &amp; Volcanic Launch Shaft** — High-speed obsidian loop, `Pyrexon` turrets, and `Cindermister` thermal plumes guarding the ascent to the Egg Crucible arena.
+**Act 2 Routes**
+- **Ice Cap Act 2 (`8320 × 1536`):** Blizzard ridge → cave mouth (`x=1400`, darkness begins) → Loop 1 (`r=96`) → upper/lower haunted crystal split (each with its own `LightSwitch`) → Loop 2 (`r=112`) → ascent gauntlet → `EggGlacier` boss arena (with centered overhead `LightSwitch`).
+- **Lava Reef Act 2 (`8640 × 1536`):** Volcanic entry → dark ruins (`x=1100`, darkness begins) → Loop 1 (`r=96`) → upper obsidian temple vs. lower magma catacombs (both lit by pull switches) → Loop 2 (`r=112`) → volcanic shaft → `EggCaldera` boss arena (twin obsidian ledges + centered `LightSwitch`).
 
 </details>
+
+---
+
+<a id="darkness-switches--ghosts"></a>
+
+## Darkness, Pull Switches & Unhittable Ghosts
+
+Inspired by *Sonic &amp; Knuckles*' **Sandopolis Zone Act 2** and **Lava Reef Zone**, both Act 2 stages feature a dynamic light-decay and ghost-haunting system (`js/game.js`, `js/objects/base.js`, `js/render.js`):
+
+<div align="center">
+  <img src="docs/images/mech-switch-ghosts.png" alt="Pullable LightSwitch and 3-Stage Sandopolis Hyudoro Ghosts" width="460" />
+  <br/>
+  <sub>Overhead <code>LightSwitch</code> beacon · Stage 1 Warning Wisp → Stage 2 Stalker → Stage 3 Full Haunting Phantom (Unhittable)</sub>
+</div>
+
+<br/>
+
+<table>
+  <tr>
+    <th align="center" width="22%">Light Stage</th>
+    <th align="left" width="28%">Atmosphere &amp; HUD</th>
+    <th align="left" width="50%">Ghost Behavior (<code>Ghost</code> / <code>Hyudoro</code>)</th>
+  </tr>
+  <tr>
+    <td align="center"><strong>Stage 0 · Bright</strong><br/><sub><code>lightLevel &gt; 0.65</code></sub></td>
+    <td>Full cavern visibility; gold <code>LIGHT</code> bar top-right.</td>
+    <td>All active ghosts shrink and flee upward off-screen (banished immediately whenever a <code>LightSwitch</code> is pulled).</td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Stage 1 · Twilight</strong><br/><sub><code>0.35 – 0.65</code></sub></td>
+    <td>Violet-black shadow vignette closes in; glowing radial cutouts highlight Sonic, Tails &amp; switch beacons.</td>
+    <td>A translucent warning wisp (<code>ghost_small</code>) materializes and drifts lazily toward Sonic — harmless foreshadowing.</td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Stage 2 · Gloom</strong><br/><sub><code>0.15 – 0.35</code></sub></td>
+    <td>Deep darkness; <code>LIGHT</code> bar shifts purple/red.</td>
+    <td>Up to 2 medium stalkers (<code>ghost_med</code>) weave toward Sonic and deal damage on contact.</td>
+  </tr>
+  <tr>
+    <td align="center"><strong>Stage 3 · Pitch Dark</strong><br/><sub><code>&lt;= 0.15</code></sub></td>
+    <td>Pitch-dark cavern pierced only by Sonic's halo, glowing <code>LightSwitch</code> beacons, rings, lava, and ghost eyes.</td>
+    <td>Up to 3 full-sized menacing phantoms (<code>ghost_large</code>) aggressively swoop at Sonic. <strong>Strictly unhittable</strong> — jumping, rolling, spindash, and Insta-Shield cannot harm them! Only pulling a <code>LightSwitch</code> (or <strong>Super Sonic's golden aura</strong>, keeping <code>lightLevel &gt;= 0.85</code>) drives them back.</td>
+  </tr>
+</table>
 
 ---
 
@@ -184,7 +246,7 @@ Every character is driven by a live profile object in `js/characters/*.js` (pale
       <strong>Super Sonic</strong><br/>
       <sub><code>abilities.superForm</code></sub>
       <p align="left">
-        Collect <strong>50+ rings</strong> (with all 7 Chaos Emeralds) and press <kbd>Jump</kbd> in mid-air. Triggers the S3K transformation freeze, cycling 3-palette gold aura, raised quills, <code>4×</code> accel, top speed <code>10</code>, full hazard immunity, and dedicated Super theme (drains 1 ring/sec).
+        Collect <strong>50+ rings</strong> (with all 7 Chaos Emeralds) and press <kbd>Jump</kbd> in mid-air. Triggers the S3K transformation freeze, cycling 3-palette gold aura, <code>4×</code> accel, top speed <code>10</code>, full hazard &amp; ghost immunity, and radiant light aura (<code>lightLevel &gt;= 0.85</code>).
       </p>
     </td>
     <td width="25%" align="center" valign="top">
@@ -200,7 +262,7 @@ Every character is driven by a live profile object in `js/characters/*.js` (pale
       <strong>Dr. Robotnik</strong><br/>
       <sub><code>js/characters/robotnik.js</code></sub>
       <p align="left">
-        Shared cockpit, thruster flame, and animated head poses (<code>head</code>, <code>hurt</code>, <code>defeated</code>). Each zone snaps its own modular boss machine onto his Egg Mobile via <code>S3.extendCharacter('robotnik', ...)</code>, detaching into bare escape flight when defeated.
+        Shared cockpit, thruster flame, and animated head poses (<code>head</code>, <code>hurt</code>, <code>defeated</code>). All 4 zone bosses snap their modular war machines onto his Egg Mobile, detaching into bare escape flight when defeated.
       </p>
     </td>
   </tr>
@@ -216,13 +278,14 @@ Physics and AI parameters are read live every frame — open DevTools and tweak 
 S3.Characters.sonic.physics.top = 8;                  // higher top speed
 S3.Characters.sonic.abilities.superForm.rings = 10;   // cheaper Super Sonic
 S3.Characters.tails.ai.delay = 8;                     // Tails follows more tightly
-S3.Characters.robotnik.boss.fireEvery = 90;           // ICZ boss shoots faster (next fight)
+S3.Characters.robotnik.boss.fireEvery = 90;           // ICZ Act 1 boss shoots faster
 ```
 
-Preview any subset of the 429 sprites in `spritesheet.html` with regex filtering:
+Preview any subset of the 474 sprites in `spritesheet.html` with regex filtering:
 - `spritesheet.html?filter=^sonic_&cols=8` — all Sonic poses
 - `spritesheet.html?filter=^super0_&cols=8` — Super Sonic frames
-- `spritesheet.html?filter=robotnik|egg|icz|crucible|death` — Dr. Robotnik, bosses &amp; Death Egg
+- `spritesheet.html?filter=ghost|lightswitch` — Pull switches &amp; Sandopolis Ghosts
+- `spritesheet.html?filter=robotnik|egg|icz|glacier|crucible|caldera|death` — All 4 bosses &amp; Death Egg
 
 </details>
 
@@ -287,47 +350,89 @@ All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-bo
 
 <a id="boss-encounters"></a>
 
-## Boss Encounters
+## Boss Encounters (Act 1 & Act 2)
 
-Both Act 1 bosses lock the camera into a dedicated arena (`BossTrigger`), flash on hit with Genesis hit-flash palettes, take **8 HP** to defeat, shatter into spinning `Debris`, send Robotnik fleeing in the bare Egg Mobile, and drop an **Egg Capsule** for the Sonic 3 results tally.
+Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with authentic hit-flash palettes, shatters into spinning `Debris`, sends Dr. Robotnik fleeing in the bare Egg Mobile, and drops an **Egg Capsule**. Act 2 bosses escalate to **12 HP**, tighter `24f` invulnerability windows, arena blackouts with live pull switches, and 3 aggressive phases.
+
+### Act 1 Bosses (8 HP)
 
 <table>
   <tr>
-    <th width="50%" align="center">Ice Cap End-Boss — Freezer Machine (<code>eggmobile</code>)</th>
-    <th width="50%" align="center">Lava Reef End-Boss — Egg Crucible (<code>egg_crucible</code>)</th>
+    <th width="50%" align="center">Ice Cap Act 1 — Freezer Machine (<code>eggmobile</code>)</th>
+    <th width="50%" align="center">Lava Reef Act 1 — Egg Crucible (<code>egg_crucible</code>)</th>
   </tr>
   <tr>
     <td align="center" valign="middle">
-      <img src="docs/images/boss-icecap.png" alt="Ice Cap End-Boss Machine Composite" height="185" />
+      <img src="docs/images/boss-icecap.png" alt="Ice Cap Act 1 End-Boss Composite" height="175" />
     </td>
     <td align="center" valign="middle">
-      <img src="docs/images/boss-lavareef.png" alt="Lava Reef Egg Crucible Boss Composite" height="185" />
+      <img src="docs/images/boss-lavareef.png" alt="Lava Reef Act 1 Egg Crucible Composite" height="175" />
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/images/boss-battle-icz.png" alt="Ice Cap Boss Arena Screenshot" width="100%" />
+      <img src="docs/images/boss-battle-icz.png" alt="Ice Cap Act 1 Boss Arena" width="100%" />
     </td>
     <td align="center">
-      <img src="docs/images/boss-battle-lrz.png" alt="Lava Reef Egg Crucible Arena Screenshot" width="100%" />
+      <img src="docs/images/boss-battle-lrz.png" alt="Lava Reef Act 1 Egg Crucible Arena" width="100%" />
     </td>
   </tr>
   <tr>
     <td valign="top">
-      <p><sub><code>js/bosses/ice-cap.js</code> · <code>js/sprites/ice-cap.js</code> · 8 HP · 150 BPM B minor</sub></p>
+      <p><sub><code>js/bosses/ice-cap.js</code> · 8 HP · 150 BPM B minor</sub></p>
       <ul>
-        <li><strong>Patrol &amp; Telescoping Platform:</strong> Lowers a spiked platform 40px below the hull — its underside hurts, but its flat top is a rideable one-way solid platform.</li>
-        <li><strong>Freeze Shots:</strong> Fires arcing frost balls that shatter into expanding <code>FrostCloud</code> hazards on floor impact.</li>
-        <li><strong>Swoop Dip:</strong> Retracts the platform and dives low toward Sonic, opening a clean counter-attack window.</li>
-        <li><strong>Authentic Break-Apart:</strong> Splits into <code>iczboss_half_l</code>, <code>iczboss_half_r</code>, <code>iczboss_bottom</code>, and <code>iczboss_platform</code> debris on defeat.</li>
+        <li><strong>Telescoping Spiked Platform:</strong> Lowers 40px below the hull — lethal spikes underneath, rideable one-way platform on top.</li>
+        <li><strong>Freeze Shots &amp; Dip:</strong> Lobs arcing frost balls that burst into expanding <code>FrostCloud</code>s, then tucks and dives low for counter-hits.</li>
       </ul>
     </td>
     <td valign="top">
-      <p><sub><code>js/bosses/lava-reef.js</code> · <code>js/sprites/lava-reef.js</code> · 8 HP · 152 BPM E minor</sub></p>
+      <p><sub><code>js/bosses/lava-reef.js</code> · 8 HP · 152 BPM E minor</sub></p>
       <ul>
-        <li><strong>Phase 1 (HP 8–6) — Slag Foundry:</strong> Guarded by 2 orbiting obsidian heat-shields; drops molten <code>SlagAnvil</code>s that cool into standable obsidian stepping stones.</li>
-        <li><strong>Phase 2 (HP 5–3) — Magma Tide &amp; Pendulum:</strong> Raises a bubbling molten tide across the center floor while tethering to a ceiling lava-chain and swinging across the arena.</li>
-        <li><strong>Phase 3 (HP 2–1) — Meltdown:</strong> Shatters its chain and orbiting heat-shields into debris, switching to high-speed figure-8 sweeps and telegraphed twin <code>LavaFissure</code> floor jets.</li>
+        <li><strong>Phase 1 (8–6):</strong> Twin orbiting heat-shields + molten <code>SlagAnvil</code> drops that cool into obsidian stepping stones.</li>
+        <li><strong>Phase 2 (5–3) &amp; Phase 3 (2–1):</strong> Rising center <code>MagmaTide</code> + ceiling lava-chain pendulum, then shield-shatter <code>LavaFissure</code> floor jets.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+### Act 2 Bosses (12 HP · Hard Mode)
+
+<table>
+  <tr>
+    <th width="50%" align="center">Ice Cap Act 2 — EggGlacier (<code>egg_glacier</code>)</th>
+    <th width="50%" align="center">Lava Reef Act 2 — EggCaldera (<code>egg_caldera</code>)</th>
+  </tr>
+  <tr>
+    <td align="center" valign="middle">
+      <img src="docs/images/boss-glacier.png" alt="Ice Cap Act 2 EggGlacier Composite" height="175" />
+    </td>
+    <td align="center" valign="middle">
+      <img src="docs/images/boss-caldera.png" alt="Lava Reef Act 2 EggCaldera Composite" height="175" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center">
+      <img src="docs/images/boss-battle-glacier.png" alt="Ice Cap Act 2 EggGlacier Blackout Boss Battle" width="100%" />
+    </td>
+    <td align="center">
+      <img src="docs/images/boss-battle-caldera.png" alt="Lava Reef Act 2 EggCaldera Supernova Meltdown Boss Battle" width="100%" />
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
+      <p><sub><code>js/bosses/ice-cap.js</code> · 12 HP · 24f flash · 156 BPM C# minor</sub></p>
+      <ul>
+        <li><strong>Phase 1 (HP 12–9) — Cryo Prism Barrage:</strong> Guarded by 2 orbiting <code>glacier_prism</code> shields; fires aimed 2-bolt <code>GlacierBolt</code> spreads and drops ceiling <code>GlacierSpike</code> icicles.</li>
+        <li><strong>Phase 2 (HP 8–5) — Blizzard Blackout &amp; CryoBeam:</strong> Plunges the arena into darkness (<code>dimLights</code>) summoning Hyudoro Ghosts while sweeping a floor-skimming <code>CryoBeam</code> laser — pull the centered <code>LightSwitch</code> to relight!</li>
+        <li><strong>Phase 3 (HP 4–1) — Absolute Zero Overdrive:</strong> Shatters its prisms into debris, ignites <code>glacier_hull_hot</code>, fires 6-way radial frost novas, and executes fast low ramming dives.</li>
+      </ul>
+    </td>
+    <td valign="top">
+      <p><sub><code>js/bosses/lava-reef.js</code> · 12 HP · 24f flash · 160 BPM D minor</sub></p>
+      <ul>
+        <li><strong>Phase 1 (HP 12–9) — Obsidian Mortar &amp; Slam:</strong> Fires arcing cluster <code>MagmaBomb</code> shells (splitting into bouncing <code>CinderBall</code> shrapnel) and ground-slams emitting twin <code>CalderaWave</code> shockwaves.</li>
+        <li><strong>Phase 2 (HP 8–5) — Ash Blackout &amp; Inferno Dash:</strong> Triggers volcanic ash blackout (<code>dimLights</code>), alternates lethal left/right lava floor surges around the central <code>LightSwitch</code> island, and charges across leaving <code>CalderaFlame</code> trails.</li>
+        <li><strong>Phase 3 (HP 4–1) — Supernova Meltdown:</strong> Cracks armor into incandescent <code>caldera_hull_hot</code>, chaining 3–4 erupting <code>LavaFissure</code> columns with rapid figure-8 dive-slams before final campaign victory.</li>
       </ul>
     </td>
   </tr>
@@ -345,7 +450,7 @@ Both Act 1 bosses lock the camera into a dedicated arena (`BossTrigger`), flash 
 
 <br/>
 
-- **Shared Objects (`js/objects/base.js`)**: `Ring`, `LostRing` (classic 32-ring scatter physics), `Monitor` (Ring, Shield, Speed Shoes, Invincibility, Super, 1-UP), `Spring` (Red &amp; Yellow), `Spikes`, `Checkpoint` (Star Post), `MovingPlatform`, `Debris`, `Explosion`, `Animal` (Blue Flicky &amp; Seal), `Capsule`, `ChaosEmerald`.
+- **Shared Objects (`js/objects/base.js`)**: `Ring`, `LostRing` (32-ring scatter), `Monitor` (Ring, Shield, Speed Shoes, Invincibility, Super, 1-UP), `Spring` (Red &amp; Yellow), `Spikes`, `Checkpoint` (Star Post), `MovingPlatform`, `LightSwitch` (overhead pull-chain beacon), `Ghost` / `Hyudoro` (unhittable darkness phantom), `Debris`, `Explosion`, `Animal` (Blue Flicky &amp; Seal), `Capsule`, `ChaosEmerald`.
 - **Ice Cap Objects (`js/objects/ice-cap.js`)**: `Icicle` (ceiling drop hazard), `IceWall` (high-speed smashable barrier), `IceBlock`.
 - **Lava Reef Objects (`js/objects/lava-reef.js`)**: `LavaPool` (animated undulating magma with popping bubbles), `LavaGeyser` (idle → telegraph → erupt → subside column), `CrumbleBlock` (shuddering, shattering, and reforming basalt bridge slabs).
 
@@ -353,19 +458,23 @@ Both Act 1 bosses lock the camera into a dedicated arena (`BossTrigger`), flash 
 
 <a id="soundtrack"></a>
 
-## Soundtrack (Real-Time Genesis FM Synthesis)
+## Soundtrack (13 Original Genesis FM Tracks + Synthesized SFX)
 
-Zero MP3 or WAV files — every track and SFX is synthesized in the browser by `js/synth.js`: **YM2612-style 4-operator FM** (all 8 algorithms, operator-1 feedback, dB ADSR, key scaling, vibrato, glide/scoop bends), **SN76489-style PSG squares + 15-bit LFSR noise**, and **8-bit ~11 kHz DAC drums**, all kept strictly inside the Sega Genesis hardware channel budget (≤ 6 FM incl. DAC, 3 PSG, 1 noise).
+Zero audio files — every track and sound effect is synthesized in the browser by `js/synth.js`: **YM2612-style 4-operator FM** (8 algorithms, op-1 feedback, dB ADSR, key scaling, vibrato, glide/scoop bends), **SN76489-style PSG squares + 15-bit LFSR noise**, and **8-bit ~11 kHz DAC drums**, all strictly within the Sega Genesis hardware channel budget (≤ 6 FM incl. DAC, 3 PSG, 1 noise).
 
-`js/audio.js` renders tracks offline in the background at **~50× real time** into seamless looping PCM buffers. Open `soundtest.html` (or `dist/soundtest.html`) to audition all 9 tracks:
+`js/audio.js` renders tracks offline in the background at **~53× real time** into seamless looping PCM buffers and synthesizes SFX including Act 2 cues (`switch`, `ghost`, `darkness`, `beam`, `icecrash`). Open `soundtest.html` (or `dist/soundtest.html`) to audition all 13 tracks:
 
 | Cue | Track Title | S3&amp;K Style Reference | Tempo | Key | Type |
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | `title` | **Title** | S3 Title Screen | 150 BPM | D major | Loops |
 | `level` | **Ice Cap Zone Act 1** | Ice Cap Act 1 / 2 | 138 BPM *(swung)* | C minor | Loops |
-| `boss` | **Ice Cap Boss** | Act 2 Boss | 150 BPM | B minor | Loops |
+| `boss` | **Ice Cap Act 1 Boss** | Act 2 Boss | 150 BPM | B minor | Loops |
+| `icecap2` | **Ice Cap Zone Act 2** | Ice Cap Act 2 *(nocturnal)* | 142 BPM | F minor | Loops |
+| `boss2` | **EggGlacier Boss (Act 2)** | Act 2 Cryo Boss *(original)* | 156 BPM | C# minor | Loops |
 | `lava` | **Lava Reef Zone Act 1** | Lava Reef Act 1 / 2 | 138 BPM | D minor | Loops |
-| `lava_boss` | **Egg Crucible Boss** | Lava Reef Boss | 152 BPM | E minor | Loops |
+| `lava_boss` | **Egg Crucible Boss (Act 1)** | Lava Reef Boss *(original)* | 152 BPM | E minor | Loops |
+| `lavareef2` | **Lava Reef Zone Act 2** | Lava Reef Act 2 *(haunted cavern)* | 132 BPM | E minor | Loops |
+| `lava_boss2` | **EggCaldera Boss (Final)** | Final Boss *(original)* | 160 BPM | D minor | Loops |
 | `super` | **Super Sonic** | S3 Super Sonic | 124 BPM | D major | Loops |
 | `clear` | **Act Clear** | Act Cleared | — | G major | Jingle |
 | `oneup` | **Extra Life** | S3 Extra Life | — | G major | Jingle *(resumes BGM)* |
@@ -385,21 +494,21 @@ js/
 ├── characters/               # registry.js (S3.Characters, S3.extendCharacter), sonic.js, tails.js, robotnik.js
 ├── terrain.js                # Segment geometry, spatial hash, 2-layer raycasts, 360° loops + path swappers
 ├── player.js                 # Authentic Sonic Physics Guide movement, slopes, rolling, spindash, Super form
-├── levels/                   # registry.js, ice-cap.js, lava-reef.js
-├── sprites/                  # base.js (RLE decoder & shared sprites), ice-cap.js, lava-reef.js
-├── objects/                  # base.js (shared objects & makeObject), ice-cap.js, lava-reef.js
+├── levels/                   # registry.js, ice-cap.js (Acts 1 & 2), lava-reef.js (Acts 1 & 2)
+├── sprites/                  # base.js (RLE decoder, shared/switch/ghost sprites), ice-cap.js, lava-reef.js
+├── objects/                  # base.js (shared objects, LightSwitch, Ghost), ice-cap.js, lava-reef.js
 ├── badniks/                  # base.js (Badnik & S3.Badniks), ice-cap.js, lava-reef.js
 ├── bosses/                   # base.js (Boss, BossTrigger & S3.Bosses), ice-cap.js, lava-reef.js
-├── render.js                 # 320×224 pixel renderer, parallax, zone themes, HUD, title screen
+├── render.js                 # 320×224 renderer, nocturnal purple snow, location lighting, darkness cutouts, HUD
 ├── synth.js                  # YM2612 FM + SN76489 PSG + DAC sound-chip engine
-├── soundtrack.js             # FM/PSG patches, chord charts, MML melodies, reference metadata
+├── soundtrack.js             # FM/PSG patches, chord charts, MML melodies (13 tracks)
 ├── audio.js                  # Web Audio PCM bank & SFX synthesizer
-└── game.js                   # 60Hz fixed-timestep loop, camera, states, campaign progression
+└── game.js                   # 60Hz fixed-timestep loop, 4-act progression, darkness/switch/ghost state machine
 ```
 
 ### Adding a New Zone or Character (Built-In `.agents/skills/`)
 
-To add a new zone `<zone-slug>`, drop in `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register via `G.registerLevel`, `G.registerSpriteBuilder`, `G.registerObject`, `G.registerBadnik`, `G.registerBoss`, and `G.extendCharacter`, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the Node tests.
+To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register via `G.registerLevel`, `G.registerSpriteBuilder`, `G.registerObject`, `G.registerBadnik`, `G.registerBoss`, and `G.extendCharacter`, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the Node tests.
 
 This repository also ships three authoring playbooks under `.agents/skills/`:
 - **`.agents/skills/sonic-character-creator`** — 16-color Genesis palettes, 4bpp RLE frame encoding, physics overrides, custom abilities, and HUD icons.
@@ -425,26 +534,26 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | File | Role |
 | :--- | :--- |
 | `index.html` | Main game entry point &amp; ordered `<script>` tags (`S3` globals) |
-| `spritesheet.html` | Interactive sprite bank viewer (`?filter=`, `?cols=`, `?scale=`) |
-| `soundtest.html` | Interactive FM/PSG/DAC soundtrack player |
+| `spritesheet.html` | Interactive sprite bank viewer (`?filter=`, `?cols=`, `?scale=`) — 474 sprites |
+| `soundtest.html` | Interactive 13-track FM/PSG/DAC soundtrack player |
 | `js/core.js` | Shared namespace &amp; math helpers |
 | `js/characters/*.js` | `registry.js` (`S3.Characters`, `S3.extendCharacter`), `sonic.js`, `tails.js`, `robotnik.js` |
 | `js/terrain.js` | Segment geometry, spatial hash, raycasting, 360° loops &amp; swappers |
 | `js/player.js` | Profile-driven player physics, slopes, rolling, spindash, Insta-Shield, Super form |
-| `js/levels/*.js` | `registry.js`, `ice-cap.js`, `lava-reef.js` |
-| `js/sprites/*.js` | `base.js` (DOM-free on load; RLE decoder &amp; shared sprites), `ice-cap.js`, `lava-reef.js` |
-| `js/objects/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
+| `js/levels/*.js` | `registry.js`, `ice-cap.js` (Acts 1 &amp; 2), `lava-reef.js` (Acts 1 &amp; 2) |
+| `js/sprites/*.js` | `base.js` (DOM-free on load; RLE decoder, shared/switch/ghost sprites), `ice-cap.js`, `lava-reef.js` |
+| `js/objects/*.js` | `base.js` (incl. `LightSwitch` &amp; `Ghost`), `ice-cap.js`, `lava-reef.js` |
 | `js/badniks/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
-| `js/bosses/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
-| `js/render.js` | 320×224 renderer, zone backgrounds/parallax, HUD, title screen, results |
+| `js/bosses/*.js` | `base.js`, `ice-cap.js` (`Eggmobile`, `EggGlacier`), `lava-reef.js` (`EggCrucible`, `EggCaldera`) |
+| `js/render.js` | 320×224 renderer, purple/black night Ice Cap, location lighting, darkness cutouts, HUD |
 | `js/synth.js` | YM2612 FM, SN76489 PSG, DAC drums, song compiler &amp; offline renderer |
-| `js/soundtrack.js` | Patches, original songs, and reference BPM/key measurements |
+| `js/soundtrack.js` | Patches, 13 original tracks, and reference BPM/key measurements |
 | `js/audio.js` | Web Audio playback, background PCM rendering, SFX synthesis |
-| `js/game.js` | Fixed-step simulation loop, campaign progression, boss &amp; results flow |
+| `js/game.js` | Fixed-step simulation loop, 4-act campaign, darkness/switch/ghost state machine |
 | `tools/build_single.js` | Bundles everything into `dist/sonic-agent-maker.html`, `.zip`, and `dist/soundtest.html` |
 | `tools/s3_frames.py` | Re-extracts Sega Genesis S3 frames from `skdisasm` into RLE profile entries |
 | `tools/analyze_reference.py` | Measures tempo, key centre, and bass motion of reference tracks |
-| `test/*.js` | Headless Node.js test suites (245 total assertions) |
+| `test/*.js` | Headless Node.js test suites (358 total assertions) |
 
 </details>
 
@@ -454,7 +563,7 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 
 ## Headless Test Suite (Node ≥ 16, Zero Deps)
 
-Everything except `js/render.js`, `js/audio.js`, and Canvas baking inside `S3.buildSprites()` is 100% DOM-free, allowing the full game simulation, loop physics, and audio synthesizer to run headlessly in Node:
+Everything except `js/render.js`, `js/audio.js`, and Canvas baking inside `S3.buildSprites()` is 100% DOM-free, allowing the full 4-act campaign simulation, loop physics, darkness/ghost logic, and FM audio synthesizer to run headlessly in Node:
 
 ```bash
 node test/game_test.js && node test/loop_test.js && node test/music_test.js
@@ -462,13 +571,13 @@ node test/game_test.js && node test/loop_test.js && node test/music_test.js
 
 | Suite | Assertions | Coverage |
 | :--- | :---: | :--- |
-| `test/game_test.js` | **149** | Full Ice Cap Act 1 + Lava Reef Act 1 campaign traversal, snowboard/ice wall, both 8-HP bosses + capsules, damage/ring scatter/respawn, Tails flight rescue, Super Sonic, Insta-Shield, 429 sprites &amp; per-zone registries |
-| `test/loop_test.js` | **30** | Bidirectional 360° loop traversal across Ice Cap &amp; Lava Reef loops, `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
-| `test/music_test.js` | **66** | Cue resolution across all 9 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed |
+| `test/game_test.js` | **209** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), 474 sprites &amp; per-zone registries |
+| `test/loop_test.js` | **52** | Bidirectional 360° loop traversal across all 4 campaign levels (`loop1`, `loop2`), `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
+| `test/music_test.js` | **97** | Cue resolution across all 13 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed, and all Act 1 &amp; Act 2 SFX cues |
 
 ---
 
 > [!NOTE]
-> **Artwork & Audio Attribution.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, ICZ end-boss machine), Death Egg, Egg Capsule, Monitors, Penguinator, Star Pointer, Chaos Emeralds, and rescued animals use authentic Sega Genesis *Sonic 3* frames and palettes decoded from the community *Sonic 3 &amp; Knuckles* disassembly (`js/characters/*.js`, `js/sprites/base.js`, `js/sprites/ice-cap.js`). Lava Reef Zone tiles, hazards, badniks, and the Egg Crucible boss (`js/sprites/lava-reef.js`) are original 9-bit procedural pixel art. All music (`js/synth.js`, `js/soundtrack.js`) consists of original Genesis-style FM compositions inspired by the S3&amp;K soundtrack (no SEGA melodies reproduced).
+> **Artwork & Audio Attribution.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, ICZ Act 1 end-boss machine), Death Egg, Egg Capsule, Monitors, Penguinator, Star Pointer, Chaos Emeralds, and rescued animals use authentic Sega Genesis *Sonic 3* frames and palettes decoded from the community *Sonic 3 &amp; Knuckles* disassembly (`js/characters/*.js`, `js/sprites/base.js`, `js/sprites/ice-cap.js`). Lava Reef Zone tiles/badniks/bosses, Ice Cap Act 2 `EggGlacier`, pull switches, and Sandopolis-style Hyudoro Ghosts are original 9-bit procedural pixel art. All 13 music tracks (`js/synth.js`, `js/soundtrack.js`) are original Genesis-style FM compositions inspired by the S3&amp;K soundtrack (no SEGA melodies reproduced).
 >
 > Personal fan project; Sonic, Tails, Dr. Robotnik, and all related Sega Genesis artwork are © SEGA.

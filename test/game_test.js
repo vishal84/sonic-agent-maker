@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -1252,6 +1252,321 @@ console.log('# 27. Symmetric per-zone architecture, 4-level campaign & character
     'G.Characters.robotnik extended with ICZ boss sprites, palettes, and deathEgg');
   assert(R && R.boss && R.boss.hp === 8 && R.boss.parts && Array.isArray(R.boss.debris),
     'G.Characters.robotnik extended with ICZ boss tunables');
+}
+
+console.log('# 28. Spin-dash / rolling ring height across all 4 acts (flat, sloped, and loop rings)');
+{
+  function testSpinDashRings(levelIdx, startX, floorY, filter, maxFrames, expectedMin) {
+    const g = new G.Game({ headless: true, skipTitle: true, level: levelIdx });
+    g.restart();
+    g.titleCardT = 0;
+    for (const o of g.objs) {
+      if (!(o instanceof G.Objects.Ring)) o.destroy();
+    }
+    // Isolate Sonic so Tails never collects rings on Sonic's behalf
+    g.players = [g.sonic];
+    const targets = g.objs.filter((o) => o instanceof G.Objects.Ring && !o.dead && filter(o));
+    const s = g.sonic;
+    s.respawn(startX, floorY - 19);
+    s.boarding = false;
+    s.facing = 1;
+    g.snapCamera();
+    const collected = new Set();
+    let allRollingHr14 = true;
+    for (let i = 0; i < maxFrames; i++) {
+      const keys = i < 24 ? { down: true, jump: (i % 4) === 1 } : {};
+      press(g, keys);
+      g.step();
+      for (const r of targets) {
+        if (r.dead && !collected.has(r)) {
+          collected.add(r);
+          if (!s.rolling || s.hr !== 14) allRollingHr14 = false;
+        }
+      }
+      if (collected.size === targets.length) break;
+    }
+    return { id: g.level.id, total: targets.length, got: collected.size, allRollingHr14, okCount: targets.length >= expectedMin };
+  }
+
+  const cases = [
+    // Ice Cap Act 1: flat floor, downhill slope, Loop 1 & Loop 2
+    [0, 1730, 1024, (r) => r.x >= 1800 && r.x <= 1900 && r.y === 1008, 120, 5, 'icecap flat row'],
+    [0, 4860, 1152, (r) => r.x >= 4940 && r.x <= 5110 && r.y > 1100 && r.y < 1270, 160, 5, 'icecap sloped row'],
+    [0, 2956, 1152, (r) => Math.hypot(r.x - 3250, r.y - 1056) < 90, 220, 8, 'icecap Loop 1 circleRings'],
+    [0, 5180, 1280, (r) => Math.hypot(r.x - 5400, r.y - 1168) < 105, 240, 10, 'icecap Loop 2 circleRings'],
+    // Ice Cap Act 2: flat floor, opening & Loop 1 slopes, Loop 1 & Loop 2
+    [1, 3290, 1152, (r) => r.x >= 3340 && r.x <= 3440 && r.y === 1136, 120, 5, 'icecap2 flat row'],
+    [1, 220, 640, (r) => r.x >= 285 && r.x <= 380 && r.y >= 620 && r.y <= 680, 140, 4, 'icecap2 opening sloped row'],
+    [1, 2320, 944, (r) => r.x >= 2400 && r.x <= 2600 && r.y >= 920 && r.y <= 1080, 160, 5, 'icecap2 downhill sloped row'],
+    [1, 2680, 1088, (r) => Math.hypot(r.x - 2860, r.y - 992) < 90, 220, 8, 'icecap2 Loop 1 circleRings'],
+    [1, 5400, 1280, (r) => Math.hypot(r.x - 5620, r.y - 1168) < 105, 240, 10, 'icecap2 Loop 2 circleRings'],
+    // Lava Reef Act 1: flat floor, entry & Loop 1 slopes, Loop 1 & Loop 2
+    [2, 3090, 1152, (r) => r.x >= 3140 && r.x <= 3240 && r.y === 1136, 120, 5, 'lavareef flat row'],
+    [2, 180, 528, (r) => r.x >= 240 && r.x <= 320 && r.y >= 510 && r.y <= 570, 140, 4, 'lavareef entry sloped row'],
+    [2, 2340, 1024, (r) => r.x >= 2410 && r.x <= 2595 && r.y >= 1000 && r.y <= 1130, 160, 5, 'lavareef downhill sloped row'],
+    [2, 2660, 1152, (r) => Math.hypot(r.x - 2950, r.y - 1056) < 90, 220, 8, 'lavareef Loop 1 circleRings'],
+    [2, 5350, 1280, (r) => Math.hypot(r.x - 5600, r.y - 1168) < 105, 240, 10, 'lavareef Loop 2 circleRings'],
+    // Lava Reef Act 2: flat floor, entry & Loop 1 slopes, Loop 1 & Loop 2
+    [3, 3310, 1136, (r) => r.x >= 3360 && r.x <= 3460 && r.y === 1120, 120, 5, 'lavareef2 flat row'],
+    [3, 200, 528, (r) => r.x >= 250 && r.x <= 330 && r.y >= 505 && r.y <= 560, 140, 4, 'lavareef2 entry sloped row'],
+    [3, 2580, 1008, (r) => r.x >= 2650 && r.x <= 2840 && r.y >= 990 && r.y <= 1120, 160, 5, 'lavareef2 downhill sloped row'],
+    [3, 2890, 1136, (r) => Math.hypot(r.x - 3180, r.y - 1040) < 90, 220, 8, 'lavareef2 Loop 1 circleRings'],
+    [3, 5560, 1280, (r) => Math.hypot(r.x - 5840, r.y - 1168) < 105, 240, 10, 'lavareef2 Loop 2 circleRings'],
+  ];
+  for (const [lvl, sx, fy, flt, mf, minN, label] of cases) {
+    const res = testSpinDashRings(lvl, sx, fy, flt, mf, minN);
+    assert(res.okCount && res.got === res.total && res.allRollingHr14,
+      `rolling Sonic (hr=14) collected 100% of ${label} (${res.got}/${res.total}, allRollingHr14=${res.allRollingHr14})`);
+  }
+}
+
+console.log('# 29. Egg Capsule yellow switch landing, depression, 10 freed friends & collider cleanup');
+{
+  function makeCapsuleSandbox(levelIdx) {
+    const g = new G.Game({ headless: true, skipTitle: true, level: levelIdx || 0 });
+    g.restart();
+    g.titleCardT = 0;
+    for (const o of g.objs) o.destroy();
+    g.objs.length = 0;
+    g.players = [g.sonic];
+    const capX = 1600, floorY = levelIdx === 2 ? 960 : 1024;
+    const cap = g.add(new G.Objects.Capsule(g, capX, floorY));
+    g.sonic.respawn(capX - 120, floorY - 19);
+    g.sonic.boarding = false;
+    g.snapCamera();
+    // Let Capsule fall until settled on the floor
+    run(g, 80, () => ({}));
+    return { g, cap, capX, floorY };
+  }
+
+  // (A) Standing on outer metal egg shoulders (cap.x ± 22) rests at cap.y - 64 and does NOT open
+  for (const dx of [-22, 22]) {
+    const { g, cap } = makeCapsuleSandbox(0);
+    assert(cap.state === 'idle' && cap.buttonTopY === cap.y - 80,
+      `settled capsule (dx=${dx} test) starts idle with buttonTopY=${cap.buttonTopY} (expected ${cap.y - 80})`);
+    const s = g.sonic;
+    s.respawn(cap.x + dx, cap.y - 104);
+    s.boarding = false; s.grounded = false; s.setBall(false); s.ysp = 2;
+    g.snapCamera();
+    run(g, 35, () => ({}));
+    const feetY = Math.round(s.y + s.hr);
+    assert(cap.state === 'idle' && s.grounded && feetY === cap.y - 64 && cap.buttonTopY === cap.y - 80,
+      `standing on outer metal shoulder (dx=${dx}) leaves feet at cap.y-64 (${feetY} vs ${cap.y - 64}) and does NOT open capsule (state=${cap.state})`);
+  }
+
+  // (B) Landing on the yellow switch (cap.x, cap.x - 15, cap.x + 15) opens capsule, depresses buttonTopY
+  //     from cap.y - 80 -> cap.y - 73, and keeps Sonic's feet flush at cap.y - 73 (NOT cap.y - 64)
+  for (const dx of [0, -15, 15]) {
+    const { g, cap } = makeCapsuleSandbox(0);
+    const topBefore = cap.buttonTopY;
+    const s = g.sonic;
+    s.respawn(cap.x + dx, cap.y - 110);
+    s.boarding = false; s.grounded = false; s.setBall(true); s.jumping = true; s.ysp = 2;
+    g.snapCamera();
+    run(g, 40, () => ({}));
+    const feetY = Math.round(s.y + s.hr);
+    assert(topBefore === cap.y - 80 && cap.state === 'open' && cap.buttonTopY === cap.y - 73,
+      `landing on yellow switch (dx=${dx}) opened capsule and depressed buttonTopY (${topBefore} -> ${cap.buttonTopY})`);
+    assert(s.grounded && feetY === cap.y - 73 && feetY !== cap.y - 64,
+      `Sonic's feet rest flush on depressed switch at cap.y-73 (dx=${dx}, feetY=${feetY}, expected=${cap.y - 73}, bodyTop=${cap.y - 64})`);
+  }
+
+  // (C) Opened capsule bursts out 10 varied freed friends (>= 4 distinct species)
+  {
+    const { g, cap } = makeCapsuleSandbox(0);
+    const s = g.sonic;
+    s.respawn(cap.x, cap.y - 110);
+    s.boarding = false; s.grounded = false; s.setBall(true); s.jumping = true; s.ysp = 2;
+    g.snapCamera();
+    const spawned = [];
+    const seenObjs = new Set();
+    run(g, 160, () => {
+      for (const o of g.objs) {
+        if (o instanceof G.Friend && !seenObjs.has(o)) {
+          seenObjs.add(o);
+          spawned.push(o);
+        }
+      }
+      return {};
+    });
+    const species = new Set(spawned.map((f) => f.kind));
+    assert(cap.animals === 10 && spawned.length === 10,
+      `opened capsule burst out exactly 10 freed friends (animals=${cap.animals}, spawned=${spawned.length})`);
+    assert(species.size >= 4,
+      `capsule released >= 4 distinct species (${species.size}: ${[...species].join(', ')})`);
+
+    // (D) cap.destroy() removes BOTH dyn and buttonDyn from level.dyn
+    const dynRef = cap.dyn;
+    const btnRef = cap.buttonDyn;
+    assert(!!dynRef && !!btnRef && g.level.dyn.includes(dynRef) && g.level.dyn.includes(btnRef),
+      'both capsule body dyn and yellow switch buttonDyn are registered in level.dyn before destroy');
+    cap.destroy();
+    assert(cap.dead && cap.buttonDyn === null && !g.level.dyn.includes(dynRef) && !g.level.dyn.includes(btnRef),
+      'cap.destroy() cleanly removed both dyn and buttonDyn from level.dyn');
+  }
+}
+
+console.log('# 30. Freed Friends (js/friends/) registry, zone filtering, 5 behaviors, sprites & dynamic extensibility');
+{
+  const expectedFriends = ['flicky', 'seal', 'pocky', 'ricky', 'picky', 'cucky', 'pecky', 'tocky', 'emberfox'];
+  assert(Array.isArray(G.FriendList) && G.FriendList.length === 9 &&
+    expectedFriends.every((id) => G.FriendList.includes(id) && !!G.Friends[id]),
+    `G.FriendList contains all 9 registered species (${G.FriendList.join(', ')})`);
+
+  // Zone filtering: ice vs lava
+  const icePool = G.getFriendPool('ice');
+  const lavaPool = G.getFriendPool('lava');
+  assert(icePool.includes('seal') && icePool.includes('pecky') && icePool.includes('flicky') && !icePool.includes('emberfox'),
+    `ice friend pool includes seal/pecky/universals and excludes emberfox (${icePool.join(', ')})`);
+  assert(lavaPool.includes('emberfox') && lavaPool.includes('flicky') && !lavaPool.includes('seal') && !lavaPool.includes('pecky'),
+    `lava friend pool includes emberfox/universals and excludes seal/pecky (${lavaPool.join(', ')})`);
+
+  let icePicksValid = true, lavaPicksValid = true;
+  for (let i = 0; i < 40; i++) {
+    if (!icePool.includes(G.pickFriend('ice'))) icePicksValid = false;
+    if (!lavaPool.includes(G.pickFriend('lava'))) lavaPicksValid = false;
+    if (!icePool.includes(G.pickFriend('ice', { index: i }))) icePicksValid = false;
+    if (!lavaPool.includes(G.pickFriend('lava', { index: i }))) lavaPicksValid = false;
+  }
+  assert(icePicksValid && lavaPicksValid,
+    'G.pickFriend("ice") and G.pickFriend("lava") strictly respect zone filtering across random & indexed picks');
+
+  // All 22 friend sprites + animal0/1 aliases exist with valid dimensions
+  const S = G.sprites;
+  const friendSprites = [
+    'flicky0', 'flicky1', 'seal0', 'seal1', 'pocky0', 'pocky1',
+    'ricky0', 'ricky1', 'picky0', 'picky1', 'cucky0', 'cucky1',
+    'pecky0', 'pecky1', 'pecky2', 'tocky0', 'tocky1',
+    'emberfox0', 'emberfox1', 'emberfox2',
+    'animal0', 'animal1',
+  ];
+  const missingFS = friendSprites.filter((k) => !S[k] || !(S[k].w > 0 && S[k].h > 0));
+  assert(missingFS.length === 0 && S.animal0 === S.flicky0 && S.animal1 === S.flicky1,
+    `all 22 friend sprites (20 species frames + animal0/1 aliases to flicky0/1) generated` +
+    (missingFS.length ? ' (missing: ' + missingFS.join(',') + ')' : ''));
+
+  // All 5 movement behaviors (hop, flutter, fly, bounce, slide) step cleanly
+  {
+    const g = newGame();
+    g.titleCardT = 0;
+    for (const o of g.objs) o.destroy();
+    g.objs.length = 0;
+    const flatX = 1520, flatY = 1024;
+    const behaviorSamples = [
+      ['hop', 'ricky'],
+      ['flutter', 'flicky'],
+      ['bounce', 'pocky'],
+      ['slide', 'pecky'],
+    ];
+    let allBehaviorsOk = true, sawPeckySlideSprite = false;
+    for (const [beh, kind] of behaviorSamples) {
+      const f = new G.Friend(g, flatX, flatY - 24, 1, kind);
+      const startX = f.x;
+      let sawSlide = false;
+      for (let i = 0; i < 120; i++) {
+        f.update();
+        if (!isFinite(f.x) || !isFinite(f.y)) { allBehaviorsOk = false; break; }
+        if (f.sliding > 0) {
+          sawSlide = true;
+          if (kind === 'pecky' && f.getSpriteName() === 'pecky2') sawPeckySlideSprite = true;
+        }
+      }
+      if (f.behavior !== beh || f.x <= startX + 30) allBehaviorsOk = false;
+      if (beh === 'slide' && !sawSlide) allBehaviorsOk = false;
+      if (beh !== 'slide' && f.hops < 1) allBehaviorsOk = false;
+    }
+    // Also exercise 'fly' behavior directly via a fly-configured Friend instance
+    const flyer = new G.Friend(g, flatX, flatY - 40, 1, 'flicky');
+    flyer.behavior = 'fly';
+    flyer.phys = Object.assign({}, G.FriendBehaviors.fly);
+    let sawCruise = false;
+    for (let i = 0; i < 120; i++) {
+      flyer.update();
+      if (!isFinite(flyer.x) || !isFinite(flyer.y)) { allBehaviorsOk = false; break; }
+      if (flyer.cruising) sawCruise = true;
+    }
+    if (!sawCruise || flyer.x <= flatX + 60) allBehaviorsOk = false;
+    assert(allBehaviorsOk && sawCruise && sawPeckySlideSprite,
+      `all 5 movement behaviors (hop, flutter, fly, bounce, slide) stepped cleanly (flyCruised=${sawCruise}, peckySlideSprite=${sawPeckySlideSprite})`);
+  }
+
+  // killBadnik spawns a zone-valid G.Friend in both Ice Cap and Lava Reef
+  {
+    const gIce = newGame();
+    gIce.titleCardT = 0;
+    const pen = gIce.objs.find((o) => o instanceof G.Objects.Penguinator && !o.dead);
+    const friendsBeforeIce = gIce.objs.filter((o) => o instanceof G.Friend).length;
+    gIce.killBadnik(pen, gIce.sonic);
+    gIce.step();
+    const newIceFriends = gIce.objs.filter((o) => o instanceof G.Friend);
+    const iceFriend = newIceFriends[newIceFriends.length - 1];
+    assert(newIceFriends.length === friendsBeforeIce + 1 && iceFriend instanceof G.Friend && icePool.includes(iceFriend.kind),
+      `killBadnik in Ice Cap spawned a zone-valid G.Friend (kind=${iceFriend && iceFriend.kind})`);
+
+    const gLava = new G.Game({ headless: true, skipTitle: true, level: 2 });
+    gLava.restart(); gLava.titleCardT = 0;
+    const px = gLava.objs.find((o) => o instanceof G.Objects.Pyrexon && !o.dead);
+    const friendsBeforeLava = gLava.objs.filter((o) => o instanceof G.Friend).length;
+    gLava.killBadnik(px, gLava.sonic);
+    gLava.step();
+    const newLavaFriends = gLava.objs.filter((o) => o instanceof G.Friend);
+    const lavaFriend = newLavaFriends[newLavaFriends.length - 1];
+    assert(newLavaFriends.length === friendsBeforeLava + 1 && lavaFriend instanceof G.Friend && lavaPool.includes(lavaFriend.kind),
+      `killBadnik in Lava Reef spawned a zone-valid G.Friend (kind=${lavaFriend && lavaFriend.kind})`);
+  }
+
+  // Backwards-compatible new G.Objects.Animal(...) + 'animal' / 'rocky' aliases
+  {
+    const g = newGame();
+    const a1 = new G.Objects.Animal(g, 1500, 1000, 1, 'animal');
+    const a2 = new G.Objects.Animal(g, 1520, 1000, -1, 'rocky');
+    assert(G.Objects.Animal === G.Friend && a1 instanceof G.Friend && a1.kind === 'flicky' && a2.kind === 'seal',
+      `backwards-compatible G.Objects.Animal + aliases resolve cleanly (animal->${a1.kind}, rocky->${a2.kind})`);
+  }
+
+  // Dynamic extensibility: G.registerFriend('test_critter', ...) + buildSprites + spawn + clean teardown
+  {
+    const buildersBefore = G.SpriteBuilders.length;
+    const def = G.registerFriend('test_critter', {
+      name: 'Test Critter',
+      species: 'Test Moth',
+      zones: ['ice'],
+      behavior: 'fly',
+      aliases: ['test_moth'],
+      buildSprites(GG) {
+        const pal = { K: '#000000', C: '#48DAFF', W: '#FFFFFF' };
+        const grid = ['....KKKK....', '...KCCCCK...', '..KCWWWWCK..', '...KCCCCK...', '....KKKK....'];
+        GG.addSprite('test_critter0', GG.pixFromGrid(grid, pal), 6, 5);
+        GG.addSprite('test_critter1', GG.pixFromGrid(grid, pal), 6, 5);
+      },
+    });
+    G.buildSprites();
+    const g = newGame();
+    const spawned = G.spawnFriend(g, 1500, 980, { kind: 'test_moth', dir: 1 });
+    let cruised = false;
+    for (let i = 0; i < 60; i++) {
+      spawned.update();
+      if (spawned.cruising) cruised = true;
+    }
+    const okDyn = !!def && G.FriendList.includes('test_critter') &&
+      !!G.sprites.test_critter0 && !!G.sprites.test_critter1 &&
+      spawned instanceof G.Friend && spawned.kind === 'test_critter' &&
+      spawned.behavior === 'fly' && cruised &&
+      G.getFriendPool('ice').includes('test_critter') && !G.getFriendPool('lava').includes('test_critter');
+
+    // Clean teardown so global registries remain spotless
+    delete G.Friends.test_critter;
+    const idx = G.FriendList.indexOf('test_critter');
+    if (idx >= 0) G.FriendList.splice(idx, 1);
+    delete G.FriendAliases.test_moth;
+    G.SpriteBuilders.length = buildersBefore;
+    delete G.sprites.test_critter0;
+    delete G.sprites.test_critter1;
+
+    assert(okDyn, 'dynamic G.registerFriend("test_critter", ...) registered, built sprites, spawned via alias, flew, and zone-filtered');
+    assert(G.FriendList.length === 9 && !G.Friends.test_critter && !G.FriendAliases.test_moth && !G.sprites.test_critter0 && G.SpriteBuilders.length === buildersBefore,
+      'test_critter cleaned up cleanly from G.Friends, G.FriendList, G.FriendAliases, G.SpriteBuilders, and G.sprites');
+  }
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

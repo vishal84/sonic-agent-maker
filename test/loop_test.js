@@ -3,7 +3,7 @@
 // slow (never stuck), and can always leave a loop in either direction from any layer state.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;

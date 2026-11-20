@@ -14,9 +14,9 @@
 <p>
   <img src="https://img.shields.io/badge/JavaScript-Vanilla_ES6-F7DF1E?style=for-the-badge&logo=javascript&logoColor=000" alt="Vanilla JS" />
   <img src="https://img.shields.io/badge/Campaign-4_Acts_%C2%B7_4_Bosses-9333EA?style=for-the-badge" alt="4 Acts and 4 Bosses" />
-  <img src="https://img.shields.io/badge/Sprites-474_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="474 Sprites" />
+  <img src="https://img.shields.io/badge/Sprites-492_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="492 Sprites" />
   <img src="https://img.shields.io/badge/Audio-13_FM%2FPSG%2FDAC_Tracks-DC2626?style=for-the-badge" alt="13 FM PSG DAC Tracks" />
-  <img src="https://img.shields.io/badge/Tests-364_Passing-16A34A?style=for-the-badge" alt="364 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-408_Passing-16A34A?style=for-the-badge" alt="408 Tests Passing" />
 </p>
 
 <p>
@@ -25,6 +25,7 @@
   <a href="#darkness-switches--ghosts"><strong>Darkness &amp; Ghosts</strong></a> ·
   <a href="#characters"><strong>Characters</strong></a> ·
   <a href="#badnik-bestiary"><strong>Badniks</strong></a> ·
+  <a href="#freed-friends"><strong>Freed Friends</strong></a> ·
   <a href="#boss-encounters"><strong>Bosses</strong></a> ·
   <a href="#soundtrack"><strong>Soundtrack</strong></a> ·
   <a href="#architecture"><strong>Architecture</strong></a> ·
@@ -50,7 +51,7 @@
 # Sound Test:  http://localhost:8765/soundtest.html</code></pre>
       <h3>Single-File Standalone Bundle</h3>
 <pre><code>node tools/build_single.js
-# -> dist/sonic-agent-maker.html (all 27 scripts inlined)
+# -> dist/sonic-agent-maker.html (all 37 scripts inlined)
 # -> dist/sonic-agent-maker.zip  (full source + bundle)
 # -> dist/soundtest.html         (13-track FM jukebox)</code></pre>
       <p><sub>Self-contained, runs offline from <code>file://</code>, iframe-friendly with 2× integer scaling (640×448) and focus auto-pause.</sub></p>
@@ -280,9 +281,10 @@ S3.Characters.tails.ai.delay = 8;                     // Tails follows more tigh
 S3.Characters.robotnik.boss.fireEvery = 90;           // ICZ Act 1 boss shoots faster
 ```
 
-Preview any subset of the 474 sprites in `spritesheet.html` with regex filtering:
+Preview any subset of the 492 sprites in `spritesheet.html` with regex filtering:
 - `spritesheet.html?filter=^sonic_&cols=8` — all Sonic poses
 - `spritesheet.html?filter=^super0_&cols=8` — Super Sonic frames
+- `spritesheet.html?filter=flicky|seal|pocky|ricky|picky|cucky|pecky|tocky|emberfox` — All 9 Freed Friends
 - `spritesheet.html?filter=ghost|lightswitch` — Pull switches &amp; Sandopolis Ghosts
 - `spritesheet.html?filter=robotnik|egg|icz|glacier|crucible|caldera|death` — All 4 bosses &amp; Death Egg
 
@@ -294,7 +296,7 @@ Preview any subset of the 474 sprites in `spritesheet.html` with regex filtering
 
 ## Badnik Bestiary
 
-All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-body vs. hazard hitboxes, burst into explosions + rescued animals (Blue Flicky / Seal) on defeat, and live in per-zone modules.
+All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-body vs. hazard hitboxes, burst into explosions + zone-aware Freed Friends (`js/friends/`) on defeat, and live in per-zone modules.
 
 ### Ice Cap Zone Badniks (`js/badniks/ice-cap.js`)
 
@@ -344,6 +346,34 @@ All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-bo
     </td>
   </tr>
 </table>
+
+---
+
+<a id="freed-friends"></a>
+
+## Freed Friends (`js/friends/`)
+
+Every defeated Badnik frees a zone-appropriate woodland critter, and landing on an **Egg Capsule's raised yellow release switch** depresses the button (`7px`) and bursts out **10 varied Freed Friends**. All 9 species register through the extensible `G.registerFriend(id, def)` system in `js/friends/base.js` (supporting 5 movement behaviors: `hop`, `flutter`, `fly`, `bounce`, and `slide`, plus zone-native filtering and custom particle hooks):
+
+<div align="center">
+  <img src="docs/images/friends-roster.png" alt="All 9 Sega Genesis Freed Friends: Flicky, Rocky, Pocky, Ricky, Picky, Cucky, Pecky, Tocky, and Emberfox" width="660" />
+  <br/>
+  <sub>Flicky · Rocky (Seal) · Pocky · Ricky · Picky · Cucky · Pecky · Tocky · Emberfox</sub>
+</div>
+
+<br/>
+
+| Friend | Species | Module | Zones | Behavior | Notes |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **Flicky** | Bluebird | `js/friends/flicky.js` | Universal | `flutter` | Classic S3 4bpp RLE (`animal` / `animal0`–`1` alias) |
+| **Rocky** | Seal | `js/friends/seal.js` | Ice Cap | `slide` | Classic S3 4bpp RLE (`rocky` alias) + snow puffs |
+| **Pocky** | Rabbit | `js/friends/pocky.js` | Universal | `bounce` | Tall 16×18 energetic leaps |
+| **Ricky** | Squirrel | `js/friends/ricky.js` | Universal | `hop` | Classic woodland hops |
+| **Picky** | Pig | `js/friends/picky.js` | Universal | `hop` | Sprightly rosy strides |
+| **Cucky** | Chicken | `js/friends/cucky.js` | Universal | `flutter` | Wing-flapping flutter hops |
+| **Pecky** | Penguin | `js/friends/pecky.js` | Ice Cap | `slide` | 3-frame art incl. `pecky2` belly-slide + snow puffs |
+| **Tocky** | Turtle | `js/friends/tocky.js` | Universal | `bounce` | Emerald shell bounces |
+| **Emberfox** | Volcanic Kit Fox | `js/friends/emberfox.js` | Lava Reef | `bounce` | 3-frame art + glowing ember sparkle trails |
 
 ---
 
@@ -449,7 +479,7 @@ Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with 
 
 <br/>
 
-- **Shared Objects (`js/objects/base.js`)**: `Ring`, `LostRing` (32-ring scatter), `Monitor` (Ring, Shield, Speed Shoes, Invincibility, Super, 1-UP), `Spring` (Red &amp; Yellow), `Spikes`, `Checkpoint` (Star Post), `MovingPlatform`, `LightSwitch` (overhead pull-chain beacon), `Ghost` / `Hyudoro` (unhittable darkness phantom), `Debris`, `Explosion`, `Animal` (Blue Flicky &amp; Seal), `Capsule`, `ChaosEmerald`.
+- **Shared Objects (`js/objects/base.js`)**: `Ring`, `LostRing` (32-ring scatter), `Monitor` (Ring, Shield, Speed Shoes, Invincibility, Super, 1-UP), `Spring` (Red &amp; Yellow), `Spikes`, `Checkpoint` (Star Post), `MovingPlatform`, `LightSwitch` (overhead pull-chain beacon), `Ghost` / `Hyudoro` (unhittable darkness phantom), `Debris`, `Explosion`, `Friend` / `Animal` (9 Freed Friends via `js/friends/`), `Capsule` (raised yellow release switch + 10-friend burst), `ChaosEmerald`.
 - **Ice Cap Objects (`js/objects/ice-cap.js`)**: `Icicle` (ceiling drop hazard), `IceWall` (high-speed smashable barrier), `IceBlock`.
 - **Lava Reef Objects (`js/objects/lava-reef.js`)**: `LavaPool` (animated undulating magma with popping bubbles), `LavaGeyser` (idle → telegraph → erupt → subside column), `CrumbleBlock` (shuddering, shattering, and reforming basalt bridge slabs).
 
@@ -495,7 +525,8 @@ js/
 ├── player.js                 # Authentic Sonic Physics Guide movement, slopes, rolling, spindash, Super form
 ├── levels/                   # registry.js, ice-cap.js (Acts 1 & 2), lava-reef.js (Acts 1 & 2)
 ├── sprites/                  # base.js (RLE decoder, shared/switch/ghost sprites), ice-cap.js, lava-reef.js
-├── objects/                  # base.js (shared objects, LightSwitch, Ghost), ice-cap.js, lava-reef.js
+├── objects/                  # base.js (shared objects, Capsule switch, LightSwitch, Ghost), ice-cap.js, lava-reef.js
+├── friends/                  # base.js (G.Friends, G.registerFriend, 5 behaviors) + 9 species modules
 ├── badniks/                  # base.js (Badnik & S3.Badniks), ice-cap.js, lava-reef.js
 ├── bosses/                   # base.js (Boss, BossTrigger & S3.Bosses), ice-cap.js, lava-reef.js
 ├── render.js                 # 320×224 renderer, sky-blue ICZ1, nocturnal ICZ2 blizzard & lighting, LRZ2 darkness/HUD
@@ -505,14 +536,16 @@ js/
 └── game.js                   # 60Hz fixed-timestep loop, 4-act progression, darkness/switch/ghost state machine
 ```
 
-### Adding a New Zone or Character (Built-In `.agents/skills/`)
+### Adding a New Zone, Character, or Friend (Built-In `.agents/skills/`)
 
-To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register via `G.registerLevel`, `G.registerSpriteBuilder`, `G.registerObject`, `G.registerBadnik`, `G.registerBoss`, and `G.extendCharacter`, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the Node tests.
+To add a new zone `<zone-slug>`, create `js/{levels,sprites,objects,badniks,bosses}/<zone-slug>.js`, register via `G.registerLevel`, `G.registerSpriteBuilder`, `G.registerObject`, `G.registerBadnik`, `G.registerBoss`, and `G.extendCharacter`, and append the `<script>` tags to `index.html`, `spritesheet.html`, and the Node tests. To add a new freed friend, drop `js/friends/<slug>.js` calling `G.registerFriend(...)` and wire it after `js/friends/base.js`.
 
-This repository also ships three authoring playbooks under `.agents/skills/`:
+This repository ships five authoring playbooks under `.agents/skills/`:
 - **`.agents/skills/sonic-character-creator`** — 16-color Genesis palettes, 4bpp RLE frame encoding, physics overrides, custom abilities, and HUD icons.
+- **`.agents/skills/sonic-friend-creator`** — Freed animal friends (`js/friends/`), `G.registerFriend`, zone-aware spawning, 5 movement behaviors (`hop`, `flutter`, `fly`, `bounce`, `slide`), and 9-bit Genesis pixel grids.
 - **`.agents/skills/sonic-badnik-creator`** — Badnik state machines, terrain raycasting, dual hitboxes, destruction FX, and spawn syntax.
 - **`.agents/skills/sonic-boss-creator`** — Arena camera locking, multipart Egg Mobile assemblies, hit-flash palettes, debris, escape flight, and capsules.
+- **`.agents/skills/sonic-zone-creator`** — End-to-end zone/act scaffolding, symmetric module wiring, atmosphere flags, and single-file bundle verification.
 
 <details>
   <summary><strong>How the 360° Loops Never Trap Sonic</strong></summary>
@@ -533,7 +566,7 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | File | Role |
 | :--- | :--- |
 | `index.html` | Main game entry point &amp; ordered `<script>` tags (`S3` globals) |
-| `spritesheet.html` | Interactive sprite bank viewer (`?filter=`, `?cols=`, `?scale=`) — 474 sprites |
+| `spritesheet.html` | Interactive sprite bank viewer (`?filter=`, `?cols=`, `?scale=`) — 492 sprites |
 | `soundtest.html` | Interactive 13-track FM/PSG/DAC soundtrack player |
 | `js/core.js` | Shared namespace &amp; math helpers |
 | `js/characters/*.js` | `registry.js` (`S3.Characters`, `S3.extendCharacter`), `sonic.js`, `tails.js`, `robotnik.js` |
@@ -541,7 +574,8 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | `js/player.js` | Profile-driven player physics, slopes, rolling, spindash, Insta-Shield, Super form |
 | `js/levels/*.js` | `registry.js`, `ice-cap.js` (Acts 1 &amp; 2), `lava-reef.js` (Acts 1 &amp; 2) |
 | `js/sprites/*.js` | `base.js` (DOM-free on load; RLE decoder, shared/switch/ghost sprites), `ice-cap.js`, `lava-reef.js` |
-| `js/objects/*.js` | `base.js` (incl. `LightSwitch` &amp; `Ghost`), `ice-cap.js`, `lava-reef.js` |
+| `js/objects/*.js` | `base.js` (incl. `Capsule` switch, `LightSwitch` &amp; `Ghost`), `ice-cap.js`, `lava-reef.js` |
+| `js/friends/*.js` | `base.js` (`G.Friends`, `G.registerFriend`, `G.pickFriend`, `G.spawnFriend`) + 9 species (`flicky`, `seal`, `pocky`, `ricky`, `picky`, `cucky`, `pecky`, `tocky`, `emberfox`) |
 | `js/badniks/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
 | `js/bosses/*.js` | `base.js`, `ice-cap.js` (`Eggmobile`, `EggGlacier`), `lava-reef.js` (`EggCrucible`, `EggCaldera`) |
 | `js/render.js` | 320×224 renderer, sky-blue ICZ1, nocturnal purple/black ICZ2 blizzard &amp; location lighting, LRZ2 darkness cutouts, HUD |
@@ -552,7 +586,7 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | `tools/build_single.js` | Bundles everything into `dist/sonic-agent-maker.html`, `.zip`, and `dist/soundtest.html` |
 | `tools/s3_frames.py` | Re-extracts Sega Genesis S3 frames from `skdisasm` into RLE profile entries |
 | `tools/analyze_reference.py` | Measures tempo, key centre, and bass motion of reference tracks |
-| `test/*.js` | Headless Node.js test suites (364 total assertions) |
+| `test/*.js` | Headless Node.js test suites (408 total assertions) |
 
 </details>
 
@@ -570,13 +604,13 @@ node test/game_test.js && node test/loop_test.js && node test/music_test.js
 
 | Suite | Assertions | Coverage |
 | :--- | :---: | :--- |
-| `test/game_test.js` | **215** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), classic sky-blue ICZ1 (`!night`, `!darkMechanic`), redesigned nocturnal alpine-to-cathedral ICZ2 (`night`, `blizzard`, `!darkMechanic`, `caveMouthX >= 3500`, outdoor `loop1`, 0 switches/ghosts), exclusive LRZ2 Sandopolis darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), 474 sprites &amp; per-zone registries |
+| `test/game_test.js` | **259** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), classic sky-blue ICZ1 (`!night`, `!darkMechanic`), redesigned nocturnal alpine-to-cathedral ICZ2 (`night`, `blizzard`, `!darkMechanic`, `caveMouthX >= 3500`, outdoor `loop1`, 0 switches/ghosts), exclusive LRZ2 Sandopolis darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), spin-dash/rolling ring collection across all 4 acts &amp; loops, Egg Capsule yellow switch landing/depression &amp; 10-friend burst, `js/friends/` 9-species registry/behaviors/zone-filtering/extensibility, and 492 sprites &amp; per-zone registries |
 | `test/loop_test.js` | **52** | Bidirectional 360° loop traversal across all 4 campaign levels (`loop1`, `loop2`), `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
 | `test/music_test.js` | **97** | Cue resolution across all 13 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed, and all Act 1 &amp; Act 2 SFX cues |
 
 ---
 
 > [!NOTE]
-> **Artwork & Audio Attribution.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, ICZ Act 1 end-boss machine), Death Egg, Egg Capsule, Monitors, Penguinator, Star Pointer, Chaos Emeralds, and rescued animals use authentic Sega Genesis *Sonic 3* frames and palettes decoded from the community *Sonic 3 &amp; Knuckles* disassembly (`js/characters/*.js`, `js/sprites/base.js`, `js/sprites/ice-cap.js`). Lava Reef Zone tiles/badniks/bosses, Ice Cap Act 2 `EggGlacier`, pull switches, and Sandopolis-style Hyudoro Ghosts are original 9-bit procedural pixel art. All 13 music tracks (`js/synth.js`, `js/soundtrack.js`) are original Genesis-style FM compositions inspired by the S3&amp;K soundtrack (no SEGA melodies reproduced).
+> **Artwork & Audio Attribution.** Sonic, Super Sonic, Tails, Dr. Robotnik (head, Egg Mobile, ICZ Act 1 end-boss machine), Death Egg, Egg Capsule, Monitors, Penguinator, Star Pointer, Chaos Emeralds, Flicky, and Rocky (Seal) use authentic Sega Genesis *Sonic 3* frames and palettes decoded from the community *Sonic 3 &amp; Knuckles* disassembly (`js/characters/*.js`, `js/sprites/base.js`, `js/sprites/ice-cap.js`, `js/friends/flicky.js`, `js/friends/seal.js`). Lava Reef Zone tiles/badniks/bosses, Ice Cap Act 2 `EggGlacier`, pull switches, Sandopolis-style Hyudoro Ghosts, and Freed Friends Pocky, Ricky, Picky, Cucky, Pecky, Tocky, and Emberfox are original 9-bit procedural pixel art. All 13 music tracks (`js/synth.js`, `js/soundtrack.js`) are original Genesis-style FM compositions inspired by the S3&amp;K soundtrack (no SEGA melodies reproduced).
 >
 > Personal fan project; Sonic, Tails, Dr. Robotnik, and all related Sega Genesis artwork are © SEGA.

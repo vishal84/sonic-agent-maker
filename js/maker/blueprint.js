@@ -890,29 +890,49 @@
     return clean;
   }
 
+  let memZones = [];
+  function getSafeStorage() {
+    try {
+      const s = typeof localStorage !== 'undefined' ? localStorage : null;
+      if (!s) return null;
+      // Probe read access inside try/catch (throws SecurityError in sandboxed iframes)
+      s.getItem(STORAGE_KEY);
+      return s;
+    } catch (e) {
+      return null;
+    }
+  }
+
   const Storage = {
     list() {
-      if (typeof localStorage === 'undefined') return [];
+      const store = getSafeStorage();
+      if (!store) return memZones.slice();
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = store.getItem(STORAGE_KEY);
         const arr = raw ? JSON.parse(raw) : [];
         return Array.isArray(arr) ? arr : [];
-      } catch (e) { return []; }
+      } catch (e) { return memZones.slice(); }
     },
     save(bp) {
       const clean = stripSecrets(sanitizeAndRepair(bp).bp);
       clean.updatedAt = new Date().toISOString();
-      if (typeof localStorage === 'undefined') return clean;
       const list = Storage.list();
       const idx = list.findIndex((z) => z.id === clean.id);
       if (idx >= 0) list[idx] = clean; else list.push(clean);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      memZones = list.slice();
+      const store = getSafeStorage();
+      if (store) {
+        try { store.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      }
       return clean;
     },
     remove(id) {
-      if (typeof localStorage === 'undefined') return false;
       const list = Storage.list().filter((z) => z.id !== id);
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      memZones = list.slice();
+      const store = getSafeStorage();
+      if (store) {
+        try { store.setItem(STORAGE_KEY, JSON.stringify(list)); } catch (e) {}
+      }
       if (G.unregisterCustomLevel) G.unregisterCustomLevel(id);
       return true;
     },

@@ -179,10 +179,23 @@ async function main() {
     const finalVal = G.MakerBlueprint.validateBlueprint(bp);
     assert(finalVal.ok && finalVal.errors.length === 0, 'Iterated zone passes full physics/loop/music validation');
 
-    // Secret stripping & Repo JS Module export
+    // Secret stripping, sandboxed localStorage fallback & Repo JS Module export
     const dirty = Object.assign({ apiKey: 'SECRET-KEY-123' }, bp);
     const cleaned = G.MakerBlueprint.stripSecrets(dirty);
     assert(cleaned.apiKey === undefined, 'stripSecrets removes API keys before save/export');
+    const prevDesc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError: sandboxed iframe'); } });
+    let sbOk = false;
+    try {
+      G.MakerBlueprint.Storage.save(bp);
+      const listed = G.MakerBlueprint.Storage.list();
+      sbOk = Array.isArray(listed) && listed.some((z) => z.id === bp.id);
+      G.MakerBlueprint.Storage.remove(bp.id);
+    } finally {
+      if (prevDesc) Object.defineProperty(globalThis, 'localStorage', prevDesc);
+      else delete globalThis.localStorage;
+    }
+    assert(sbOk, 'Storage falls back cleanly to in-memory store when localStorage getter throws SecurityError');
     const exp = G.MakerBlueprint.exportToRepoModules(bp);
     assert(Object.keys(exp.files).length === 5 && !!exp.files['js/levels/' + exp.slug + '.js'] && !!exp.files['zones/' + exp.slug + '.zone.json'], 'exportToRepoModules produces 5 symmetric zone files');
   }

@@ -147,11 +147,16 @@ ${js}
   window.addEventListener('error', (e) => { hint.textContent = 'ERROR: ' + e.message; });
   S3.FIXED_SCALE = 2;
   const game = window.game = S3.boot(canvas);
-  if (S3.MakerUI) S3.MakerUI.mount(game);
-  const show = () => focusEl.classList.remove('hidden');
+  const show = () => { if (!document.body.classList.contains('s3-maker-open')) focusEl.classList.remove('hidden'); };
   const hide = () => focusEl.classList.add('hidden');
-  const grab = (e) => { if (e) e.preventDefault(); canvas.focus(); hide(); };
+  const grab = (e) => {
+    if (e && e.type === 'pointerdown') e.preventDefault();
+    if (game.audio && game.audio.resume) game.audio.resume();
+    canvas.focus();
+    hide();
+  };
   focusEl.addEventListener('pointerdown', grab);
+  focusEl.addEventListener('click', grab);
   canvas.addEventListener('pointerdown', grab);
   window.addEventListener('focus', hide);
   window.addEventListener('blur', () => {
@@ -159,6 +164,17 @@ ${js}
     if (game.state === 'play' && !game.paused && game.titleCardT < 120) game.paused = true;
   });
   if (document.hasFocus()) { canvas.focus(); hide(); }
+  try {
+    if (S3.MakerUI) {
+      const studio = S3.MakerUI.mount(game);
+      if (studio) {
+        const origOpen = studio.setOpen;
+        studio.setOpen = function (flag) { if (flag) hide(); return origOpen(flag); };
+      }
+    }
+  } catch (err) {
+    console.warn('MakerUI mount warning:', err);
+  }
 
   // 1-Click Copy Complete HTML to Clipboard (bypasses all iframe sandbox download restrictions)
   const btnCopy = document.getElementById('btn-copy');

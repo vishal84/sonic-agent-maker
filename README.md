@@ -8,7 +8,7 @@
 
 <p>
   <strong>An authentic Sega Genesis–style <em>Sonic the Hedgehog 3</em> HTML5 Canvas engine &amp; 4-act multi-zone campaign</strong><br/>
-  Zero dependencies · 320×224 native pixel art · Nocturnal dynamic lighting &amp; Sandopolis-style ghost switches · 4 multi-phase bosses · 13-track FM/PSG/DAC synth soundtrack
+  Zero dependencies · 320×224 native pixel art · Nocturnal Ice Cap Act 2 blizzard &amp; Lava Reef Act 2 ghost switches · 4 multi-phase bosses · 13-track FM/PSG/DAC synth soundtrack
 </p>
 
 <p>
@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Campaign-4_Acts_%C2%B7_4_Bosses-9333EA?style=for-the-badge" alt="4 Acts and 4 Bosses" />
   <img src="https://img.shields.io/badge/Sprites-474_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="474 Sprites" />
   <img src="https://img.shields.io/badge/Audio-13_FM%2FPSG%2FDAC_Tracks-DC2626?style=for-the-badge" alt="13 FM PSG DAC Tracks" />
-  <img src="https://img.shields.io/badge/Tests-358_Passing-16A34A?style=for-the-badge" alt="358 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-364_Passing-16A34A?style=for-the-badge" alt="364 Tests Passing" />
 </p>
 
 <p>
@@ -115,19 +115,19 @@ Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Ac
 <table>
   <tr>
     <td width="50%" align="center" valign="top">
-      <img src="docs/images/zone-ice-cap.png" alt="Ice Cap Zone Act 1 Nocturnal Snow Gameplay" width="100%" />
+      <img src="docs/images/zone-ice-cap.png" alt="Ice Cap Zone Act 1 Classic Sky-Blue Snowboard Gameplay" width="100%" />
       <h3>Act 1 · Ice Cap Zone</h3>
       <p><sub><code>js/levels/ice-cap.js</code> · 7680 × 1536 · 138 BPM C minor</sub></p>
       <p align="left">
-        Carve down a <strong>nocturnal purple &amp; black</strong> snowy mountain ridge under pulsing aurora ribbons and a moonlit <strong>Death Egg</strong>, smash straight through the ice wall into volumetric-lit glacial caverns, blast through two 360° loops, and face Dr. Robotnik's 8-HP ICZ Freezer Machine.
+        Carve down a <strong>classic sky-blue</strong> snowy mountain ridge under cyan-green aurora ribbons and the <strong>Death Egg</strong> (no night tint, no darkness/switches/ghosts), smash straight through the ice wall into blue glacial caverns, blast through two 360° loops, and face Dr. Robotnik's 8-HP ICZ Freezer Machine.
       </p>
     </td>
     <td width="50%" align="center" valign="top">
-      <img src="docs/images/zone-ice-cap-act2.png" alt="Ice Cap Zone Act 2 Dark Cavern LightSwitch and Ghosts" width="100%" />
-      <h3>Act 2 · Ice Cap Zone (Blizzard &amp; Darkness)</h3>
-      <p><sub><code>js/levels/ice-cap.js</code> · 8320 × 1536 · 142 BPM F minor</sub></p>
+      <img src="docs/images/zone-ice-cap-act2.png" alt="Ice Cap Zone Act 2 Nocturnal Purple Blizzard Alpine Gameplay" width="100%" />
+      <h3>Act 2 · Ice Cap Zone (Nocturnal Blizzard)</h3>
+      <p><sub><code>js/levels/ice-cap.js</code> · 8640 × 1536 · 142 BPM F minor</sub></p>
       <p align="left">
-        Fight through a howling 3-layer snow blizzard into pitch-dark amethyst crystal caverns. Pull <strong>7 overhead Light Switches</strong> to keep the darkness at bay and banish haunting spectral <strong>Hyudoro Ghosts</strong> before confronting the 12-HP <strong>EggGlacier</strong>.
+        Race across <strong>nocturnal purple &amp; black</strong> outdoor alpine peaks and suspended ice bridges through a howling 3-layer snow blizzard under purple aurora (no darkness, switches, or ghosts). Blast through an <strong>outdoor Blizzard Loop 1</strong> (<code>caveMouthX: 4300</code>) and 3-tier canyon into the <strong>Amethyst Crystal Cathedral</strong>, clear Loop 2 and 4 stepped glacial terraces, and defeat the 12-HP <strong>EggGlacier</strong>.
       </p>
     </td>
   </tr>
@@ -145,7 +145,7 @@ Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Ac
       <h3>Act 2 · Lava Reef Zone (Haunted Ruins)</h3>
       <p><sub><code>js/levels/lava-reef.js</code> · 8640 × 1536 · 132 BPM E minor</sub></p>
       <p align="left">
-        Navigate ash-choked subterranean volcanic temples where the lights steadily fail. Race between <strong>8 pullable Light Switches</strong> while evading unhittable ghosts, lava basins, and badnik gauntlets on the way to the 12-HP final boss — <strong>EggCaldera</strong>.
+        <strong>Exclusive home of Sandopolis-style darkness &amp; ghosts.</strong> Navigate ash-choked subterranean volcanic temples where the lights steadily fail. Race between <strong>8 pullable Light Switches</strong> while evading unhittable <strong>Hyudoro Ghosts</strong>, lava basins, and badnik gauntlets on the way to the 12-HP final boss — <strong>EggCaldera</strong> (with Phase 2 ash blackout).
       </p>
     </td>
   </tr>
@@ -156,10 +156,9 @@ Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Ac
   <br/>
 
 **Dynamic Location Lighting (`js/render.js` `drawLocationLights`)**
-- **Outdoor Snow Ridge:** Midnight-black to royal-purple night sky, violet/magenta/cyan aurora ribbons, moonlit Death Egg halo, and 3-layer parallax snowfall (ramped to a heavy blizzard in Ice Cap Act 2).
-- **Cavern Mouths:** Angled volumetric cyan-violet light shafts spilling into the cave entrance (`level.caveMouthX`).
-- **Loop Chambers:** Bioluminescent amethyst &amp; ice-cyan crystalline spotlight pools illuminating both 360° loops.
-- **Volcanic Basins:** Warm flickering molten amber uplight rising from Lava Reef pools, crystals, and lava falls.
+- **Ice Cap Act 1 (`!level.night`):** Classic sky-blue gradient, 60 crisp stars, 3-band cyan-green aurora ribbons, un-tinted Death Egg, gentle snowfall, and bright blue ice caverns (no nocturnal wash, darkness, switches, or ghosts).
+- **Ice Cap Act 2 (`level.night === true`, `level.blizzard === true`):** Midnight-black to royal-purple starry night sky, 4-band purple/magenta/cyan aurora, violet-moonlit Death Egg halo, 3-layer howling blizzard, outdoor moonlight shafts tiled across `0..caveMouthX`, volumetric cavern-mouth shafts at `x=4300`, and bioluminescent amethyst &amp; ice-cyan crystal spotlights across the cathedral and both loops.
+- **Lava Reef Zones (`theme: 'lava'`):** Warm flickering molten amber uplight rising from volcanic pools, crystals, and lava falls, plus **exclusive** cached `320×224` offscreen darkness cutouts (`drawDarknessOverlay`) and the top-right `LIGHT` HUD gauge in Lava Reef Act 2 (`darkMechanic: true`).
 
 **Ice Cap Zone Act 1 (`7680 × 1536`)**
 
@@ -174,8 +173,8 @@ Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Ac
 ```
 
 **Act 2 Routes**
-- **Ice Cap Act 2 (`8320 × 1536`):** Blizzard ridge → cave mouth (`x=1400`, darkness begins) → Loop 1 (`r=96`) → upper/lower haunted crystal split (each with its own `LightSwitch`) → Loop 2 (`r=112`) → ascent gauntlet → `EggGlacier` boss arena (with centered overhead `LightSwitch`).
-- **Lava Reef Act 2 (`8640 × 1536`):** Volcanic entry → dark ruins (`x=1100`, darkness begins) → Loop 1 (`r=96`) → upper obsidian temple vs. lower magma catacombs (both lit by pull switches) → Loop 2 (`r=112`) → volcanic shaft → `EggCaldera` boss arena (twin obsidian ledges + centered `LightSwitch`).
+- **Ice Cap Act 2 (`8640 × 1536`, NO darkness/switches/ghosts):** Outdoor nocturnal alpine peaks &amp; suspended ice bridges → **outdoor Blizzard Loop 1** (`cx=2860, r=96`) → 3-tier Frozen Canyon (snowy gorge / smashable `IceWall` speedway / moving-platform skywalk) → crystal cave mouth (`caveMouthX: 4300`) → **Amethyst Crystal Cathedral** rollercoaster &amp; icicle gauntlet → subterranean Cathedral Loop 2 (`cx=5620, r=112`) → 4 stepped glacial terraces → 12-HP `EggGlacier` boss arena (twin elevated ice dodging ledges).
+- **Lava Reef Act 2 (`8640 × 1536`, exclusive darkness/switches/ghosts):** Volcanic entry → dark ruins (`darkStartX: 1100`, darkness begins) → Loop 1 (`r=96`) → upper obsidian temple vs. lower magma catacombs (8 pullable `LightSwitch`es across the stage) → Loop 2 (`r=112`) → volcanic shaft → `EggCaldera` boss arena (twin obsidian ledges + centered `LightSwitch` for Phase 2 ash blackout).
 
 </details>
 
@@ -183,9 +182,9 @@ Play continuously across **Ice Cap Zone Acts 1 &amp; 2** and **Lava Reef Zone Ac
 
 <a id="darkness-switches--ghosts"></a>
 
-## Darkness, Pull Switches & Unhittable Ghosts
+## Darkness, Pull Switches & Unhittable Ghosts (Lava Reef Act 2 Exclusive)
 
-Inspired by *Sonic &amp; Knuckles*' **Sandopolis Zone Act 2** and **Lava Reef Zone**, both Act 2 stages feature a dynamic light-decay and ghost-haunting system (`js/game.js`, `js/objects/base.js`, `js/render.js`):
+Inspired by *Sonic &amp; Knuckles*' **Sandopolis Zone Act 2**, **Lava Reef Zone Act 2** (`darkMechanic: true`) is the exclusive home of the engine's dynamic light-decay and ghost-haunting system — featuring **8 pullable `LightSwitch`es** across the haunted ruins plus `EggCaldera`'s Phase 2 ash blackout (`js/game.js`, `js/objects/base.js`, `js/render.js`). Ice Cap Acts 1 &amp; 2 and Lava Reef Act 1 keep `darkMechanic: false` with zero switches, ghosts, or `LIGHT` HUD gauge:
 
 <div align="center">
   <img src="docs/images/mech-switch-ghosts.png" alt="Pullable LightSwitch and 3-Stage Sandopolis Hyudoro Ghosts" width="460" />
@@ -352,7 +351,7 @@ All enemies extend `G.Badnik` (`js/badniks/base.js`), feature dual vulnerable-bo
 
 ## Boss Encounters (Act 1 & Act 2)
 
-Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with authentic hit-flash palettes, shatters into spinning `Debris`, sends Dr. Robotnik fleeing in the bare Egg Mobile, and drops an **Egg Capsule**. Act 2 bosses escalate to **12 HP**, tighter `24f` invulnerability windows, arena blackouts with live pull switches, and 3 aggressive phases.
+Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with authentic hit-flash palettes, shatters into spinning `Debris`, sends Dr. Robotnik fleeing in the bare Egg Mobile, and drops an **Egg Capsule**. Act 2 bosses escalate to **12 HP**, tighter `24f` invulnerability windows, signature Phase 2 hazards (`EggGlacier`'s Blizzard Cryo-Storm &amp; `CryoBeam`; `EggCaldera`'s ash blackout with a live `LightSwitch`), and 3 aggressive phases.
 
 ### Act 1 Bosses (8 HP)
 
@@ -412,7 +411,7 @@ Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with 
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/images/boss-battle-glacier.png" alt="Ice Cap Act 2 EggGlacier Blackout Boss Battle" width="100%" />
+      <img src="docs/images/boss-battle-glacier.png" alt="Ice Cap Act 2 EggGlacier Phase 2 Blizzard Cryo-Storm Boss Battle" width="100%" />
     </td>
     <td align="center">
       <img src="docs/images/boss-battle-caldera.png" alt="Lava Reef Act 2 EggCaldera Supernova Meltdown Boss Battle" width="100%" />
@@ -423,7 +422,7 @@ Every boss locks the camera into its arena (`BossTrigger`), flashes on hit with 
       <p><sub><code>js/bosses/ice-cap.js</code> · 12 HP · 24f flash · 156 BPM C# minor</sub></p>
       <ul>
         <li><strong>Phase 1 (HP 12–9) — Cryo Prism Barrage:</strong> Guarded by 2 orbiting <code>glacier_prism</code> shields; fires aimed 2-bolt <code>GlacierBolt</code> spreads and drops ceiling <code>GlacierSpike</code> icicles.</li>
-        <li><strong>Phase 2 (HP 8–5) — Blizzard Blackout &amp; CryoBeam:</strong> Plunges the arena into darkness (<code>dimLights</code>) summoning Hyudoro Ghosts while sweeping a floor-skimming <code>CryoBeam</code> laser — pull the centered <code>LightSwitch</code> to relight!</li>
+        <li><strong>Phase 2 (HP 8–5) — Blizzard Cryo-Storm &amp; CryoBeam:</strong> Blasts howling cryo gusts and razor <code>BlizzardShard</code> flurries across the arena while sweeping a floor-skimming <code>CryoBeam</code> laser (no darkness, switches, or ghosts) — use the twin elevated ice ledges to dodge and counter!</li>
         <li><strong>Phase 3 (HP 4–1) — Absolute Zero Overdrive:</strong> Shatters its prisms into debris, ignites <code>glacier_hull_hot</code>, fires 6-way radial frost novas, and executes fast low ramming dives.</li>
       </ul>
     </td>
@@ -499,7 +498,7 @@ js/
 ├── objects/                  # base.js (shared objects, LightSwitch, Ghost), ice-cap.js, lava-reef.js
 ├── badniks/                  # base.js (Badnik & S3.Badniks), ice-cap.js, lava-reef.js
 ├── bosses/                   # base.js (Boss, BossTrigger & S3.Bosses), ice-cap.js, lava-reef.js
-├── render.js                 # 320×224 renderer, nocturnal purple snow, location lighting, darkness cutouts, HUD
+├── render.js                 # 320×224 renderer, sky-blue ICZ1, nocturnal ICZ2 blizzard & lighting, LRZ2 darkness/HUD
 ├── synth.js                  # YM2612 FM + SN76489 PSG + DAC sound-chip engine
 ├── soundtrack.js             # FM/PSG patches, chord charts, MML melodies (13 tracks)
 ├── audio.js                  # Web Audio PCM bank & SFX synthesizer
@@ -545,15 +544,15 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | `js/objects/*.js` | `base.js` (incl. `LightSwitch` &amp; `Ghost`), `ice-cap.js`, `lava-reef.js` |
 | `js/badniks/*.js` | `base.js`, `ice-cap.js`, `lava-reef.js` |
 | `js/bosses/*.js` | `base.js`, `ice-cap.js` (`Eggmobile`, `EggGlacier`), `lava-reef.js` (`EggCrucible`, `EggCaldera`) |
-| `js/render.js` | 320×224 renderer, purple/black night Ice Cap, location lighting, darkness cutouts, HUD |
+| `js/render.js` | 320×224 renderer, sky-blue ICZ1, nocturnal purple/black ICZ2 blizzard &amp; location lighting, LRZ2 darkness cutouts, HUD |
 | `js/synth.js` | YM2612 FM, SN76489 PSG, DAC drums, song compiler &amp; offline renderer |
 | `js/soundtrack.js` | Patches, 13 original tracks, and reference BPM/key measurements |
 | `js/audio.js` | Web Audio playback, background PCM rendering, SFX synthesis |
-| `js/game.js` | Fixed-step simulation loop, 4-act campaign, darkness/switch/ghost state machine |
+| `js/game.js` | Fixed-step simulation loop, 4-act campaign, Lava Reef Act 2 darkness/switch/ghost state machine |
 | `tools/build_single.js` | Bundles everything into `dist/sonic-agent-maker.html`, `.zip`, and `dist/soundtest.html` |
 | `tools/s3_frames.py` | Re-extracts Sega Genesis S3 frames from `skdisasm` into RLE profile entries |
 | `tools/analyze_reference.py` | Measures tempo, key centre, and bass motion of reference tracks |
-| `test/*.js` | Headless Node.js test suites (358 total assertions) |
+| `test/*.js` | Headless Node.js test suites (364 total assertions) |
 
 </details>
 
@@ -571,7 +570,7 @@ node test/game_test.js && node test/loop_test.js && node test/music_test.js
 
 | Suite | Assertions | Coverage |
 | :--- | :---: | :--- |
-| `test/game_test.js` | **209** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), 474 sprites &amp; per-zone registries |
+| `test/game_test.js` | **215** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), classic sky-blue ICZ1 (`!night`, `!darkMechanic`), redesigned nocturnal alpine-to-cathedral ICZ2 (`night`, `blizzard`, `!darkMechanic`, `caveMouthX >= 3500`, outdoor `loop1`, 0 switches/ghosts), exclusive LRZ2 Sandopolis darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), 474 sprites &amp; per-zone registries |
 | `test/loop_test.js` | **52** | Bidirectional 360° loop traversal across all 4 campaign levels (`loop1`, `loop2`), `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
 | `test/music_test.js` | **97** | Cue resolution across all 13 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed, and all Act 1 &amp; Act 2 SFX cues |
 

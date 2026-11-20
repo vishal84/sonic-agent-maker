@@ -127,8 +127,10 @@
     setCheckpoint(cp) { this.checkpoint = { x: cp.x, y: cp.y - 20, id: cp.id, time: this.time }; }
     killBadnik(obj, p) {
       obj.destroy();
+      const fy = obj.cy !== undefined ? obj.cy : obj.y - 12;
       this.add(new G.Objects.Explosion(this, obj.x, obj.cy !== undefined ? obj.cy : (obj.yy !== undefined ? obj.yy : obj.y - 12)));
-      this.add(new G.Objects.Animal(this, obj.x, obj.cy !== undefined ? obj.cy : obj.y - 12));
+      if (G.spawnFriend) this.add(G.spawnFriend(this, obj.x, fy, { zone: this.level && this.level.theme }));
+      else this.add(new G.Objects.Animal(this, obj.x, fy));
       const chain = p.chain = (p.chain || 0) + 1;
       const pts = chain === 1 ? 100 : chain === 2 ? 200 : chain === 3 ? 500 : chain < 16 ? 1000 : 10000;
       this.addScore(pts); this.sfx('badnik');

@@ -254,9 +254,10 @@
   //   Phase 1 (HP 12..9): Cryo Prism Barrage — brisk patrol with 2 orbiting
   //                       cryo prism shields, aimed 2-bolt GlacierBolt spreads,
   //                       telegraphed ceiling GlacierSpike lances, low swoops.
-  //   Phase 2 (HP 8..5):  Blizzard Blackout & Freeze Beam — calls dimLights(40)
-  //                       to plunge arena into violet gloom, charges and sweeps
-  //                       a floor-skimming CryoBeam laser + tight swoop dives.
+  //   Phase 2 (HP 8..5):  Blizzard Cryo-Storm — blasts intense blowing ice-shard
+  //                       flurries (BlizzardShards + howling cryo gusts) across
+  //                       the arena while charging & sweeping a floor-skimming
+  //                       CryoBeam laser + faster prism dive-swoops (NO darkness!).
   //   Phase 3 (HP 4..1):  Absolute Zero Overdrive — shatters both cryo prisms
   //                       into spinning Debris + explosions, switches hull to
   //                       glacier_hull_hot, unleashes 6-way radial GlacierBolt
@@ -265,6 +266,76 @@
   const TAU = Math.PI * 2;
   const CRYO_COLORS = ['#24D8FC', '#90FCFC', '#FCFCFC', '#906CB4', '#6C4890'];
   const BEAM_COLORS = ['#24D8FC', '#90FCFC', '#FCFCFC', '#FC48B4'];
+
+  // --------------------------------------------------------- BlizzardShard --
+  // Phase 2 wind-driven razor ice shard blasted across the arena during the Cryo-Storm.
+  class BlizzardShard extends BaseObj {
+    constructor(game, x, y, xsp, ysp, boss) {
+      super(game, x, y);
+      this.xsp = xsp;
+      this.ysp = ysp;
+      this.boss = boss || null;
+      this.t = 0;
+      this.life = 140;
+      this.always = true;
+      this.z = 4;
+    }
+
+    shatter() {
+      if (this.dead) return;
+      G.shards(this.game, this.x, this.y, 4, CRYO_COLORS, {
+        w: 6, h: 6, speed: 1.5, up: 1.0, size: 2,
+      });
+      this.destroy();
+    }
+
+    update() {
+      const g = this.game;
+      if (this.boss && (this.boss.dead || this.boss.state === 'defeated' || this.boss.state === 'escape')) {
+        this.shatter();
+        return;
+      }
+      this.t++;
+      this.x += this.xsp;
+      this.y += this.ysp;
+      if (--this.life <= 0) {
+        this.destroy();
+        return;
+      }
+      const A = (this.boss && this.boss.arena) || g.bossArena;
+      if (A) {
+        if (this.x < A.x1 - 14 || this.x > A.x2 + 14 || this.y < (A.ceilY || A.floorY - 224) - 16 || this.y >= A.floorY) {
+          this.shatter();
+          return;
+        }
+      }
+      for (const p of this.players) {
+        if (!p.protected && hitsPlayer(p, this.x, this.y, 5, 3)) {
+          p.takeDamage(this.x, g);
+          g.sfx('freeze');
+          this.shatter();
+          return;
+        }
+      }
+    }
+
+    draw(ctx) {
+      const x = Math.round(this.x), y = Math.round(this.y);
+      const dir = this.xsp >= 0 ? 1 : -1;
+      const pulse = (this.t >> 1) & 1;
+      // Trailing frosted wind streak
+      ctx.fillStyle = 'rgba(144, 252, 252, 0.55)';
+      ctx.fillRect(dir > 0 ? x - 11 : x + 4, y - 1, 7, 2);
+      // Faceted Genesis ice-shard spearhead
+      ctx.fillStyle = '#004890';
+      ctx.fillRect(x - 5, y - 3, 10, 6);
+      ctx.fillStyle = pulse ? '#90FCFC' : '#24D8FC';
+      ctx.fillRect(x - 4, y - 2, 8, 4);
+      ctx.fillStyle = '#FCFCFC';
+      ctx.fillRect(dir > 0 ? x : x - 4, y - 1, 4, 2);
+      ctx.fillRect(dir > 0 ? x + 4 : x - 6, y - 1, 2, 2);
+    }
+  }
 
   // ----------------------------------------------------------- GlacierBolt --
   class GlacierBolt extends BaseObj {
@@ -518,6 +589,8 @@
       // Phase 1 / 2 / 3 attack trackers
       this.emitterCharge = 0;
       this.overdrive = false;
+      this.stormWind = 0;     // 0..1 intensity of Phase 2 Blizzard Cryo-Storm flurry
+      this.windDir = -1;      // horizontal gust direction across arena
       this.swoopStartY = this.baseY;
       this.sweepSide = 1;     // +1 starts right & sweeps left, -1 starts left & sweeps right
       this.beamCycles = 0;
@@ -527,6 +600,7 @@
       // Owned arena projectiles & hazards
       this.bolts = [];
       this.spikes = [];
+      this.stormShards = [];
       this.beam = null;
     }
 
@@ -604,6 +678,32 @@
       }
     }
 
+    fireBlizzardFlurry(dir, heights, speed) {
+      const g = this.game;
+      const sx = dir > 0 ? this.x1 + 8 : this.x2 - 8;
+      this.stormShards = this.stormShards.filter((sh) => !sh.dead);
+      while (this.stormShards.length > 4) this.stormShards.shift().shatter();
+      for (let i = 0; i < heights.length; i++) {
+        const sy = this.floorY - heights[i];
+        const shard = new BlizzardShard(g, sx - dir * i * 18, sy, dir * speed, 0.16 + i * 0.04, this);
+        this.stormShards.push(shard);
+        g.add(shard);
+      }
+      // Blowing frost burst particles swept sideways across the arena
+      G.shards(g, sx, this.floorY - 84, 8, CRYO_COLORS, {
+        w: 12, h: 96, speed: 1.4, up: 0.4, vx: dir * 3.6, g: 0.03, size: 2,
+      });
+    }
+
+    emitStormGust(dir) {
+      const g = this.game;
+      const sx = dir > 0 ? this.x1 + 6 : this.x2 - 6;
+      const sy = this.floorY - 24 - Math.random() * 140;
+      G.shards(g, sx, sy, 2, CRYO_COLORS, {
+        w: 10, h: 24, speed: 0.9, up: 0.1, vx: dir * 4.4, g: 0.02, size: 2,
+      });
+    }
+
     clearHazards() {
       if (this.beam && !this.beam.dead) this.beam.destroy();
       this.beam = null;
@@ -611,6 +711,8 @@
       this.bolts.length = 0;
       for (const sp of this.spikes) if (!sp.dead) sp.shatter(true);
       this.spikes.length = 0;
+      for (const sh of this.stormShards) if (!sh.dead) sh.shatter();
+      this.stormShards.length = 0;
     }
 
     shatterPrisms() {
@@ -632,15 +734,16 @@
     enterPhase2() {
       const g = this.game;
       this.phase = 2;
-      this.state = 'blackout_charge';
+      this.state = 'storm_charge';
       this.t = 0;
       this.emitterCharge = 1;
       this.beamCycles = 0;
       this.sweepSide = this.x >= this.midX ? 1 : -1;
-      // Plunge the boss arena into dark violet gloom (arena LightSwitch restores light!)
-      if (g.dimLights) g.dimLights(40);
+      this.windDir = -this.sweepSide;
+      this.stormWind = 0.55;
+      // Unleash Phase 2 Blizzard Cryo-Storm flurry (NO darkness/blackout/ghosts!)
       g.sfx('freeze');
-      G.shards(g, this.x, this.y + 10, 14, CRYO_COLORS, { w: 40, h: 24, speed: 2.6, up: 2.2 });
+      G.shards(g, this.x, this.y + 10, 16, CRYO_COLORS, { w: 44, h: 28, speed: 2.8, up: 2.0, vx: this.windDir * 2.2 });
     }
 
     enterPhase3() {
@@ -651,6 +754,8 @@
       this.overdrive = true;
       this.emitterCharge = 1;
       if (this.beam && !this.beam.dead) { this.beam.destroy(); this.beam = null; }
+      for (const sh of this.stormShards) if (!sh.dead) sh.shatter();
+      this.stormShards.length = 0;
       // Shatter both orbiting cryo prisms into spinning Debris + explosions!
       this.shatterPrisms();
     }
@@ -661,8 +766,11 @@
       this.phaseT++;
       if (this.flash > 0) this.flash--;
 
+      const stormActive = this.phase === 2 && this.state !== 'defeated' && this.state !== 'escape';
+      this.stormWind = clamp(this.stormWind + (stormActive ? 0.04 : -0.04), 0, 1);
+
       if (this.prismsActive) {
-        this.prismAngle = (this.prismAngle + (this.phase === 2 ? 0.068 : 0.055)) % TAU;
+        this.prismAngle = (this.prismAngle + (this.phase === 2 ? 0.078 : 0.055)) % TAU;
         if (this.prismRadius < 44) {
           this.prismRadius = Math.min(44, this.prismRadius + 0.85);
         }
@@ -733,17 +841,23 @@
           break;
         }
 
-        // ---------------- Phase 2: Blizzard Blackout & Freeze Beam --------
-        case 'blackout_charge': {
+        // ---------------- Phase 2: Blizzard Cryo-Storm & Freeze Beam ------
+        case 'storm_charge': {
           this.emitterCharge = 1;
           const targetX = this.sweepSide > 0 ? this.x2 - 54 : this.x1 + 54;
           const targetY = this.floorY - 90;
           this.x += clamp(targetX - this.x, -3.2, 3.2);
           this.y += (targetY - this.y) * 0.14;
           this.dir = -this.sweepSide;
+          this.windDir = this.dir;
           this.facing = this.dir;
 
           if (this.t === 14) g.sfx('beam');
+          if (this.t === 18) {
+            this.fireBlizzardFlurry(this.windDir, [42, 98], 3.0);
+            g.sfx('freeze');
+          }
+          if ((this.t % 4) === 0) this.emitStormGust(this.windDir);
           if ((this.t % 6) === 0) {
             G.shards(g, this.x, this.y + 30, 2, BEAM_COLORS, { w: 12, h: 6, speed: 1.2, up: 0.4, g: 0.03, size: 2 });
           }
@@ -759,9 +873,12 @@
           this.emitterCharge = 1;
           this.x += this.dir * 2.55;
           this.y = (this.floorY - 88) + Math.sin(this.t * 0.14) * 3;
+          this.windDir = this.dir;
           this.facing = this.dir;
 
-          if (this.t === 36) this.dropSpikePair();
+          if ((this.t % 3) === 0) this.emitStormGust(this.windDir);
+          if (this.t === 26) this.fireBlizzardFlurry(this.windDir, [82, 134], 3.2);
+          if (this.t === 44) this.dropSpikePair();
 
           const hitEdge = (this.dir < 0 && this.x <= this.x1 + 48) || (this.dir > 0 && this.x >= this.x2 - 48);
           if (hitEdge || this.t >= 76) {
@@ -777,33 +894,31 @@
         }
 
         case 'phase2_dive': {
-          // Tighter, faster swoop dive down to floorY - 78
+          // Faster prism dive-swoop down to floorY - 78 amid howling ice gusts
           this.emitterCharge = 0;
           const lowY = this.floorY - 78;
-          const d1 = 18, d2 = d1 + 46, d3 = d2 + 18;
+          const d1 = 16, d2 = d1 + 44, d3 = d2 + 16;
+          if ((this.t % 6) === 0) this.emitStormGust(this.windDir);
           if (this.t <= d1) {
             const k = this.t / d1;
             this.y = this.swoopStartY + (lowY - this.swoopStartY) * (1 - (1 - k) * (1 - k));
           } else if (this.t <= d2) {
-            this.y = lowY + Math.sin((this.t - d1) * 0.2) * 2;
+            this.y = lowY + Math.sin((this.t - d1) * 0.22) * 2;
           } else if (this.t <= d3) {
-            const k = (this.t - d2) / 18;
+            const k = (this.t - d2) / 16;
             this.y = lowY + ((this.floorY - 94) - lowY) * (k * k);
           } else {
             this.beamCycles++;
             this.sweepSide = -this.sweepSide;
-            if (this.beamCycles % 2 === 0 && g.dimLights && (g.lightLevel === undefined || g.lightLevel > 0.65)) {
-              g.dimLights(40);
-            }
-            this.state = 'blackout_charge';
+            this.state = 'storm_charge';
             this.t = 0;
             break;
           }
           if (this.t <= d2 && s && !s.dead) {
-            this.x += clamp(s.x - this.x, -1.85, 1.85);
+            this.x += clamp(s.x - this.x, -2.05, 2.05);
             if (Math.abs(s.x - this.x) > 8) this.facing = sgn(s.x - this.x);
           }
-          if (this.t === 38) {
+          if (this.t === 34) {
             this.fireAimedSpread(2, 0.50, 3.4);
           }
           this.x = clamp(this.x, this.x1 + 48, this.x2 - 48);
@@ -954,7 +1069,6 @@
       }
 
       if (this.hp <= 4 && this.phase < 3) {
-        if (this.phase < 2 && g.dimLights) g.dimLights(40);
         this.enterPhase3();
       } else if (this.hp <= 8 && this.phase < 2) {
         this.enterPhase2();
@@ -1026,13 +1140,32 @@
         return;
       }
 
+      // Phase 2 Blizzard Cryo-Storm howling wind streaks across the arena
+      if (this.stormWind > 0.02) {
+        const aw = this.x2 - this.x1, ah = this.floorY - this.ceilY;
+        const f = this.game.frame;
+        ctx.save();
+        ctx.globalAlpha = 0.42 * this.stormWind;
+        for (let i = 0; i < 18; i++) {
+          const spd = 4.2 + (i % 4) * 1.3;
+          const rawX = (i * 53 + f * spd * this.windDir) % aw;
+          const sx = this.x1 + ((rawX + aw) % aw);
+          const sy = this.ceilY + 12 + ((i * 37 + f * 1.1) % Math.max(32, ah - 20));
+          const len = 10 + (i % 3) * 6;
+          ctx.fillStyle = (i % 3 === 0) ? '#90FCFC' : (i % 3 === 1 ? '#FCFCFC' : '#D8B4FC');
+          ctx.fillRect(Math.round(sx), Math.round(sy), len, 1);
+          if ((i & 1) === 0) ctx.fillRect(Math.round(sx + this.windDir * 3), Math.round(sy + 1), Math.max(4, len - 5), 1);
+        }
+        ctx.restore();
+      }
+
       // Bottom cryogenic freeze-beam emitter
-      const emJitter = this.state === 'blackout_charge' ? ((this.t & 2) ? 1 : -1) : 0;
+      const emJitter = this.state === 'storm_charge' ? ((this.t & 2) ? 1 : -1) : 0;
       const emName = (this.emitterCharge ? 'glacier_emitter_charge' : 'glacier_emitter') + fl;
       G.blit(ctx, emName, this.x + emJitter, this.y + 24, { flip: f });
 
       // Main armored cryogenic hull (switches to glowing glacier_hull_hot in Phase 3 Overdrive!)
-      const hotHull = this.overdrive || (this.state === 'blackout_charge' && ((this.game.frame >> 2) & 1));
+      const hotHull = this.overdrive || (this.state === 'storm_charge' && ((this.game.frame >> 2) & 1));
       G.blit(ctx, (hotHull ? 'glacier_hull_hot' : 'glacier_hull') + fl, this.x, this.y, { flip: f });
 
       // Authentic S3K Egg Mobile cockpit & animated Robotnik head
@@ -1062,6 +1195,7 @@
   if (G.Objects) {
     G.Objects.EggGlacier = EggGlacier;
     G.Objects.GlacierBolt = GlacierBolt;
+    G.Objects.BlizzardShard = BlizzardShard;
     G.Objects.CryoBeam = CryoBeam;
     G.Objects.GlacierSpike = GlacierSpike;
   }

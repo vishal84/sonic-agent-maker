@@ -25,6 +25,84 @@
   }
   function iceTile() {
     return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#5c8cf0'; x.fillRect(0, 0, w, h);
+      // crystalline blocks
+      for (let by = 0; by < h; by += 16) for (let bx = 0; bx < w; bx += 32) {
+        const ox = (by / 16) % 2 ? 16 : 0, k = G.hash(bx + ox, by);
+        x.fillStyle = k < 0.5 ? '#6898f4' : '#5484ec'; x.fillRect(bx + ox, by, 31, 15);
+        x.fillStyle = '#88b4ff'; x.fillRect(bx + ox, by, 31, 1); x.fillRect(bx + ox, by, 1, 15);
+        x.fillStyle = '#3c64c8'; x.fillRect(bx + ox, by + 15, 32, 1); x.fillRect(bx + ox + 31, by, 1, 16);
+        if (k > 0.6) { x.fillStyle = '#a8d4ff'; x.fillRect(bx + ox + 4, by + 3, 6, 1); x.fillRect(bx + ox + 6, by + 5, 3, 1); }
+      }
+      speckle(x, w, h, 24, '#c8e8ff', 3, 1);
+    });
+  }
+  function snowTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#e4f0ff'; x.fillRect(0, 0, w, h);
+      speckle(x, w, h, 60, '#cfe0f8', 11, 2); speckle(x, w, h, 40, '#ffffff', 5, 1); speckle(x, w, h, 14, '#b8cff0', 9, 1);
+    });
+  }
+  function rockTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#24306c'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 10; i++) {
+        const px = Math.floor(G.hash(i, 21) * w), py = Math.floor(G.hash(i, 33) * h), pw = 8 + Math.floor(G.hash(i, 2) * 20), ph = 6 + Math.floor(G.hash(i, 3) * 12);
+        x.fillStyle = i % 2 ? '#2a3a7c' : '#1e2a60'; x.fillRect(px, py, pw, ph);
+        x.fillStyle = '#34488c'; x.fillRect(px, py, pw, 1);
+      }
+      speckle(x, w, h, 16, '#4c68b0', 17, 1); speckle(x, w, h, 6, '#9cc8ff', 19, 1);
+    });
+  }
+  function caveTile() {
+    return tile(256, 256, (x, w, h) => {
+      x.fillStyle = '#16204e'; x.fillRect(0, 0, w, h);
+      // tall ice pillars
+      for (let i = 0; i < 6; i++) {
+        const px = 10 + i * 42 + Math.floor(G.hash(i, 1) * 10), pw = 10 + Math.floor(G.hash(i, 2) * 12);
+        x.fillStyle = '#1d2c66'; x.fillRect(px, 0, pw, h);
+        x.fillStyle = '#28408a'; x.fillRect(px + 2, 0, 2, h);
+        x.fillStyle = '#121a40'; x.fillRect(px + pw - 2, 0, 2, h);
+        for (let y = 20; y < h; y += 48 + (i % 3) * 8) { x.fillStyle = '#34549c'; x.fillRect(px + 3, y, pw - 6, 2); }
+      }
+      // hanging crystals and strata
+      for (let i = 0; i < 12; i++) {
+        const px = Math.floor(G.hash(i, 5) * w), py = Math.floor(G.hash(i, 6) * h), s = 4 + Math.floor(G.hash(i, 7) * 6);
+        x.fillStyle = '#3458a8'; x.beginPath(); x.moveTo(px - s / 2, py); x.lineTo(px + s / 2, py); x.lineTo(px, py + s * 2); x.closePath(); x.fill();
+        x.fillStyle = '#5a84d8'; x.fillRect(px - 1, py, 1, s);
+      }
+      speckle(x, w, h, 50, '#243a80', 23, 2);
+    });
+  }
+  function mountainTile() {
+    return tile(512, 160, (x, w, h) => {
+      const ridge = (base, amp, col, cap, seed) => {
+        x.fillStyle = col; x.beginPath(); x.moveTo(0, h);
+        const pts = [];
+        for (let i = 0; i <= 16; i++) { const px = i * 32, k = G.hash(i % 16, seed); const py = base - amp * (0.3 + 0.7 * k) * (i % 2 ? 1 : 0.55); pts.push([px, py]); }
+        for (const p of pts) x.lineTo(p[0], p[1]);
+        x.lineTo(w, h); x.closePath(); x.fill();
+        x.strokeStyle = cap; x.lineWidth = 2; x.beginPath(); x.moveTo(pts[0][0], pts[0][1]); for (const p of pts) x.lineTo(p[0], p[1]); x.stroke();
+      };
+      ridge(130, 90, '#6c88d8', '#dde8ff', 1);
+      ridge(150, 70, '#4e68c0', '#c0d4ff', 2);
+    });
+  }
+  function cliffTile() {
+    return tile(384, 200, (x, w, h) => {
+      for (let i = 0; i < 7; i++) {
+        const px = i * 56 + Math.floor(G.hash(i, 41) * 16), pw = 24 + Math.floor(G.hash(i, 42) * 24), ph = 60 + Math.floor(G.hash(i, 43) * 120);
+        x.fillStyle = '#3a52a8'; x.fillRect(px, h - ph, pw, ph);
+        x.fillStyle = '#4e6cc8'; x.fillRect(px, h - ph, 3, ph);
+        x.fillStyle = '#c8dcff'; x.fillRect(px - 2, h - ph - 3, pw + 4, 4);
+        x.fillStyle = '#2c4090'; x.fillRect(px + pw - 4, h - ph, 4, ph);
+      }
+    });
+  }
+
+  // ---------------------------------------- nocturnal snow textures (ICZ 2) --
+  function nightIceTile() {
+    return tile(64, 64, (x, w, h) => {
       x.fillStyle = '#3c56c8'; x.fillRect(0, 0, w, h);
       // crystalline nighttime blocks with violet-cyan specular edges
       for (let by = 0; by < h; by += 16) for (let bx = 0; bx < w; bx += 32) {
@@ -38,13 +116,13 @@
       speckle(x, w, h, 10, '#c8a8ff', 7, 1);
     });
   }
-  function snowTile() {
+  function nightSnowTile() {
     return tile(64, 64, (x, w, h) => {
       x.fillStyle = '#e4dcff'; x.fillRect(0, 0, w, h);
       speckle(x, w, h, 56, '#cab8ee', 11, 2); speckle(x, w, h, 42, '#ffffff', 5, 1); speckle(x, w, h, 18, '#a690dc', 9, 1);
     });
   }
-  function rockTile() {
+  function nightRockTile() {
     return tile(64, 64, (x, w, h) => {
       x.fillStyle = '#14092c'; x.fillRect(0, 0, w, h);
       for (let i = 0; i < 12; i++) {
@@ -56,7 +134,7 @@
       speckle(x, w, h, 18, '#522b8e', 17, 1); speckle(x, w, h, 8, '#a4d8ff', 19, 1);
     });
   }
-  function caveTile() {
+  function nightCaveTile() {
     return tile(256, 256, (x, w, h) => {
       x.fillStyle = '#090416'; x.fillRect(0, 0, w, h);
       // deep purple-black subterranean strata
@@ -90,7 +168,7 @@
       speckle(x, w, h, 10, '#88d8ff', 31, 1);
     });
   }
-  function mountainTile() {
+  function nightMountainTile() {
     return tile(512, 160, (x, w, h) => {
       const ridge = (base, amp, col, hi, shadow, cap, seed) => {
         x.fillStyle = col; x.beginPath(); x.moveTo(0, h);
@@ -112,7 +190,7 @@
       speckle(x, w, h, 36, '#522b8e', 37, 1);
     });
   }
-  function cliffTile() {
+  function nightCliffTile() {
     return tile(384, 200, (x, w, h) => {
       for (let i = 0; i < 7; i++) {
         const px = i * 56 + Math.floor(G.hash(i, 41) * 16), pw = 24 + Math.floor(G.hash(i, 42) * 24), ph = 60 + Math.floor(G.hash(i, 43) * 120);
@@ -494,15 +572,17 @@
     }
     return false;
   }
-  const EDGE_COL = { snow: '#b8a4e0', rock: '#0b051a', ice: '#1d1852' };
+  const EDGE_COL = { snow: '#a8c0e8', rock: '#101838', ice: '#2848a8' };
+  const NIGHT_EDGE_COL = { snow: '#b8a4e0', rock: '#0b051a', ice: '#1d1852' };
   const LAVA_EDGE_COL = { basalt: '#120810', magma_rock: '#401008', obsidian: '#0c0814', rock: '#140a10', lava_rock: '#140a10' };
   function buildDeco(level) {
-    const isLava = level.theme === 'lava';
+    const isLava = level.theme === 'lava', isNight = !isLava && !!level.night;
+    const edgeMap = isLava ? LAVA_EDGE_COL : (isNight ? NIGHT_EDGE_COL : EDGE_COL);
     const caps = [], teeth = [], frost = [], crystals = [], edges = [], lavaFalls = [];
     for (const p of level.polys) {
       if (!p.render) continue;
       const pts = p.pts, n = pts.length;
-      const edgeCol = isLava ? (LAVA_EDGE_COL[p.kind] || LAVA_EDGE_COL.basalt) : (EDGE_COL[p.kind] || EDGE_COL.ice);
+      const edgeCol = edgeMap[p.kind] || (isLava ? LAVA_EDGE_COL.basalt : edgeMap.ice);
       for (let i = 0; i < n; i++) {
         const a = pts[i], b = pts[(i + 1) % n];
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
@@ -518,7 +598,9 @@
             caps.push({ pts: cpts, col: isObs ? '#684480' : '#5c2c2c', col2: isObs ? '#ffa038' : '#d85820', bbox: bb(cpts) });
           } else {
             const th = p.kind === 'snow' ? 6 : 4;
-            caps.push({ pts: [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]], col: p.kind === 'snow' ? '#f4eeff' : '#dceaff', col2: p.kind === 'snow' ? '#d4c0ff' : '#9488e8', bbox: bb([a, b]) });
+            const col = isNight ? (p.kind === 'snow' ? '#f4eeff' : '#dceaff') : (p.kind === 'snow' ? '#ffffff' : '#dcecff');
+            const col2 = isNight ? (p.kind === 'snow' ? '#d4c0ff' : '#9488e8') : (p.kind === 'snow' ? '#e8f4ff' : '#9cc4ff');
+            caps.push({ pts: [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]], col, col2, bbox: bb([a, b]) });
           }
         } else if (ny > 0.6 && p.kind !== 'snow') {
           frost.push({ pts: [a, b, [b[0] - nx * 3, b[1] - ny * 3], [a[0] - nx * 3, a[1] - ny * 3]], bbox: bb([a, b]) });
@@ -538,10 +620,17 @@
         const s = c.size || 12, k = G.hash(c.x, c.y);
         const tris = [];
         const spire = (ox, hgt, wd, col, col2) => tris.push({ pts: [[c.x + ox - wd, c.y], [c.x + ox + wd, c.y], [c.x + ox + wd * 0.2, c.y - hgt]], col, col2 });
-        spire(-s * 0.6, s * 0.9, s * 0.3, '#6c40c4', '#d0a8ff');
-        spire(s * 0.5, s * 0.7, s * 0.25, '#4c8cf0', '#a8e4ff');
-        spire(k * 2 - 1, s * 1.4, s * 0.38, '#8cc8ff', '#f0e8ff');
-        crystals.push({ tris, glow: true, glowIce: true, cx: c.x, cy: c.y - s * 0.55, r: s * 1.15, bbox: { x1: c.x - s * 1.2, y1: c.y - s * 1.6, x2: c.x + s * 1.2, y2: c.y + 2 } });
+        if (isNight) {
+          spire(-s * 0.6, s * 0.9, s * 0.3, '#6c40c4', '#d0a8ff');
+          spire(s * 0.5, s * 0.7, s * 0.25, '#4c8cf0', '#a8e4ff');
+          spire(k * 2 - 1, s * 1.4, s * 0.38, '#8cc8ff', '#f0e8ff');
+          crystals.push({ tris, glow: true, glowIce: true, cx: c.x, cy: c.y - s * 0.55, r: s * 1.15, bbox: { x1: c.x - s * 1.2, y1: c.y - s * 1.6, x2: c.x + s * 1.2, y2: c.y + 2 } });
+        } else {
+          spire(-s * 0.6, s * 0.9, s * 0.3, '#78b8ff', '#c8ecff');
+          spire(s * 0.5, s * 0.7, s * 0.25, '#58a0f8', '#b0e0ff');
+          spire(k * 2 - 1, s * 1.4, s * 0.38, '#90ccff', '#e8f8ff');
+          crystals.push({ tris, bbox: { x1: c.x - s, y1: c.y - s * 1.5, x2: c.x + s, y2: c.y } });
+        }
       } else if (c.type === 'lava_crystal') {
         const s = c.size || 14, k = G.hash(c.x, c.y);
         const tris = [];
@@ -559,9 +648,9 @@
     }
     return {
       caps, teeth, frost, crystals, edges, lavaFalls,
-      frostCol: isLava ? '#882818' : '#b8a8f0',
-      teethFill: isLava ? '#381c24' : '#9ed8ff',
-      teethStroke: isLava ? '#783020' : '#462490',
+      frostCol: isLava ? '#882818' : (isNight ? '#b8a8f0' : '#b8dcff'),
+      teethFill: isLava ? '#381c24' : (isNight ? '#9ed8ff' : '#a0e0ff'),
+      teethStroke: isLava ? '#783020' : (isNight ? '#462490' : '#3c78d8'),
     };
   }
   function bb(pts) { let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity; for (const p of pts) { x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]); x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]); } return { x1, y1, x2, y2 }; }
@@ -587,20 +676,31 @@
         obsidian: c.createPattern(obsidianTile(), 'repeat'),
         lava_rock: c.createPattern(lavaRockTile(), 'repeat'),
       };
+      this.nightPat = {
+        ice: c.createPattern(nightIceTile(), 'repeat'),
+        snow: c.createPattern(nightSnowTile(), 'repeat'),
+        rock: c.createPattern(nightRockTile(), 'repeat'),
+      };
       this.caveTile = caveTile(); this.mountains = mountainTile(); this.cliffs = cliffTile();
+      this.nightCaveTile = nightCaveTile(); this.nightMountains = nightMountainTile(); this.nightCliffs = nightCliffTile();
       this.lavaCaveTile = lavaCaveTile(); this.lavaLakeTile = lavaLakeTile();
       this.titleClouds = titleCloudsTile(); this.titleIslands = titleIslandsTile();
       this.decoLevel = game.level;
       this.deco = buildDeco(game.level);
+      // Classic Ice Cap Act 1 & Title starfield + gentle snowfall
       this.stars = [];
-      for (let i = 0; i < 96; i++) {
-        this.stars.push([G.hash(i, 1) * 640, G.hash(i, 2) * 145, G.hash(i, 3), i % 4, G.hash(i, 4) > 0.84]);
-      }
-      // 3-layer parallax snowfield (far drifting dust, mid swirling flurries, foreground fast wind streaks)
+      for (let i = 0; i < 60; i++) this.stars.push([G.hash(i, 1) * 640, G.hash(i, 2) * 140, G.hash(i, 3)]);
       this.flakes = [];
-      for (let i = 0; i < 65; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.28 + Math.random() * 0.28, vx: -(0.12 + Math.random() * 0.22), d: Math.random() * TAU, s: 1, layer: 0, px: 0.12 });
-      for (let i = 0; i < 65; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.65 + Math.random() * 0.55, vx: -(0.32 + Math.random() * 0.42), d: Math.random() * TAU, s: Math.random() < 0.35 ? 2 : 1, layer: 1, px: 0.35 });
-      for (let i = 0; i < 45; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 1.35 + Math.random() * 0.95, vx: -(0.95 + Math.random() * 0.95), d: Math.random() * TAU, s: 2, layer: 2, px: 0.65 });
+      for (let i = 0; i < 70; i++) this.flakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.4 + Math.random() * 0.9, d: Math.random() * TAU, s: Math.random() < 0.3 ? 2 : 1 });
+      // Nocturnal Ice Cap Act 2 vibrant starfield + 3-layer parallax blizzard snowfield
+      this.nightStars = [];
+      for (let i = 0; i < 96; i++) {
+        this.nightStars.push([G.hash(i, 1) * 640, G.hash(i, 2) * 145, G.hash(i, 3), i % 4, G.hash(i, 4) > 0.84]);
+      }
+      this.nightFlakes = [];
+      for (let i = 0; i < 65; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.28 + Math.random() * 0.28, vx: -(0.12 + Math.random() * 0.22), d: Math.random() * TAU, s: 1, layer: 0, px: 0.12 });
+      for (let i = 0; i < 65; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.65 + Math.random() * 0.55, vx: -(0.32 + Math.random() * 0.42), d: Math.random() * TAU, s: Math.random() < 0.35 ? 2 : 1, layer: 1, px: 0.35 });
+      for (let i = 0; i < 45; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 1.35 + Math.random() * 0.95, vx: -(0.95 + Math.random() * 0.95), d: Math.random() * TAU, s: 2, layer: 2, px: 0.65 });
       this.embers = []; for (let i = 0; i < 55; i++) this.embers.push({ x: Math.random() * W, y: Math.random() * H, v: 0.35 + Math.random() * 0.85, d: Math.random() * TAU, s: Math.random() < 0.25 ? 2 : 1, ci: i % 4 });
       this.scale = 1; this.resize();
       window.addEventListener('resize', () => this.resize());
@@ -692,85 +792,139 @@
         ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
         return;
       }
-      // Nighttime snowy purple & black Ice Cap atmosphere
+      const isNight = !!(g.level && g.level.night);
       const grad = ctx.createLinearGradient(0, 0, 0, H);
-      grad.addColorStop(0, '#04020b');
-      grad.addColorStop(0.36, '#120624');
-      grad.addColorStop(0.72, '#28104e');
-      grad.addColorStop(1, '#461b76');
+      if (isNight) {
+        // Nighttime snowy purple & black Ice Cap Act 2 atmosphere
+        grad.addColorStop(0, '#04020b');
+        grad.addColorStop(0.36, '#120624');
+        grad.addColorStop(0.72, '#28104e');
+        grad.addColorStop(1, '#461b76');
+      } else {
+        // Classic bright sky-blue Ice Cap Act 1 atmosphere
+        grad.addColorStop(0, '#0c1448');
+        grad.addColorStop(0.5, '#2a3c98');
+        grad.addColorStop(1, '#6e8ce0');
+      }
       ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
       const caveMouthX = (g.level && g.level.caveMouthX !== undefined) ? g.level.caveMouthX : 1580;
       const caveX = Math.round(caveMouthX - cam.x);          // cave begins here (world-locked)
       if (caveX > 0) {
-        // vibrant twinkling starfield with lavender/cyan tints
-        const starCols = ['#ffffff', '#e8dcff', '#a8ecff', '#df9eff'];
-        for (const s of this.stars) {
-          const sx = ((s[0] - cam.x * 0.05) % 640 + 640) % 640 - 160;
-          const sy = s[1] - cam.y * 0.05;
-          if (sx < 0 || sx >= Math.min(W, caveX) || sy < 0 || sy >= H) continue;
-          const phase = ((f >> 3) + Math.floor(s[2] * 11)) % 11;
-          if (phase === 0) continue;
-          const rx = Math.round(sx), ry = Math.round(sy);
-          ctx.fillStyle = starCols[s[3] || 0];
-          if (s[4]) {
-            ctx.fillRect(rx, ry, 2, 2);
-            if (phase === 5) { ctx.fillRect(rx - 1, ry, 4, 1); ctx.fillRect(rx, ry - 1, 1, 4); }
-          } else {
-            ctx.fillRect(rx, ry, 1, 1);
+        const outW = Math.min(W, caveX);
+        if (isNight) {
+          // vibrant twinkling starfield with lavender/cyan tints (vertically wrapped for deep outdoor terrain)
+          const starCols = ['#ffffff', '#e8dcff', '#a8ecff', '#df9eff'];
+          for (const s of this.nightStars) {
+            const sx = ((s[0] - cam.x * 0.05) % 640 + 640) % 640 - 160;
+            const sy = ((s[1] - cam.y * 0.04) % 145 + 145) % 145;
+            if (sx < 0 || sx >= outW || sy < 0 || sy >= H) continue;
+            const phase = ((f >> 3) + Math.floor(s[2] * 11)) % 11;
+            if (phase === 0) continue;
+            const rx = Math.round(sx), ry = Math.round(sy);
+            ctx.fillStyle = starCols[s[3] || 0];
+            if (s[4]) {
+              ctx.fillRect(rx, ry, 2, 2);
+              if (phase === 5) { ctx.fillRect(rx - 1, ry, 4, 1); ctx.fillRect(rx, ry - 1, 1, 4); }
+            } else {
+              ctx.fillRect(rx, ry, 1, 1);
+            }
+          }
+        } else {
+          // classic Ice Cap Act 1 stars
+          ctx.fillStyle = '#e8f0ff';
+          for (const s of this.stars) {
+            const sx = ((s[0] - cam.x * 0.05) % 640 + 640) % 640 - 160, sy = s[1] - cam.y * 0.05;
+            if (sx >= 0 && sx < outW && sy >= 0 && sy < H && ((f >> 4) + Math.floor(s[2] * 7)) % 7 !== 0) ctx.fillRect(sx, sy, 1, 1);
           }
         }
-        // the Death Egg looming in the night sky with subtle eerie violet moonlight rim
+        // the Death Egg looming in the far sky (S&K title art; position/parallax in characters/robotnik.js)
         const DE = G.Characters.robotnik && G.Characters.robotnik.deathEgg;
         if (DE && G.sprites[DE.sprite]) {
           const dex = Math.round(DE.x - cam.x * DE.parallaxX);
           const dey = Math.round(DE.y - (cam.y - 200) * DE.parallaxY);
-          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, Math.min(W, caveX), H); ctx.clip();
-          const rim = ctx.createRadialGradient(dex, dey, 18, dex, dey, 48);
-          rim.addColorStop(0, 'rgba(186,112,255,0.28)');
-          rim.addColorStop(0.58, 'rgba(120,56,216,0.14)');
-          rim.addColorStop(1, 'rgba(40,16,78,0)');
-          ctx.fillStyle = rim;
-          ctx.beginPath(); ctx.arc(dex, dey, 48, 0, TAU); ctx.fill();
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, outW, H); ctx.clip();
+          if (isNight) {
+            const rim = ctx.createRadialGradient(dex, dey, 18, dex, dey, 48);
+            rim.addColorStop(0, 'rgba(186,112,255,0.28)');
+            rim.addColorStop(0.58, 'rgba(120,56,216,0.14)');
+            rim.addColorStop(1, 'rgba(40,16,78,0)');
+            ctx.fillStyle = rim;
+            ctx.beginPath(); ctx.arc(dex, dey, 48, 0, TAU); ctx.fill();
+          }
           G.blit(ctx, DE.sprite, dex, dey);
           ctx.restore();
         }
-        // pulsing purple, magenta, and ice-cyan aurora ribbons sweeping across the night sky
+        // aurora
         ctx.save();
-        ctx.beginPath(); ctx.rect(0, 0, Math.min(W, caveX), H); ctx.clip();
+        ctx.beginPath(); ctx.rect(0, 0, outW, H); ctx.clip();
         ctx.lineCap = 'round';
-        const auroraCols = ['#9c38ff', '#e844c8', '#48e4ff', '#b868ff'];
-        for (let k = 0; k < auroraCols.length; k++) {
-          const pulse = 0.5 + 0.5 * Math.sin(f * 0.024 + k * 1.4);
-          ctx.globalAlpha = 0.13 + pulse * 0.12;
-          ctx.lineWidth = k === 2 ? 7 : 11;
-          ctx.strokeStyle = auroraCols[k];
-          ctx.beginPath();
-          for (let x = -12; x <= W + 12; x += 14) {
-            const y = 24 + k * 13 - cam.y * 0.07
-              + Math.sin((x + cam.x * 0.18) * 0.018 + f * 0.012 + k * 1.1) * 11
-              + Math.sin(x * 0.045 - f * 0.022 + k) * 4;
-            if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        if (isNight) {
+          // pulsing purple, magenta, and ice-cyan aurora ribbons (clamped vertical parallax stays visible over outdoor Loop 1)
+          const auroraOffY = clamp((cam.y - 200) * 0.025, 0, 22);
+          const auroraCols = ['#9c38ff', '#e844c8', '#48e4ff', '#b868ff'];
+          for (let k = 0; k < auroraCols.length; k++) {
+            const pulse = 0.5 + 0.5 * Math.sin(f * 0.024 + k * 1.4);
+            ctx.globalAlpha = 0.13 + pulse * 0.12;
+            ctx.lineWidth = k === 2 ? 7 : 11;
+            ctx.strokeStyle = auroraCols[k];
+            ctx.beginPath();
+            for (let x = -12; x <= W + 12; x += 14) {
+              const y = 24 + k * 13 - auroraOffY
+                + Math.sin((x + cam.x * 0.18) * 0.018 + f * 0.012 + k * 1.1) * 11
+                + Math.sin(x * 0.045 - f * 0.022 + k) * 4;
+              if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
           }
-          ctx.stroke();
+        } else {
+          // classic Ice Cap Act 1 cyan-green aurora
+          ctx.globalAlpha = 0.18; ctx.lineWidth = 10;
+          const cols = ['#40ff90', '#40d0ff', '#c060ff'];
+          for (let k = 0; k < 3; k++) {
+            ctx.strokeStyle = cols[k]; ctx.beginPath();
+            for (let x = -10; x <= W + 10; x += 16) {
+              const y = 30 + k * 14 - cam.y * 0.08 + Math.sin((x + cam.x * 0.2) * 0.02 + f * 0.01 + k) * 10 + Math.sin(x * 0.05 - f * 0.02) * 4;
+              if (x === -10) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
         }
         ctx.restore();
         // mountains & cliffs (horizontally tiled parallax layers)
+        const mImg = isNight ? this.nightMountains : this.mountains;
+        const clImg = isNight ? this.nightCliffs : this.cliffs;
         const my = 120 - (cam.y - 200) * 0.05;
-        this.tileLayer(ctx, this.mountains, cam.x * 0.1, my, caveX);
-        ctx.fillStyle = '#180b34'; if (my + 160 < H) ctx.fillRect(0, Math.round(my + 160), Math.min(W, caveX), H);   // distant nocturnal plain
-        this.tileLayer(ctx, this.cliffs, cam.x * 0.3, 170 - (cam.y - 200) * 0.15, caveX);
+        this.tileLayer(ctx, mImg, cam.x * 0.1, my, caveX);
+        ctx.fillStyle = isNight ? '#180b34' : '#4e68c0';
+        if (my + 160 < H) ctx.fillRect(0, Math.round(my + 160), outW, H - Math.round(my + 160));
+        const cliffY = isNight ? Math.max(H - clImg.height, 170 - (cam.y - 200) * 0.15) : (170 - (cam.y - 200) * 0.15);
+        this.tileLayer(ctx, clImg, cam.x * 0.3, cliffY, caveX);
       }
       if (caveX < W) {
-        // deep nocturnal purple-black cave backdrop, parallax 0.5 in both axes, tiled
-        const t = this.caveTile, ox = ((-cam.x * 0.5) % t.width + t.width) % t.width - t.width, oy = ((-cam.y * 0.5) % t.height + t.height) % t.height - t.height;
+        // cave backdrop, parallax 0.5 in both axes, tiled
+        const t = isNight ? this.nightCaveTile : this.caveTile;
+        const ox = ((-cam.x * 0.5) % t.width + t.width) % t.width - t.width;
+        const oy = ((-cam.y * 0.5) % t.height + t.height) % t.height - t.height;
         ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, caveX), 0, W, H); ctx.clip();
         for (let x = ox; x < W; x += t.width) for (let y = oy; y < H; y += t.height) ctx.drawImage(t, Math.round(x), Math.round(y));
-        // a darker obsidian-violet gradient toward the floor adds depth
-        const cg = ctx.createLinearGradient(0, 0, 0, H); cg.addColorStop(0, 'rgba(6,2,18,0)'); cg.addColorStop(1, 'rgba(6,2,18,0.56)');
+        // a darker gradient toward the floor adds depth
+        const cg = ctx.createLinearGradient(0, 0, 0, H);
+        if (isNight) { cg.addColorStop(0, 'rgba(6,2,18,0)'); cg.addColorStop(1, 'rgba(6,2,18,0.56)'); }
+        else { cg.addColorStop(0, 'rgba(10,14,40,0)'); cg.addColorStop(1, 'rgba(10,14,40,0.45)'); }
         ctx.fillStyle = cg; ctx.fillRect(0, 0, W, H);
         ctx.restore();
         // entrance shadow
-        if (caveX > -40) { const sg = ctx.createLinearGradient(caveX - 40, 0, caveX + 28, 0); sg.addColorStop(0, 'rgba(8,2,20,0)'); sg.addColorStop(1, 'rgba(8,2,20,0.72)'); ctx.fillStyle = sg; ctx.fillRect(caveX - 40, 0, 68, H); }
+        if (caveX > -40) {
+          if (isNight) {
+            const sg = ctx.createLinearGradient(caveX - 40, 0, caveX + 28, 0);
+            sg.addColorStop(0, 'rgba(8,2,20,0)'); sg.addColorStop(1, 'rgba(8,2,20,0.72)');
+            ctx.fillStyle = sg; ctx.fillRect(caveX - 40, 0, 68, H);
+          } else {
+            const sg = ctx.createLinearGradient(caveX - 40, 0, caveX + 24, 0);
+            sg.addColorStop(0, 'rgba(12,20,72,0)'); sg.addColorStop(1, 'rgba(12,20,72,0.6)');
+            ctx.fillStyle = sg; ctx.fillRect(caveX - 40, 0, 64, H);
+          }
+        }
       }
     }
     tileLayer(ctx, img, scrollX, y, maxX) {
@@ -783,7 +937,7 @@
 
     // ----------------------------------------------------------------- world --
     drawWorld(ctx) {
-      const g = this.game, cam = g.cam, L = g.level, isLava = L.theme === 'lava';
+      const g = this.game, cam = g.cam, L = g.level, isLava = L.theme === 'lava', isNight = !isLava && !!L.night;
       const vx1 = cam.x - 32, vy1 = cam.y - 32, vx2 = cam.x + W + 32, vy2 = cam.y + H + 32;
       ctx.save(); ctx.translate(-cam.x, -cam.y);
       // terrain polygons
@@ -791,7 +945,7 @@
         if (!p.render || !inView(p.bbox, vx1, vy1, vx2, vy2)) continue;
         path(ctx, p.pts);
         const patKey = (isLava && p.kind === 'rock') ? 'lava_rock' : p.kind;
-        ctx.fillStyle = this.pat[patKey] || (isLava ? this.pat.basalt : this.pat.ice);
+        ctx.fillStyle = (isNight && this.nightPat[patKey]) || this.pat[patKey] || (isLava ? this.pat.basalt : (isNight ? this.nightPat.ice : this.pat.ice));
         ctx.fill();
       }
       ctx.lineWidth = 1;
@@ -872,6 +1026,7 @@
     drawLoopBand(ctx, lp, which) {
       const { cx, cy, r, R } = lp;
       const isLava = this.game.level.theme === 'lava';
+      const isNight = !isLava && !!this.game.level.night;
       ctx.save();
       if (which) { ctx.beginPath(); if (which === 1) ctx.rect(cx, cy - R - 2, R + 2, 2 * R + 4); else ctx.rect(cx - R - 2, cy - R - 2, R + 2, 2 * R + 4); ctx.clip(); }
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.arc(cx, cy, r, 0, TAU, true);
@@ -889,8 +1044,8 @@
         // outer dome rim + dark outline (upper half only; lower half is buried in the floor)
         ctx.strokeStyle = '#c84820'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
         ctx.lineWidth = 1; ctx.strokeStyle = '#100814'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, TAU); ctx.stroke();
-      } else {
-        ctx.fillStyle = this.pat.ice; ctx.fill();
+      } else if (isNight) {
+        ctx.fillStyle = this.nightPat.ice; ctx.fill();
         // inner running surface outline + frosty lavender-ice inner rim
         ctx.lineWidth = 1; ctx.strokeStyle = '#1d1852'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = '#e8dcff'; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, TAU); ctx.lineWidth = 3; ctx.stroke();
@@ -899,6 +1054,17 @@
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
         // spokes for depth
         ctx.strokeStyle = 'rgba(20,10,64,0.44)'; ctx.lineWidth = 2;
+        for (let k = 0; k < 12; k++) { const a = k * TAU / 12; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); ctx.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); ctx.stroke(); }
+      } else {
+        ctx.fillStyle = this.pat.ice; ctx.fill();
+        // inner running surface outline + frosty inner rim
+        ctx.lineWidth = 1; ctx.strokeStyle = '#2848a8'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#dcecff'; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, TAU); ctx.lineWidth = 3; ctx.stroke();
+        // outer dome outline (upper half only; the lower half is buried in the floor)
+        ctx.lineWidth = 1; ctx.strokeStyle = '#2848a8'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, TAU); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
+        // spokes for depth
+        ctx.strokeStyle = 'rgba(20,40,120,0.35)'; ctx.lineWidth = 2;
         for (let k = 0; k < 12; k++) { const a = k * TAU / 12; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); ctx.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); ctx.stroke(); }
       }
       ctx.restore();
@@ -1009,7 +1175,7 @@
     drawResults(ctx) {
       const g = this.game, r = g.results; if (!r) return;
       const t = Math.min(1, g.stateT / 40), off = Math.round((1 - t) * (1 - t) * 320);
-      ctx.fillStyle = g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : 'rgba(16,24,80,0.6)';
+      ctx.fillStyle = g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : (g.level.night ? 'rgba(20,8,52,0.66)' : 'rgba(16,24,80,0.6)');
       ctx.fillRect(0, 40, W, 140);
       const actLabel = 'ACT ' + (g.level.act || 1);
       G.drawText(ctx, 'SONIC GOT', 60 + off, 50, '#f8d840', '#101030', 2);
@@ -1394,11 +1560,12 @@
         return;
       }
 
-      // Ice Cap location-based dynamic lights
+      // Ice Cap location-based dynamic lights (strictly nocturnal Ice Cap Act 2 only; Act 1 stays pure sky-blue)
+      if (!L.night) { ctx.restore(); return; }
       const caveMouthX = (L.caveMouthX !== undefined) ? L.caveMouthX : 1580;
       const caveX = Math.round(caveMouthX - cam.x);
 
-      // 1. Outdoor mountain ridge: aurora sky-glow wash + soft moonlight sweep across snow slopes
+      // 1. Outdoor mountain ridge: aurora sky-glow wash + soft moonlight sweep across snow slopes & outdoor loop
       if (cam.x < caveMouthX) {
         const outW = clamp(caveX, 0, W);
         if (outW > 0) {
@@ -1410,10 +1577,13 @@
           ag.addColorStop(0.45, 'rgba(84,212,255,' + (0.06 + ap * 0.04).toFixed(3) + ')');
           ag.addColorStop(1, 'rgba(40,16,78,0)');
           ctx.fillStyle = ag; ctx.fillRect(0, 0, outW, 124);
-          // Soft moonlight reflection shafts sweeping subtly across outdoor snow
+          // Soft moonlight reflection shafts tiled periodically across the entire outdoor span (0..caveMouthX)
           const sweepOff = Math.sin(f * 0.015) * 28;
-          for (let i = 0; i < 3; i++) {
-            const wx = 260 + i * 420 + sweepOff - cam.x;
+          const spacing = 420;
+          const firstI = Math.max(0, Math.floor((cam.x - 260 - 150) / spacing));
+          const lastI = Math.min(Math.floor(caveMouthX / spacing), Math.ceil((cam.x + outW - 260 + 150) / spacing));
+          for (let i = firstI; i <= lastI; i++) {
+            const wx = 260 + i * spacing + sweepOff - cam.x;
             if (wx < -120 || wx > outW + 120) continue;
             const mg = ctx.createLinearGradient(wx, 0, wx + 64, H);
             mg.addColorStop(0, 'rgba(216,196,255,0.08)');
@@ -1602,11 +1772,27 @@
     }
 
     drawSnow(ctx, maxX) {
-      const g = this.game, blizzard = !!(g.level && g.level.blizzard);
+      const g = this.game;
+      const isNight = !!(g.level && g.level.night);
+      const blizzard = !!(g.level && g.level.blizzard);
+      if (!isNight && !blizzard) {
+        // Classic gentle Ice Cap Act 1 outdoor snowfall (no lavender tint or cavern frost)
+        for (const fl of this.flakes) {
+          fl.y += fl.v; fl.d += 0.03; fl.x += Math.sin(fl.d) * 0.4 - (g.camDX || 0) * 0.3;
+          if (fl.y > H) { fl.y = -2; fl.x = Math.random() * W; }
+          if (fl.x < 0) fl.x += W; if (fl.x > W) fl.x -= W;
+          if (maxX > 0 && fl.x < maxX) {
+            ctx.fillStyle = fl.s === 2 ? '#ffffff' : '#d8e8ff';
+            ctx.fillRect(Math.round(fl.x), Math.round(fl.y), fl.s, fl.s);
+          }
+        }
+        return;
+      }
+      // Nocturnal Ice Cap Act 2 multi-layer parallax blizzard snowfall
       const windMul = blizzard ? 1.55 : 1.0;
       const camDX = g.camDX || 0;
-      for (let i = 0; i < this.flakes.length; i++) {
-        const fl = this.flakes[i];
+      for (let i = 0; i < this.nightFlakes.length; i++) {
+        const fl = this.nightFlakes[i];
         fl.d += 0.03 + fl.layer * 0.015;
         fl.y += fl.v * (blizzard ? 1.25 : 1.0);
         fl.x += fl.vx * windMul + Math.sin(fl.d) * (0.28 + fl.layer * 0.16) - camDX * fl.px;
@@ -1614,8 +1800,7 @@
         if (fl.x < -4) fl.x += W + 4;
         if (fl.x > W + 4) fl.x -= W + 4;
         const rx = Math.round(fl.x), ry = Math.round(fl.y);
-        if (rx < maxX) {
-          // Outdoor multi-layer snowy night (full 100% density in blizzard, ~80% in Act 1)
+        if (maxX > 0 && rx < maxX) {
           if (!blizzard && (i % 5) === 4) continue;
           if (fl.layer === 0) {
             ctx.fillStyle = (i & 1) ? '#b8a8e4' : '#d2c6f4';
@@ -1637,7 +1822,7 @@
             }
           }
         } else if (fl.layer <= 1 && (i % 3) === 0) {
-          // Subtle drifting frost particles inside caverns
+          // Subtle drifting frost particles inside nocturnal caverns
           ctx.fillStyle = fl.layer === 0 ? 'rgba(184,156,255,0.42)' : 'rgba(156,232,255,0.48)';
           ctx.fillRect(rx, ry, 1, 1);
         }

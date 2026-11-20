@@ -206,7 +206,7 @@ console.log('\n# 11. Lava Reef Loop 1 & Loop 2 bidirectional speed sweep (2..14 
 // Adaptive helpers for Act 2 loop tests (Ice Cap Act 2 & Lava Reef Act 2)
 // ---------------------------------------------------------------------------
 function floorYAt(lvl, x, hintY) {
-  const hit = lvl.raycast(x, hintY - 64, 0, 1, 160, 1, { noPlatform: true });
+  const hit = lvl.raycast(x, hintY - 96, 0, 1, 192, 1, { noPlatform: true });
   return hit ? hit.y : hintY;
 }
 function findRunupStart(lvl, L) {
@@ -217,7 +217,7 @@ function findRunupStart(lvl, L) {
   let bestX = x, bestY = curY;
   for (let step = 0; step < 52 && x > 80; step++) {
     x -= 16;
-    const hit = lvl.raycast(x, curY - 64, 0, 1, 160, 1, { noPlatform: true });
+    const hit = lvl.raycast(x, curY - 96, 0, 1, 192, 1, { noPlatform: true });
     if (!hit) break;
     const y = hit.y;
     if (y > curY + 4) break;

@@ -283,32 +283,78 @@
   // ---------------------------------------------------------------- capsule --
   class Capsule extends Obj {
     constructor(game, x, floorY) {
-      super(game, x, floorY - 260); this.floorY = floorY; this.state = 'fall'; this.t = 0; this.always = true; this.z = 1; this.animals = 0;
+      super(game, x, floorY - 260);
+      this.floorY = floorY; this.state = 'fall'; this.t = 0; this.always = true; this.z = 1; this.animals = 0;
+      // Visual yellow switch is 32px wide (x-16..x+16); players cast dual floor sensors at x ± wr
+      // (standWR=9, ballWR=7), so buttonHalfW=12 covers the full 32px switch (|dx|<=19 ball / 21 stand)
+      // while letting Sonic stand on the outer metal shoulders (e.g. x±22) at y-64 without opening.
+      this.buttonHalfW = 12;
+      this.buttonProxy = { capsule: this, onLand: (p) => this.onButtonLand(p) };
       this.solid(x - 28, this.y - 64, 56, 64);
+      this.buttonDyn = this.level.addDyn(this.buttonProxy, { platform: true });
+      this.syncColliders();
     }
-    onLand(p) { if (this.state === 'idle' && Math.abs(p.x - this.x) < 24) this.open(); }
+    get buttonTopY() { return this.state === 'open' ? this.y - 73 : this.y - 80; }
+    syncColliders() {
+      if (this.dyn) this.dyn.set(this.x - 28, this.y - 64, 56, 64);
+      if (this.buttonDyn) {
+        const topY = this.buttonTopY;
+        this.buttonDyn.set(this.x - this.buttonHalfW, topY, this.buttonHalfW * 2, (this.y - 64) - topY);
+      }
+    }
+    onButtonLand(p) {
+      if (this.state === 'idle' && p && !p.dead && !p.noPhysics) this.open();
+    }
+    destroy() {
+      super.destroy();
+      if (this.buttonDyn) { this.level.removeDyn(this.buttonDyn); this.buttonDyn = null; }
+    }
     update() {
       const g = this.game;
       if (this.state === 'fall') {
+        const prevY = this.y;
         this.y += 4;
         if (this.y >= this.floorY) { this.y = this.floorY; this.state = 'idle'; g.sfx('thud'); }
-        this.dyn.set(this.x - 28, this.y - 64, 56, 64);
+        const dy = this.y - prevY;
+        this.syncColliders();
+        if (dy !== 0) {
+          for (const p of this.players) {
+            if (p.grounded && (p.groundObj === this || p.groundObj === this.buttonProxy)) p.y += dy;
+          }
+        }
         return;
       }
       if (this.state === 'idle') {
-        for (const p of this.players) if (p.grounded && p.groundObj === this && Math.abs(p.x - this.x) < 24) { this.open(); break; }
+        for (const p of this.players) {
+          if (p.grounded && p.groundObj === this.buttonProxy && !p.dead && !p.noPhysics) { this.open(); break; }
+        }
         return;
       }
       this.t++;
-      if (this.t % 12 === 0 && this.animals < 8) {
+      if (this.t % 10 === 0 && this.animals < 10) {
         this.animals++;
-        const kind = this.animals % 2 ? 'animal' : 'seal';
-        g.add(new Animal(g, this.x + (Math.random() - 0.5) * 24, this.y - 28, this.animals % 2 ? 1 : -1, kind));
+        const zone = this.level && this.level.theme;
+        const dir = this.animals % 2 ? 1 : -1;
+        const fx = this.x + (Math.random() - 0.5) * 28;
+        const fy = this.y - 28;
+        if (G.spawnFriend) {
+          g.add(G.spawnFriend(g, fx, fy, { dir, zone, index: this.animals - 1 }));
+        } else {
+          const kind = this.animals % 2 ? 'animal' : 'seal';
+          g.add(new Animal(g, fx, fy, dir, kind));
+        }
       }
       if (this.t === 200) g.levelClear();
     }
     open() {
-      this.state = 'open'; this.t = 0; this.game.sfx('capsule'); this.game.addScore(100);
+      if (this.state === 'open') return;
+      this.state = 'open'; this.t = 0;
+      this.syncColliders();
+      const topY = this.buttonTopY;
+      for (const p of this.players) {
+        if (p.grounded && p.groundObj === this.buttonProxy) p.y = topY - p.hr;
+      }
+      this.game.sfx('capsule'); this.game.addScore(100);
       this.game.add(new Explosion(this.game, this.x, this.y - 60));
       this.game.add(new Debris(this.game, 'capsule_door0', this.x - 16, this.y - 44, -2.5, -4, -0.2));
       this.game.add(new Debris(this.game, 'capsule_door1', this.x + 16, this.y - 44, 2.5, -4, 0.2));

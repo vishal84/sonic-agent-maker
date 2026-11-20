@@ -702,6 +702,7 @@
       for (let i = 0; i < 65; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.65 + Math.random() * 0.55, vx: -(0.32 + Math.random() * 0.42), d: Math.random() * TAU, s: Math.random() < 0.35 ? 2 : 1, layer: 1, px: 0.35 });
       for (let i = 0; i < 45; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 1.35 + Math.random() * 0.95, vx: -(0.95 + Math.random() * 0.95), d: Math.random() * TAU, s: 2, layer: 2, px: 0.65 });
       this.embers = []; for (let i = 0; i < 55; i++) this.embers.push({ x: Math.random() * W, y: Math.random() * H, v: 0.35 + Math.random() * 0.85, d: Math.random() * TAU, s: Math.random() < 0.25 ? 2 : 1, ci: i % 4 });
+      this.speedTrails = new Map();
       this.scale = 1; this.resize();
       window.addEventListener('resize', () => this.resize());
     }
@@ -720,6 +721,7 @@
         this.decoLevel = g.level;
         this.deco = buildDeco(g.level);
         this.prevCamX = g.cam.x;
+        this.speedTrails.clear();
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (g.state === 'title') { this.drawTitle(ctx); }
@@ -1079,8 +1081,35 @@
       let angle = p.spriteAngle || 0;
       if (p.boarding && p.grounded) angle = p.angle; // the board hugs the slope smoothly
       const rot = angle ? (flip ? angle : -angle) : 0;
-      if (p.dead) G.blit(ctx, name, p.x, p.y, { flip });
-      else G.blit(ctx, name, p.x, p.y, { flip, angle: rot });
+      if (p.dead) {
+        this.speedTrails.delete(p);
+        G.blit(ctx, name, p.x, p.y, { flip });
+      } else {
+        // Authentic Genesis Speed Shoes trailing sprite afterimages (replaces old placeholder rect)
+        const fast = p.speedShoes > 0 && !p.hurt && (Math.abs(p.gsp) > 6 || p.speed > 6);
+        let tr = this.speedTrails.get(p);
+        if (fast) {
+          if (!tr) { tr = { lastFrame: -1, samples: [] }; this.speedTrails.set(p, tr); }
+          if (g.frame < tr.lastFrame || (tr.lastFrame >= 0 && g.frame - tr.lastFrame > 4)) tr.samples.length = 0;
+          if (tr.lastFrame !== g.frame) {
+            tr.lastFrame = g.frame;
+            tr.samples.push({ x: p.x, y: p.y, name, flip, rot, frame: g.frame });
+            if (tr.samples.length > 8) tr.samples.shift();
+          }
+          const n = tr.samples.length;
+          for (const [lag, alpha] of [[4, 0.22], [2, 0.42]]) {
+            const idx = n - 1 - lag;
+            if (idx < 0) continue;
+            const s = tr.samples[idx];
+            if (Math.hypot(p.x - s.x, p.y - s.y) < 4) continue;
+            G.blit(ctx, s.name, s.x, s.y, { flip: s.flip, angle: s.rot, alpha });
+          }
+        } else if (tr) {
+          tr.samples.length = 0;
+          tr.lastFrame = g.frame;
+        }
+        G.blit(ctx, name, p.x, p.y, { flip, angle: rot });
+      }
       // spindash dust
       if (p.spindash >= 0) {
         const dir = -p.facing, isLava = g.level.theme === 'lava';
@@ -1100,7 +1129,6 @@
         }
       }
       if (p.shield) G.blit(ctx, 'shield' + ((g.frame >> 2) & 1), p.x, p.y, { alpha: 0.75 });
-      if (p.speedShoes > 0 && Math.abs(p.gsp) > 6 && (g.frame & 1)) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(Math.round(p.x - p.facing * 20), Math.round(p.y - 8), 10, 16); }
     }
 
     // ------------------------------------------------------------------- HUD --

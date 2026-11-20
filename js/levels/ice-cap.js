@@ -62,62 +62,62 @@
     // Snowboard run: rings floating over the jumps.
     arcRings(700, 470, 60, Math.PI * 1.15, Math.PI * 1.85, 5);
     arcRings(1150, 830, 60, Math.PI * 1.15, Math.PI * 1.85, 5);
-    row(1480, 992, 4);
+    row(1480, 1008, 4);
     L.spawn('icewall', 1700, 1024);
     // Cave entry.
-    row(1800, 992, 5);
+    row(1800, 1008, 5);
     L.spawn('icicle', 1900, 838);
     L.spawn('checkpoint', 1990, 1024);
     L.spawn('monitor', 2150, 976, { item: 'ring' });
     arcRings(2150, 1000, 90, Math.PI * 1.2, Math.PI * 1.8, 6);
     L.spawn('icicle', 2300, 843);
     L.spawn('penguinator', 2520, 1024, { dir: -1 });
-    row(2560, 992, 4);
+    row(2560, 1008, 4);
     L.spawn('icicle', 2600, 836);
     // Run-up & loop 1.
     L.spawn('monitor', 2920, 1024, { item: 'shoes' });
     L.spawn('monitor', 3800, 960, { item: 'shoes' });
-    circleRings(3250, 1056, 72, 8);
-    row(3420, 1120, 5);
+    circleRings(3250, 1056, 78, 8);
+    row(3420, 1136, 5);
     L.spawn('penguinator', 3560, 1152, { dir: -1 });
     // Split: yellow spring up to the slab or continue below.
     L.spawn('spring', 3722, 1152, { dir: 'up', color: 'yellow' });
     // Lower corridor.
     L.spawn('penguinator', 4000, 1152, { dir: -1 });
     L.spawn('spikes', 4208, 1152);
-    row(4270, 1120, 5);
+    row(4270, 1136, 5);
     L.spawn('monitor', 4440, 1152, { item: 'ring' });
     // Upper slab.
-    row(3880, 928, 6);
+    row(3880, 944, 6);
     L.spawn('starpointer', 4040, 755);
     L.spawn('starpointer', 4340, 760);
-    row(4160, 928, 6);
+    row(4160, 944, 6);
     L.spawn('monitor', 4460, 960, { item: '1up' });
     // Drop, run-up & loop 2.
     L.spawn('penguinator', 4760, 1152, { dir: -1 });
-    row(4600, 1120, 4);
-    for (let i = 0; i < 5; i++) ring(4940 + i * 40, 1152 + (4940 + i * 40 - 4900) * 0.5 - 36);
-    circleRings(5400, 1168, 86, 10);
+    row(4600, 1136, 4);
+    for (let i = 0; i < 5; i++) ring(4940 + i * 40, 1152 + (4940 + i * 40 - 4900) * 0.5 - 16);
+    circleRings(5400, 1168, 94, 10);
     L.spawn('checkpoint', 5590, 1280);
     L.spawn('platform', 5840, 1040, { w: 64, amp: 190, period: 300, axis: 'y' });
     L.spawn('spring', 5660, 1280, { dir: 'up', color: 'red' });
     col(5660, 960, 4);
     row(5740, 880, 4);
     // Alcove under the slab.
-    row(6000, 1248, 4);
+    row(6000, 1264, 4);
     L.spawn('monitor', 6150, 1280, { item: 'shield' });
     L.spawn('penguinator', 6220, 1280, { dir: -1 });
     // Upper frozen corridor.
     L.spawn('checkpoint', 6060, 768);
-    row(6120, 736, 5);
+    row(6120, 752, 5);
     L.spawn('icicle', 6230, 537);
     L.spawn('spikes', 6304, 768);
     L.spawn('starpointer', 6420, 547);
-    row(6400, 720, 4);
+    row(6400, 752, 4);
     L.spawn('penguinator', 6620, 768, { dir: -1 });
     L.spawn('icicle', 6720, 536);
     L.spawn('starpointer', 6830, 534);
-    row(6700, 736, 6);
+    row(6700, 752, 6);
     L.spawn('monitor', 6960, 768, { item: 'ring' });
     // Boss.
     L.spawn('bosstrigger', 7040, 768, { x1: 7040, x2: 7360, floorY: 768, ceilY: 548 });
@@ -305,33 +305,36 @@
 
     // ZONE 1 (0..2200): Outdoor Alpine Peaks & Ice Bridges.
     L.spawn('monitor', 210, 640, { item: 'ring' });
-    row(290, 628, 4, 28);
+    for (let i = 0; i < 4; i++) {
+      const rx = 290 + i * 28;
+      ring(rx, 640 + (rx - 260) * (48 / 120) - 16);
+    }
     // Takeoff spring over Alpine Gorge 1 onto High Ice Bridge 1 (y=584).
     L.spawn('spring', 492, 688, { dir: 'up', color: 'yellow' });
     arcRings(648, 576, 62, Math.PI * 1.15, Math.PI * 1.85, 5);
     L.spawn('monitor', 648, 584, { item: 'shield' });
     // Safe lower catch gorge 1 rings + rescue spring up to Peak 2.
-    row(580, 784, 5);
+    row(580, 800, 5);
     L.spawn('penguinator', 680, 816, { dir: -1 });
     L.spawn('spring', 818, 816, { dir: 'up', color: 'yellow' });
 
     // Alpine Peak 2: Penguinator, Star Pointer overhead, ski-jump launch rings.
-    row(860, 624, 4);
+    row(860, 640, 4);
     L.spawn('penguinator', 960, 656, { dir: -1 });
     L.spawn('starpointer', 1120, 620);
-    row(1150, 704, 4);
+    row(1150, 720, 4);
     arcRings(1496, 600, 64, Math.PI * 1.15, Math.PI * 1.85, 5);
-    row(1624, 624, 4);
+    row(1624, 640, 4);
     // Safe lower catch valley 2 + rescue spring up to Peak 3.
-    row(1460, 816, 5);
+    row(1460, 832, 5);
     L.spawn('penguinator', 1620, 848, { dir: -1 });
     L.spawn('spring', 1758, 848, { dir: 'up', color: 'yellow' });
 
     // Alpine Peak 3: Downhill snow speed chute onto the Loop 1 plateau.
-    row(1816, 736, 4);
+    row(1816, 752, 4);
     for (let i = 0; i < 6; i++) {
       const rx = 1924 + i * 38;
-      ring(rx, 768 + (rx - 1900) * (176 / 240) - 34);
+      ring(rx, 768 + (rx - 1900) * (176 / 240) - 16);
     }
     L.spawn('starpointer', 2080, 800);
 
@@ -340,43 +343,43 @@
     L.spawn('monitor', 2310, 944, { item: 'shoes' });
     for (let i = 0; i < 5; i++) {
       const rx = 2400 + i * 48;
-      ring(rx, 944 + (rx - 2360) * (144 / 280) - 34);
+      ring(rx, 944 + (rx - 2360) * (144 / 280) - 16);
     }
-    circleRings(2860, 992, 72, 8);
-    row(3012, 1056, 3);
+    circleRings(2860, 992, 78, 8);
+    row(3012, 1072, 3);
     L.spawn('checkpoint', 3080, 1088);
 
     // 3-Tier Frozen Canyon entry spring (launches cleanly onto Mid IceWall Speedway).
     L.spawn('spring', 3252, 1152, { dir: 'up', color: 'yellow' });
 
     // Low Snowy Gorge (y=1152): rings, badniks, spikes, and Shield monitor.
-    row(3340, 1120, 5);
+    row(3340, 1136, 5);
     L.spawn('penguinator', 3480, 1152, { dir: -1 });
     L.spawn('monitor', 3620, 1152, { item: 'shield' });
     L.spawn('spikes', 3720, 1152);
-    row(3780, 1120, 5);
+    row(3780, 1136, 5);
     L.spawn('penguinator', 3920, 1152, { dir: -1 });
 
     // Mid Smashable IceWall Speedway (y=976): Speed Shoes + 3 consecutive breakable IceWalls!
     L.spawn('monitor', 3420, 976, { item: 'shoes' });
-    row(3480, 944, 3);
+    row(3480, 960, 3);
     L.spawn('icewall', 3580, 976);
-    row(3640, 944, 4);
+    row(3640, 960, 4);
     L.spawn('icewall', 3760, 976);
-    row(3820, 944, 4);
+    row(3820, 960, 4);
     L.spawn('icewall', 3940, 976);
-    row(4000, 944, 3);
+    row(4000, 960, 3);
 
     // High Moving-Platform Alpine Skywalk (y=816): Star Pointer, horizontal platform, 1-UP!
-    row(3444, 784, 4);
+    row(3444, 800, 4);
     L.spawn('starpointer', 3580, 740);
     L.spawn('platform', 3680, 816, { w: 64, amp: 72, period: 220, axis: 'x' });
-    row(3836, 784, 3);
+    row(3836, 800, 3);
     L.spawn('monitor', 3920, 816, { item: '1up' });
     arcRings(4040, 900, 68, Math.PI * 1.45, Math.PI * 1.95, 5);
 
     // Cave Mouth convergence apron (x=4140..4300).
-    row(4160, 1056, 5);
+    row(4160, 1072, 5);
 
     // ZONE 3 (4300..6500): Deep Amethyst Crystal Cathedral.
     // Rolling crystalline rollercoaster rings + icicle gauntlet + Star Pointer.
@@ -391,26 +394,26 @@
     L.spawn('monitor', 5072, 1136, { item: 'shoes' });
     for (let i = 0; i < 5; i++) {
       const rx = 5140 + i * 48;
-      ring(rx, 1136 + (rx - 5100) * (144 / 280) - 34);
+      ring(rx, 1136 + (rx - 5100) * (144 / 280) - 16);
     }
 
     // Subterranean Cathedral Loop 2 (cx=5620, cy=1168, r=112).
-    circleRings(5620, 1168, 86, 10);
-    row(5860, 1248, 5);
+    circleRings(5620, 1168, 94, 10);
+    row(5860, 1264, 5);
     // Optional upper balcony (y=1164) & lower IceWall crystal runway (y=1280).
-    row(6032, 1132, 4);
+    row(6032, 1148, 4);
     L.spawn('monitor', 6140, 1164, { item: 'shield' });
     L.spawn('icewall', 6100, 1280);
     L.spawn('icicle', 6220, 802);
     L.spawn('penguinator', 6280, 1280, { dir: -1 });
-    row(6320, 1248, 4);
+    row(6320, 1264, 4);
 
     // ZONE 4 (6500..8320): Ascending Stepped Glacial Terraces -> EggGlacier Boss Arena.
-    row(6480, 1248, 5);
+    row(6480, 1264, 5);
     // Terrace 0 -> Terrace 1 (y=1280 -> y=1168).
     L.spawn('spring', 6638, 1280, { dir: 'up', color: 'yellow' });
     col(6638, 1152, 3);
-    row(6700, 1136, 5);
+    row(6700, 1152, 5);
     L.spawn('penguinator', 6820, 1168, { dir: -1 });
     L.spawn('icicle', 6840, 728);
     L.spawn('monitor', 6910, 1168, { item: 'ring' });
@@ -419,7 +422,7 @@
     L.spawn('spring', 6978, 1168, { dir: 'up', color: 'yellow' });
     col(6978, 1040, 3);
     L.spawn('icewall', 7060, 1056);
-    row(7110, 1024, 4);
+    row(7110, 1040, 4);
     L.spawn('starpointer', 7180, 940);
     L.spawn('monitor', 7250, 1056, { item: 'shield' });
 
@@ -427,16 +430,16 @@
     L.spawn('spring', 7318, 1056, { dir: 'up', color: 'red' });
     col(7318, 864, 4);
     // High crystal shortcut balcony over Terrace 3.
-    row(7448, 800, 5);
+    row(7448, 816, 5);
     // Terrace 3 main floor (y=944).
-    row(7400, 912, 5);
+    row(7400, 928, 5);
     L.spawn('penguinator', 7540, 944, { dir: -1 });
     L.spawn('spring', 7658, 944, { dir: 'up', color: 'yellow' });
 
     // Boss Antechamber (x=7680..8000, floorY=832).
     L.spawn('icewall', 7724, 832);
     L.spawn('checkpoint', 7788, 832);
-    row(7820, 800, 5);
+    row(7820, 816, 5);
     L.spawn('monitor', 7948, 832, { item: 'shield' });
 
     // EggGlacier Boss Arena (x1=8000, x2=8320, floorY=832, ceilY=608, NO lightswitch!).

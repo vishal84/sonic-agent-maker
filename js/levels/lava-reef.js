@@ -125,14 +125,21 @@
     };
 
     // Zone 1: Volcanic descent rings, monitors, crumbling bridge over lava pool #1, badniks.
-    row(240, 496, 4);
+    for (let i = 0; i < 4; i++) {
+      const rx = 240 + i * 24;
+      ring(rx, 528 + (rx - 220) * (96 / 220) - 16);
+    }
     arcRings(540, 620, 56, Math.PI * 1.15, Math.PI * 1.85, 5);
     for (let i = 0; i < 6; i++) {
       const rx = 800 + i * 44;
       const ry = rx <= 920 ? 704 + (rx - 760) * 0.7 : 816 + (rx - 920) * 0.6;
-      ring(rx, ry - 32);
+      ring(rx, ry - 16);
     }
-    row(1220, 928, 3);
+    for (let i = 0; i < 3; i++) {
+      const rx = 1220 + i * 24;
+      const ry = rx < 1240 ? 912 + (rx - 1080) * 0.3 : 960;
+      ring(rx, ry - 16);
+    }
     L.spawn('monitor', 1310, 960, { item: 'ring' });
 
     // Shallow lava pool #1 (contiguous seamless segments) + crumbling basalt slabs at y=960.
@@ -143,7 +150,7 @@
     L.spawn('crumbleblock', 1480, 960, { w: 64, h: 16 });
     L.spawn('crumbleblock', 1556, 960, { w: 64, h: 16 });
     L.spawn('crumbleblock', 1632, 960, { w: 68, h: 16 });
-    row(1456, 924, 6, 36);
+    row(1456, 944, 6, 36);
 
     L.spawn('cindermister', 1750, 960, { period: 170, offset: 0 });
     L.spawn('monitor', 1820, 960, { item: 'shield' });
@@ -155,10 +162,10 @@
     L.spawn('monitor', 2320, 1024, { item: 'shoes' });
     for (let i = 0; i < 5; i++) {
       const rx = 2410 + i * 44;
-      ring(rx, 1024 + (rx - 2380) * 0.5 - 32);
+      ring(rx, 1024 + (rx - 2380) * 0.5 - 16);
     }
-    circleRings(2950, 1056, 72, 8);
-    row(3140, 1120, 5);
+    circleRings(2950, 1056, 78, 8);
+    row(3140, 1136, 5);
     L.spawn('magmaworm', 3320, 1152, { dir: -1, ampY: 72, period: 150, offset: 40 });
     L.spawn('lavageyser', 3430, 1152, { height: 76, period: 180, offset: 0 });
 
@@ -167,10 +174,10 @@
 
     // Upper Crystal Gallery (y=960, obsidian slab).
     L.spawn('monitor', 3640, 960, { item: 'shoes' });
-    row(3720, 928, 6);
+    row(3720, 944, 6);
     L.spawn('pyrexon', 3980, 960, { dir: -1 });
     arcRings(4160, 928, 52, Math.PI * 1.15, Math.PI * 1.85, 5);
-    row(4320, 928, 5);
+    row(4320, 944, 5);
     L.spawn('pyrexon', 4500, 960, { dir: -1 });
     L.spawn('monitor', 4680, 960, { item: '1up' });
 
@@ -185,9 +192,9 @@
     L.spawn('crumbleblock', 3992, 1152, { w: 72, h: 16 });
     L.spawn('crumbleblock', 4076, 1152, { w: 72, h: 16 });
     L.spawn('crumbleblock', 4160, 1152, { w: 76, h: 16 });
-    row(3870, 1120, 6, 48);
+    row(3870, 1136, 6, 48);
     L.spawn('lavageyser', 4340, 1152, { height: 76, period: 180, offset: 60 });
-    row(4390, 1120, 4);
+    row(4390, 1136, 4);
     L.spawn('magmaworm', 4540, 1152, { dir: -1, ampY: 72, period: 150, offset: 20 });
     L.spawn('monitor', 4680, 1152, { item: 'ring' });
 
@@ -195,9 +202,9 @@
     L.spawn('cindermister', 4880, 1152, { period: 170, offset: 90 });
     for (let i = 0; i < 5; i++) {
       const rx = 5080 + i * 44;
-      ring(rx, 1152 + (rx - 5050) * 0.5 - 32);
+      ring(rx, 1152 + (rx - 5050) * 0.5 - 16);
     }
-    circleRings(5600, 1168, 86, 10);
+    circleRings(5600, 1168, 94, 10);
 
     // Zone 4: Checkpoint 2 & Volcanic Launch Shaft (y=1280 -> y=896).
     L.spawn('checkpoint', 5820, 1280);
@@ -205,21 +212,21 @@
     col(5920, 960, 4);
     row(6020, 860, 4);
     L.spawn('platform', 6090, 1088, { w: 64, amp: 180, period: 260, axis: 'y' });
-    row(6000, 1248, 3);
+    row(6000, 1264, 3);
     L.spawn('monitor', 6190, 1280, { item: 'shield' });
     L.spawn('spring', 6280, 1280, { dir: 'up', color: 'red' });
 
     // Zone 5: Upper Volcanic Gauntlet (x 6400..7680, y=896).
     L.spawn('checkpoint', 6440, 896);
-    row(6500, 864, 5);
+    row(6500, 880, 5);
     L.spawn('lavageyser', 6660, 896, { height: 84, period: 180, offset: 0 });
     L.spawn('cindermister', 6820, 896, { period: 170, offset: 85 });
     L.spawn('monitor', 6930, 896, { item: 'shield' });
-    row(6990, 864, 5);
+    row(6990, 880, 5);
     L.spawn('magmaworm', 7160, 896, { dir: -1, ampY: 72, period: 150, offset: 60 });
     L.spawn('lavageyser', 7300, 896, { height: 84, period: 180, offset: 90 });
     L.spawn('pyrexon', 7420, 896, { dir: -1 });
-    row(7480, 864, 5);
+    row(7480, 880, 5);
     L.spawn('monitor', 7610, 896, { item: 'ring' });
 
     // Zone 6: Egg Crucible Boss Arena (x 7680..8000, y=896, ceiling y=672).
@@ -363,14 +370,18 @@
     };
 
     // Zone 1: Obsidian descent rings, LightSwitch #1 (entering darkness), monitors, lava basin #1.
-    row(250, 496, 4);
+    for (let i = 0; i < 4; i++) {
+      const rx = 250 + i * 24;
+      const ry = rx <= 260 ? 528 : 528 + (rx - 260) * 0.4;
+      ring(rx, ry - 16);
+    }
     arcRings(550, 610, 56, Math.PI * 1.15, Math.PI * 1.85, 5);
     for (let i = 0; i < 6; i++) {
       const rx = 840 + i * 48;
       const ry = rx <= 1000 ? 752 + (rx - 820) * (96 / 180) : 848 + (rx - 1000) * (80 / 160);
-      ring(rx, ry - 32);
+      ring(rx, ry - 16);
     }
-    row(1190, 896, 3);
+    row(1190, 912, 3);
     L.spawn('lightswitch', 1280, 928 - 36, { ceilY: 668, duration: 780 });
     L.spawn('monitor', 1360, 928, { item: 'ring' });
     L.spawn('pyrexon', 1460, 928, { dir: -1 });
@@ -384,7 +395,7 @@
     L.spawn('crumbleblock', 1668, 928, { w: 68, h: 16 });
     L.spawn('crumbleblock', 1740, 928, { w: 68, h: 16 });
     L.spawn('crumbleblock', 1812, 928, { w: 68, h: 16 });
-    row(1570, 892, 6, 44);
+    row(1570, 912, 6, 44);
 
     L.spawn('cindermister', 1960, 928, { period: 160, offset: 0 });
     L.spawn('monitor', 2050, 928, { item: 'shield' });
@@ -396,10 +407,10 @@
     L.spawn('monitor', 2590, 1008, { item: 'shoes' });
     for (let i = 0; i < 5; i++) {
       const rx = 2650 + i * 46;
-      ring(rx, 1008 + (rx - 2620) * 0.5 - 32);
+      ring(rx, 1008 + (rx - 2620) * 0.5 - 16);
     }
-    circleRings(3180, 1040, 72, 8);
-    row(3360, 1104, 5);
+    circleRings(3180, 1040, 78, 8);
+    row(3360, 1120, 5);
     L.spawn('magmaworm', 3500, 1136, { dir: -1, ampY: 72, period: 145, offset: 30 });
     L.spawn('lavageyser', 3620, 1136, { height: 80, period: 170, offset: 0 });
 
@@ -409,7 +420,7 @@
     // Upper Ancient Obsidian Temple Gallery (y=944).
     L.spawn('monitor', 3820, 944, { item: 'ring' });
     L.spawn('lightswitch', 3880, 944 - 36, { ceilY: 700, duration: 780 });
-    row(3960, 912, 6);
+    row(3960, 928, 6);
     L.spawn('pyrexon', 4180, 944, { dir: -1 });
     L.spawn('lavageyser', 4340, 944, { height: 70, period: 175, offset: 40 });
     arcRings(4480, 912, 52, Math.PI * 1.15, Math.PI * 1.85, 5);
@@ -429,9 +440,9 @@
     L.spawn('crumbleblock', 4240, 1136, { w: 80, h: 16 });
     L.spawn('crumbleblock', 4328, 1136, { w: 80, h: 16 });
     L.spawn('crumbleblock', 4416, 1136, { w: 84, h: 16 });
-    row(4110, 1100, 6, 56);
+    row(4110, 1120, 6, 56);
     L.spawn('lavageyser', 4620, 1136, { height: 80, period: 170, offset: 0 });
-    row(4670, 1104, 3);
+    row(4670, 1120, 3);
     L.spawn('lavageyser', 4760, 1136, { height: 80, period: 170, offset: 85 });
     L.spawn('magmaworm', 4900, 1136, { dir: -1, ampY: 72, period: 145, offset: 20 });
     L.spawn('monitor', 5020, 1136, { item: 'shield' });
@@ -440,9 +451,9 @@
     L.spawn('lightswitch', 5120, 1136 - 36, { ceilY: 712, duration: 780 });
     for (let i = 0; i < 5; i++) {
       const rx = 5260 + i * 50;
-      ring(rx, 1136 + (rx - 5220) * 0.5 - 32);
+      ring(rx, 1136 + (rx - 5220) * 0.5 - 16);
     }
-    circleRings(5840, 1168, 86, 10);
+    circleRings(5840, 1168, 94, 10);
 
     // Zone 4: Checkpoint #2, LightSwitch #5 & Volcanic Ascent Shaft (y=1280 -> y=896).
     L.spawn('checkpoint', 6040, 1280);
@@ -451,13 +462,13 @@
     col(6180, 960, 4);
     row(6280, 860, 4);
     L.spawn('platform', 6340, 1088, { w: 64, amp: 180, period: 260, axis: 'y' });
-    row(6240, 1248, 3);
+    row(6240, 1264, 3);
     L.spawn('monitor', 6430, 1280, { item: 'shield' });
     L.spawn('spring', 6520, 1280, { dir: 'up', color: 'red' });
 
     // Zone 5: Upper Haunted Obsidian Ruin Gauntlet (x 6600..8000, y=896).
     L.spawn('checkpoint', 6660, 896);
-    row(6720, 864, 5);
+    row(6720, 880, 5);
     L.spawn('lavageyser', 6880, 896, { height: 84, period: 170, offset: 0 });
     L.spawn('cindermister', 6980, 896, { period: 160, offset: 40 });
 
@@ -467,14 +478,14 @@
     L.spawn('crumbleblock', 7044, 896, { w: 72, h: 16 });
     L.spawn('crumbleblock', 7116, 896, { w: 72, h: 16 });
     L.spawn('crumbleblock', 7188, 896, { w: 72, h: 16 });
-    row(7076, 862, 5, 36);
+    row(7076, 880, 5, 36);
 
     L.spawn('lightswitch', 7320, 896 - 36, { ceilY: 668, duration: 780 });
     L.spawn('monitor', 7400, 896, { item: 'shield' });
     L.spawn('magmaworm', 7520, 896, { dir: -1, ampY: 72, period: 145, offset: 20 });
     L.spawn('lavageyser', 7660, 896, { height: 84, period: 170, offset: 85 });
     L.spawn('pyrexon', 7780, 896, { dir: -1 });
-    row(7830, 864, 5);
+    row(7830, 880, 5);
     L.spawn('monitor', 7950, 896, { item: 'ring' });
 
     // Zone 6: EggCaldera Boss Arena (x 8000..8320, y=896, ceiling y=672).

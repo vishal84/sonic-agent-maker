@@ -576,13 +576,14 @@
   const NIGHT_EDGE_COL = { snow: '#b8a4e0', rock: '#0b051a', ice: '#1d1852' };
   const LAVA_EDGE_COL = { basalt: '#120810', magma_rock: '#401008', obsidian: '#0c0814', rock: '#140a10', lava_rock: '#140a10' };
   function buildDeco(level) {
-    const isLava = level.theme === 'lava', isNight = !isLava && !!level.night;
-    const edgeMap = isLava ? LAVA_EDGE_COL : (isNight ? NIGHT_EDGE_COL : EDGE_COL);
+    const customTheme = (level && level.theme && level.theme !== 'ice' && level.theme !== 'lava' && G.Themes && G.Themes[level.theme]) || null;
+    const isLava = !customTheme && level.theme === 'lava', isNight = !customTheme && !isLava && !!level.night;
+    const edgeMap = customTheme ? { ground: customTheme.palette.edge, accent: customTheme.palette.edge, rock: customTheme.palette.edge } : (isLava ? LAVA_EDGE_COL : (isNight ? NIGHT_EDGE_COL : EDGE_COL));
     const caps = [], teeth = [], frost = [], crystals = [], edges = [], lavaFalls = [];
     for (const p of level.polys) {
       if (!p.render) continue;
       const pts = p.pts, n = pts.length;
-      const edgeCol = edgeMap[p.kind] || (isLava ? LAVA_EDGE_COL.basalt : edgeMap.ice);
+      const edgeCol = edgeMap[p.kind] || (customTheme ? customTheme.palette.edge : (isLava ? LAVA_EDGE_COL.basalt : edgeMap.ice));
       for (let i = 0; i < n; i++) {
         const a = pts[i], b = pts[(i + 1) % n];
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
@@ -591,7 +592,11 @@
         if (p.deco === false) continue;
         const tx = dx / len, ty = dy / len, nx = ty, ny = -tx; // open-side normal
         if (ny < -0.6) {
-          if (isLava) {
+          if (customTheme) {
+            const th = p.kind === 'ground' || p.kind === 'snow' ? 6 : 4;
+            const cpts = [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]];
+            caps.push({ pts: cpts, col: customTheme.palette.cap[0], col2: customTheme.palette.cap[1] || customTheme.palette.edge, bbox: bb(cpts) });
+          } else if (isLava) {
             const isObs = p.kind === 'obsidian';
             const th = p.kind === 'magma_rock' ? 5 : 4;
             const cpts = [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]];
@@ -620,7 +625,15 @@
         const s = c.size || 12, k = G.hash(c.x, c.y);
         const tris = [];
         const spire = (ox, hgt, wd, col, col2) => tris.push({ pts: [[c.x + ox - wd, c.y], [c.x + ox + wd, c.y], [c.x + ox + wd * 0.2, c.y - hgt]], col, col2 });
-        if (isNight) {
+        if (customTheme) {
+          const gc = (customTheme.lighting && customTheme.lighting.glowColor) || customTheme.palette.loopRim;
+          const baseC = customTheme.palette.accent[0] || '#4891DA';
+          const hiC = customTheme.palette.cap[0] || '#FFFFFF';
+          spire(-s * 0.6, s * 0.9, s * 0.3, baseC, gc);
+          spire(s * 0.5, s * 0.7, s * 0.25, customTheme.palette.accent[1] || baseC, hiC);
+          spire(k * 2 - 1, s * 1.4, s * 0.38, gc, '#FFFFFF');
+          crystals.push({ tris, glow: true, glowCol: gc, cx: c.x, cy: c.y - s * 0.55, r: s * 1.15, bbox: { x1: c.x - s * 1.2, y1: c.y - s * 1.6, x2: c.x + s * 1.2, y2: c.y + 2 } });
+        } else if (isNight) {
           spire(-s * 0.6, s * 0.9, s * 0.3, '#6c40c4', '#d0a8ff');
           spire(s * 0.5, s * 0.7, s * 0.25, '#4c8cf0', '#a8e4ff');
           spire(k * 2 - 1, s * 1.4, s * 0.38, '#8cc8ff', '#f0e8ff');
@@ -648,9 +661,9 @@
     }
     return {
       caps, teeth, frost, crystals, edges, lavaFalls,
-      frostCol: isLava ? '#882818' : (isNight ? '#b8a8f0' : '#b8dcff'),
-      teethFill: isLava ? '#381c24' : (isNight ? '#9ed8ff' : '#a0e0ff'),
-      teethStroke: isLava ? '#783020' : (isNight ? '#462490' : '#3c78d8'),
+      frostCol: customTheme ? (customTheme.palette.rock[2] || customTheme.palette.cap[0]) : (isLava ? '#882818' : (isNight ? '#b8a8f0' : '#b8dcff')),
+      teethFill: customTheme ? (customTheme.palette.rock[1] || customTheme.palette.accent[0]) : (isLava ? '#381c24' : (isNight ? '#9ed8ff' : '#a0e0ff')),
+      teethStroke: customTheme ? customTheme.palette.edge : (isLava ? '#783020' : (isNight ? '#462490' : '#3c78d8')),
     };
   }
   function bb(pts) { let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity; for (const p of pts) { x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]); x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]); } return { x1, y1, x2, y2 }; }
@@ -702,14 +715,46 @@
       for (let i = 0; i < 65; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 0.65 + Math.random() * 0.55, vx: -(0.32 + Math.random() * 0.42), d: Math.random() * TAU, s: Math.random() < 0.35 ? 2 : 1, layer: 1, px: 0.35 });
       for (let i = 0; i < 45; i++) this.nightFlakes.push({ x: Math.random() * W, y: Math.random() * H, v: 1.35 + Math.random() * 0.95, vx: -(0.95 + Math.random() * 0.95), d: Math.random() * TAU, s: 2, layer: 2, px: 0.65 });
       this.embers = []; for (let i = 0; i < 55; i++) this.embers.push({ x: Math.random() * W, y: Math.random() * H, v: 0.35 + Math.random() * 0.85, d: Math.random() * TAU, s: Math.random() < 0.25 ? 2 : 1, ci: i % 4 });
+      this.weatherParticles = [];
+      for (let i = 0; i < 72; i++) this.weatherParticles.push({ x: Math.random() * W, y: Math.random() * H, v: 0.6 + Math.random() * 1.4, vx: -0.5 - Math.random() * 0.8, d: Math.random() * TAU, s: Math.random() < 0.35 ? 2 : 1 });
+      this.themeCache = new Map();
+      this.decoThemeRev = 0;
       this.speedTrails = new Map();
       this.scale = 1; this.resize();
       window.addEventListener('resize', () => this.resize());
     }
+    getCustomTheme(level) {
+      if (!level || !level.theme || level.theme === 'ice' || level.theme === 'lava') return null;
+      const spec = G.Themes && G.Themes[level.theme];
+      if (!spec || !G.MakerThemes) return null;
+      const rev = (G.ThemeRevisions && G.ThemeRevisions[spec.id]) || 1;
+      let entry = this.themeCache.get(spec.id);
+      if (!entry || entry.rev !== rev) {
+        entry = G.MakerThemes.buildThemeAssets(this.ctx, spec);
+        this.themeCache.set(spec.id, entry);
+      }
+      return entry;
+    }
+    invalidateTheme(themeId) {
+      if (themeId) this.themeCache.delete(themeId);
+      else this.themeCache.clear();
+      this.decoLevel = null;
+    }
+    rebuildDeco() {
+      this.decoLevel = this.game.level;
+      this.decoThemeRev = (G.ThemeRevisions && this.game.level && G.ThemeRevisions[this.game.level.theme]) || 0;
+      this.deco = buildDeco(this.game.level);
+      this.speedTrails.clear();
+    }
     resize() {
       // G.FIXED_SCALE: embed hosts (iframes whose height is derived from content) set this to
       // avoid the innerHeight feedback loop; CSS then handles any down-scaling.
-      const s = G.FIXED_SCALE || Math.max(1, Math.floor(Math.min(window.innerWidth / W, window.innerHeight / H)));
+      let availW = window.innerWidth, availH = window.innerHeight;
+      if (typeof document !== 'undefined' && document.body && document.body.classList.contains('s3-maker-open')) {
+        availW = Math.max(320, availW - 416);
+        availH = Math.max(224, availH - 136);
+      }
+      const s = G.FIXED_SCALE || Math.max(1, Math.floor(Math.min(availW / W, availH / H)));
       this.scale = s; this.canvas.width = W * s; this.canvas.height = H * s;
       if (!G.FIXED_SCALE) { this.canvas.style.width = (W * s) + 'px'; this.canvas.style.height = (H * s) + 'px'; }
       this.octx.imageSmoothingEnabled = false;
@@ -717,8 +762,10 @@
 
     render() {
       const g = this.game, ctx = this.ctx;
-      if (this.decoLevel !== g.level) {
+      const curRev = (G.ThemeRevisions && g.level && G.ThemeRevisions[g.level.theme]) || 0;
+      if (this.decoLevel !== g.level || this.decoThemeRev !== curRev) {
         this.decoLevel = g.level;
+        this.decoThemeRev = curRev;
         this.deco = buildDeco(g.level);
         this.prevCamX = g.cam.x;
         this.speedTrails.clear();
@@ -726,17 +773,19 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       if (g.state === 'title') { this.drawTitle(ctx); }
       else {
-        this.drawBackground(ctx);
-        this.drawWorld(ctx);
-        this.drawLocationLights(ctx);
+        const ct = this.getCustomTheme(g.level);
+        this.drawBackground(ctx, ct);
+        this.drawWorld(ctx, ct);
+        this.drawLocationLights(ctx, ct);
         g.camDX = g.cam.x - (this.prevCamX === undefined ? g.cam.x : this.prevCamX); this.prevCamX = g.cam.x;
         const caveMouthX = (g.level && g.level.caveMouthX !== undefined) ? g.level.caveMouthX : 1580;
-        if (g.level.theme === 'lava') this.drawEmbers(ctx);
+        if (ct) this.drawCustomWeather(ctx, ct, Math.round(caveMouthX - g.cam.x));
+        else if (g.level.theme === 'lava') this.drawEmbers(ctx);
         else this.drawSnow(ctx, Math.round(caveMouthX - g.cam.x));
         if (g.level && g.level.darkMechanic) this.drawDarknessOverlay(ctx);
         this.drawHUD(ctx);
-        if (g.titleCardT > 0) this.drawTitleCard(ctx, g.titleCardT);
-        if (g.state === 'results') this.drawResults(ctx);
+        if (g.titleCardT > 0) this.drawTitleCard(ctx, g.titleCardT, ct);
+        if (g.state === 'results') this.drawResults(ctx, ct);
         if (g.state === 'gameover') this.drawCenter(ctx, ['GAME OVER'], '#f8f8f8');
         if (g.state === 'end') {
           const endTitle = (G.LevelList && G.LevelList.length > 1) ? 'ALL ZONES CLEARED' : 'ICE CAP ZONE CLEARED';
@@ -750,8 +799,9 @@
     }
 
     // ------------------------------------------------------------ background --
-    drawBackground(ctx) {
+    drawBackground(ctx, ct) {
       const g = this.game, cam = g.cam, f = g.frame;
+      if (ct) { this.drawCustomBackground(ctx, ct); return; }
       if (g.level.theme === 'lava') {
         const pulse = 0.5 + 0.5 * Math.sin(f * 0.04);
         // Deep volcanic cavern gradient
@@ -936,18 +986,123 @@
       for (let x = ox; x < W; x += w) ctx.drawImage(img, Math.round(x), y);
       ctx.restore();
     }
+    drawCustomBackground(ctx, ct) {
+      const g = this.game, cam = g.cam, f = g.frame;
+      const th = ct.theme, P = th.palette, bd = th.backdrop || {};
+      const sky = P.sky || ['#002491', '#246DDA', '#91DAFF'];
+      const grad = ctx.createLinearGradient(0, 0, 0, H);
+      grad.addColorStop(0, sky[0]);
+      grad.addColorStop(0.52, sky[1] || sky[0]);
+      grad.addColorStop(1, sky[2] || sky[1] || sky[0]);
+      ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+      const mode = bd.mode || 'outdoor';
+      const caveMouthX = mode === 'cavern' ? -9999 : (mode === 'hybrid' ? (g.level.caveMouthX !== undefined ? g.level.caveMouthX : (bd.caveMouthX || 3200)) : 999999);
+      const caveX = Math.round(caveMouthX - cam.x);
+
+      if (caveX > 0) {
+        const outW = Math.min(W, caveX);
+        if (bd.stars) {
+          ctx.fillStyle = '#FFFFFF';
+          for (const s of this.stars) {
+            const sx = ((s[0] - cam.x * 0.05) % 640 + 640) % 640 - 160;
+            const sy = ((s[1] - cam.y * 0.03) % 130 + 130) % 130;
+            if (sx >= 0 && sx < outW && ((f >> 4) + Math.floor(s[2] * 7)) % 7 !== 0) ctx.fillRect(Math.round(sx), Math.round(sy), 1, 1);
+          }
+        }
+        // Celestial body
+        const cel = bd.celestial || 'none';
+        if (cel !== 'none') {
+          const cx = Math.round(236 - (cam.x * 0.02) % 140), cy = 44;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, outW, H); ctx.clip();
+          if (cel === 'death_egg' && G.sprites.death_egg) {
+            G.blit(ctx, 'death_egg', cx, cy);
+          } else if (cel === 'sun') {
+            ctx.fillStyle = 'rgba(255,240,140,0.22)'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#FFDA48'; ctx.beginPath(); ctx.arc(cx, cy, 18, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#FFFFB6'; ctx.beginPath(); ctx.arc(cx - 3, cy - 3, 12, 0, TAU); ctx.fill();
+          } else if (cel === 'moon') {
+            ctx.fillStyle = 'rgba(200,232,255,0.2)'; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#DAFFFF'; ctx.beginPath(); ctx.arc(cx, cy, 14, 0, TAU); ctx.fill();
+            ctx.fillStyle = sky[0]; ctx.beginPath(); ctx.arc(cx + 6, cy - 3, 12, 0, TAU); ctx.fill();
+          } else if (cel === 'planet_ring') {
+            ctx.fillStyle = P.accent[0] || '#9148DA'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, TAU); ctx.fill();
+            ctx.strokeStyle = P.loopRim || '#FFDA48'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.ellipse(cx, cy + 2, 28, 7, -0.25, 0, TAU); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (bd.clouds && this.titleClouds) {
+          this.tileLayer(ctx, this.titleClouds, cam.x * 0.06 + f * 0.12, 28, caveX);
+        }
+        if (bd.aurora) {
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, outW, H); ctx.clip();
+          ctx.lineCap = 'round';
+          const aCols = [P.loopRim || '#48FFFF', P.cap[0] || '#48FF91', P.accent[2] || '#DA6DFF'];
+          for (let k = 0; k < 3; k++) {
+            ctx.globalAlpha = 0.16; ctx.lineWidth = 9; ctx.strokeStyle = aCols[k];
+            ctx.beginPath();
+            for (let x = -12; x <= W + 12; x += 16) {
+              const y = 26 + k * 14 + Math.sin((x + cam.x * 0.16) * 0.02 + f * 0.015 + k) * 9;
+              if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+        const farY = Math.round(108 - clamp((cam.y - 200) * 0.04, -20, 36));
+        this.tileLayer(ctx, ct.farImg, cam.x * 0.12, farY, caveX);
+        if (farY + ct.farImg.height < H) {
+          ctx.fillStyle = P.rock[0] || '#242448';
+          ctx.fillRect(0, farY + ct.farImg.height, outW, H - (farY + ct.farImg.height));
+        }
+        const midY = Math.round(154 - clamp((cam.y - 200) * 0.1, -30, 56));
+        this.tileLayer(ctx, ct.midImg, cam.x * 0.3, Math.max(H - ct.midImg.height, midY), caveX);
+      }
+
+      if (caveX < W) {
+        const t = ct.caveImg;
+        const ox = ((-cam.x * 0.45) % t.width + t.width) % t.width - t.width;
+        const oy = ((-cam.y * 0.45) % t.height + t.height) % t.height - t.height;
+        ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, caveX), 0, W, H); ctx.clip();
+        for (let x = ox; x < W; x += t.width) for (let y = oy; y < H; y += t.height) ctx.drawImage(t, Math.round(x), Math.round(y));
+        ctx.restore();
+      }
+
+      if (bd.liquidHorizon) {
+        const lh = bd.liquidHorizon;
+        const ly = H - 34;
+        const lg = ctx.createLinearGradient(0, ly, 0, H);
+        lg.addColorStop(0, lh.colorTop); lg.addColorStop(1, lh.colorBot);
+        ctx.fillStyle = lg; ctx.fillRect(0, ly, W, H - ly);
+        ctx.fillStyle = lh.shimmer || '#FFFFFF';
+        ctx.fillRect(0, ly, W, 2);
+        for (let row = 0; row < 5; row++) {
+          const ry = ly + 5 + row * 6;
+          const spd = 0.25 + row * 0.18;
+          for (let k = 0; k < 6; k++) {
+            const rx = ((Math.round(k * 64 + row * 21 - cam.x * (0.2 + row * 0.08) - f * spd) % (W + 32)) + (W + 32)) % (W + 32) - 16;
+            ctx.fillRect(rx, ry, 14 + row * 2, 1);
+          }
+        }
+      }
+    }
 
     // ----------------------------------------------------------------- world --
-    drawWorld(ctx) {
-      const g = this.game, cam = g.cam, L = g.level, isLava = L.theme === 'lava', isNight = !isLava && !!L.night;
+    drawWorld(ctx, ct) {
+      const g = this.game, cam = g.cam, L = g.level, isLava = !ct && L.theme === 'lava', isNight = !ct && !isLava && !!L.night;
       const vx1 = cam.x - 32, vy1 = cam.y - 32, vx2 = cam.x + W + 32, vy2 = cam.y + H + 32;
       ctx.save(); ctx.translate(-cam.x, -cam.y);
       // terrain polygons
       for (const p of L.polys) {
         if (!p.render || !inView(p.bbox, vx1, vy1, vx2, vy2)) continue;
         path(ctx, p.pts);
-        const patKey = (isLava && p.kind === 'rock') ? 'lava_rock' : p.kind;
-        ctx.fillStyle = (isNight && this.nightPat[patKey]) || this.pat[patKey] || (isLava ? this.pat.basalt : (isNight ? this.nightPat.ice : this.pat.ice));
+        if (ct) {
+          ctx.fillStyle = ct.pat[p.kind] || ct.pat.ground;
+        } else {
+          const patKey = (isLava && p.kind === 'rock') ? 'lava_rock' : p.kind;
+          ctx.fillStyle = (isNight && this.nightPat[patKey]) || this.pat[patKey] || (isLava ? this.pat.basalt : (isNight ? this.nightPat.ice : this.pat.ice));
+        }
         ctx.fill();
       }
       ctx.lineWidth = 1;
@@ -955,7 +1110,7 @@
       // loops (annulus band + outlines); the half in front of the player is drawn later
       for (const lp of L.loops) {
         if (lp.cx + lp.R < vx1 || lp.cx - lp.R > vx2) continue;
-        this.drawLoopBand(ctx, lp, 0);
+        this.drawLoopBand(ctx, lp, 0, ct);
       }
       // decorations
       const D = this.deco;
@@ -968,9 +1123,11 @@
         if (!inView(c.bbox, vx1, vy1, vx2, vy2)) continue;
         if (c.glow) {
           const ga = 0.14 + 0.08 * Math.sin(g.frame * 0.08 + c.cx * 0.05);
-          ctx.fillStyle = c.glowIce
-            ? ('rgba(136,192,255,' + ga.toFixed(3) + ')')
-            : ('rgba(255,140,32,' + ga.toFixed(3) + ')');
+          ctx.fillStyle = c.glowCol && G.MakerThemes
+            ? G.MakerThemes.hexToRgba(c.glowCol, ga)
+            : c.glowIce
+              ? ('rgba(136,192,255,' + ga.toFixed(3) + ')')
+              : ('rgba(255,140,32,' + ga.toFixed(3) + ')');
           ctx.beginPath(); ctx.arc(c.cx, c.cy, c.r, 0, TAU); ctx.fill();
         }
         for (const t of c.tris) { path(ctx, t.pts); ctx.fillStyle = t.col; ctx.fill(); ctx.strokeStyle = t.col2; ctx.stroke(); }
@@ -980,14 +1137,14 @@
       objs.sort((a, b) => a.z - b.z);
       for (const o of objs) if (o.z <= 0) o.draw(ctx);
       // players: Tails behind Sonic
-      this.drawPlayer(ctx, g.tails); this.drawPlayer(ctx, g.sonic);
+      this.drawPlayer(ctx, g.tails, ct); this.drawPlayer(ctx, g.sonic, ct);
       for (const o of objs) if (o.z > 0) o.draw(ctx);
       // particles
       for (const q of g.particles) { ctx.fillStyle = q.col; ctx.fillRect(Math.round(q.x), Math.round(q.y), q.sz, q.sz); }
       // loop halves that should cover the player (opposite collision layer)
       for (const lp of L.loops) {
         if (lp.cx + lp.R < vx1 || lp.cx - lp.R > vx2) continue;
-        this.drawLoopBand(ctx, lp, g.sonic.layer === 2 ? 1 : 2);
+        this.drawLoopBand(ctx, lp, g.sonic.layer === 2 ? 1 : 2, ct);
       }
       ctx.restore();
     }
@@ -1025,14 +1182,23 @@
       ctx.restore();
     }
     // which: 0 = whole band, 1 = right half (layer A geometry), 2 = left half (layer B geometry)
-    drawLoopBand(ctx, lp, which) {
+    drawLoopBand(ctx, lp, which, ct) {
       const { cx, cy, r, R } = lp;
-      const isLava = this.game.level.theme === 'lava';
-      const isNight = !isLava && !!this.game.level.night;
+      const isLava = !ct && this.game.level.theme === 'lava';
+      const isNight = !ct && !isLava && !!this.game.level.night;
       ctx.save();
       if (which) { ctx.beginPath(); if (which === 1) ctx.rect(cx, cy - R - 2, R + 2, 2 * R + 4); else ctx.rect(cx - R - 2, cy - R - 2, R + 2, 2 * R + 4); ctx.clip(); }
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.arc(cx, cy, r, 0, TAU, true);
-      if (isLava) {
+      if (ct) {
+        const P = ct.theme.palette;
+        ctx.fillStyle = ct.pat.accent || ct.pat.ground; ctx.fill();
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 2;
+        for (let k = 0; k < 12; k++) { const a = k * TAU / 12; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); ctx.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); ctx.stroke(); }
+        ctx.strokeStyle = P.loopRim || '#FFDA48'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, TAU); ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = P.edge || '#000024'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = P.cap[0] || '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = P.edge || '#000024'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, TAU); ctx.stroke();
+      } else if (isLava) {
         ctx.fillStyle = this.pat.obsidian; ctx.fill();
         // volcanic rib spokes for depth
         ctx.strokeStyle = 'rgba(20,8,16,0.65)'; ctx.lineWidth = 3;
@@ -1073,7 +1239,7 @@
     }
 
     // --------------------------------------------------------------- players --
-    drawPlayer(ctx, p) {
+    drawPlayer(ctx, p, ct) {
       const g = this.game;
       if (p.invuln > 0 && !p.hurt && !p.dead && (g.frame & 2)) return;
       const name = G.spriteName(p, g.frame);   // frame from the character's anims (characters/registry.js)
@@ -1112,9 +1278,10 @@
       }
       // spindash dust
       if (p.spindash >= 0) {
-        const dir = -p.facing, isLava = g.level.theme === 'lava';
+        const dir = -p.facing, isLava = !ct && g.level.theme === 'lava';
+        const dust = ct && ct.theme.palette && ct.theme.palette.dust;
         for (let i = 0; i < 3; i++) {
-          ctx.fillStyle = isLava ? (i % 2 ? '#ffe080' : '#ff8030') : (i % 2 ? '#ffffff' : '#c8e0ff');
+          ctx.fillStyle = dust ? dust[i % dust.length] : (isLava ? (i % 2 ? '#ffe080' : '#ff8030') : (i % 2 ? '#ffffff' : '#c8e0ff'));
           ctx.fillRect(Math.round(p.x + dir * (10 + ((g.frame * 3 + i * 7) % 18))), Math.round(p.y + 12 - ((g.frame + i * 5) % 6)), 3, 3);
         }
       }
@@ -1172,20 +1339,21 @@
       if (g.sonic.speedShoes > 0) { T('SPEED', W - 56, badgeY, '#80e0ff'); badgeY += 14; }
       if (g.sonic.super) T('SUPER', W - 56, badgeY, (g.frame & 8) ? '#f8d840' : '#ffffff');
     }
-    drawTitleCard(ctx, t) {
+    drawTitleCard(ctx, t, ct) {
       // slide in during 150..130, hold, slide out 30..0
-      const g = this.game, isLava = g.level.theme === 'lava';
+      const g = this.game, isLava = !ct && g.level.theme === 'lava';
       const k = t > 130 ? (t - 130) / 20 : t < 30 ? (30 - t) / 30 : 0;
       const off = Math.round(k * k * 340);
       const zoneTitle = String(g.level.name || 'ICE CAP ZONE').replace(/\s+ZONE$/i, '');
       const actStr = String(g.level.act || 1);
       const bannerW = Math.max(176, G.textWidth(zoneTitle, 2) + 32);
-      const sideCol = isLava ? '#200a14' : (g.level.night ? '#261056' : '#1838c0');
-      const stripeCol = isLava ? '#f8d840' : '#f8f8f8';
-      const bannerCol = isLava ? '#881818' : '#e02020';
-      const trimCol = isLava ? '#d84810' : '#f8f8f8';
-      const badgeInner = isLava ? '#d84810' : '#e02020';
-      const shadowCol = isLava ? '#14040c' : '#101030';
+      const tc = ct && ct.theme.palette && ct.theme.palette.titleCard;
+      const sideCol = tc ? tc.side : (isLava ? '#200a14' : (g.level.night ? '#261056' : '#1838c0'));
+      const stripeCol = tc ? tc.stripe : (isLava ? '#f8d840' : '#f8f8f8');
+      const bannerCol = tc ? tc.banner : (isLava ? '#881818' : '#e02020');
+      const trimCol = tc ? tc.trim : (isLava ? '#d84810' : '#f8f8f8');
+      const badgeInner = tc ? tc.banner : (isLava ? '#d84810' : '#e02020');
+      const shadowCol = tc ? tc.shadow : (isLava ? '#14040c' : '#101030');
       ctx.fillStyle = sideCol; ctx.fillRect(W - 112 + off, 0, 112, H);
       ctx.fillStyle = stripeCol; ctx.fillRect(W - 116 + off, 0, 4, H);
       ctx.fillStyle = bannerCol; ctx.fillRect(-off, 72, bannerW, 52);
@@ -1200,10 +1368,12 @@
       G.drawText(ctx, 'SONIC &', bx - 28, 160, '#f8f8f8', shadowCol, 1);
       G.drawText(ctx, 'TAILS', bx - 20, 172, '#f8f8f8', shadowCol, 1);
     }
-    drawResults(ctx) {
+    drawResults(ctx, ct) {
       const g = this.game, r = g.results; if (!r) return;
       const t = Math.min(1, g.stateT / 40), off = Math.round((1 - t) * (1 - t) * 320);
-      ctx.fillStyle = g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : (g.level.night ? 'rgba(20,8,52,0.66)' : 'rgba(16,24,80,0.6)');
+      ctx.fillStyle = ct && G.MakerThemes
+        ? G.MakerThemes.hexToRgba(ct.theme.palette.titleCard.side || '#101840', 0.72)
+        : (g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : (g.level.night ? 'rgba(20,8,52,0.66)' : 'rgba(16,24,80,0.6)'));
       ctx.fillRect(0, 40, W, 140);
       const actLabel = 'ACT ' + (g.level.act || 1);
       G.drawText(ctx, 'SONIC GOT', 60 + off, 50, '#f8d840', '#101030', 2);
@@ -1527,8 +1697,25 @@
       G.drawText(ctx, label, Math.round(cx - tw / 2), y + 5, '#fcf8e8', '#3c040c', 2);
     }
     // ----------------------------------------- location-based dynamic lights --
-    drawLocationLights(ctx) {
+    drawLocationLights(ctx, ct) {
       const g = this.game, cam = g.cam, L = g.level, f = g.frame;
+      if (ct) {
+        const glow = (ct.theme.lighting && ct.theme.lighting.glowColor) || ct.theme.palette.loopRim;
+        if (!glow || !G.MakerThemes) return;
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        for (let li = 0; li < L.loops.length; li++) {
+          const lp = L.loops[li];
+          const lx = lp.cx - cam.x, ly = lp.cy - cam.y;
+          if (lx + lp.R + 80 < 0 || lx - lp.R - 80 > W || ly + lp.R + 80 < 0 || ly - lp.R - 80 > H) continue;
+          const p = 0.5 + 0.5 * Math.sin(f * 0.05 + li * 1.9);
+          const lg = ctx.createRadialGradient(lx, ly, lp.r * 0.25, lx, ly, lp.R + 36);
+          lg.addColorStop(0, G.MakerThemes.hexToRgba(glow, 0.14 + p * 0.06));
+          lg.addColorStop(1, G.MakerThemes.hexToRgba(glow, 0));
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, lp.R + 36, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
       const isLava = L.theme === 'lava';
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -1874,6 +2061,46 @@
         const ci = em.ci === 3 ? 3 : ((em.ci + ((f + i * 7) >> 4)) % 3);
         ctx.fillStyle = cols[ci];
         ctx.fillRect(Math.round(em.x), Math.round(em.y), em.s, em.s);
+      }
+    }
+    drawCustomWeather(ctx, ct, maxX) {
+      const w = (ct && ct.theme && ct.theme.weather) || 'none';
+      if (w === 'none') return;
+      if (w === 'snow' || w === 'blizzard') { this.drawSnow(ctx, maxX); return; }
+      if (w === 'embers') { this.drawEmbers(ctx); return; }
+      const g = this.game, f = g.frame, camDX = g.camDX || 0;
+      const P = ct.theme.palette;
+      for (let i = 0; i < this.weatherParticles.length; i++) {
+        const q = this.weatherParticles[i];
+        q.d += 0.04;
+        if (w === 'rain') {
+          q.y += q.v * 3.8; q.x += -1.4 - camDX * 0.45;
+          if (q.y > H) { q.y = -8; q.x = Math.random() * W; }
+          if (q.x < -8) q.x += W + 8; if (q.x > W + 8) q.x -= W + 8;
+          ctx.fillStyle = (i & 1) ? '#91DAFF' : '#DAFFFF';
+          ctx.fillRect(Math.round(q.x), Math.round(q.y), 1, 6);
+        } else if (w === 'fireflies') {
+          q.x += Math.sin(q.d + i) * 0.45 - camDX * 0.25;
+          q.y += Math.cos(q.d * 0.7 + i) * 0.35;
+          if (q.y < 0) q.y += H; if (q.y > H) q.y -= H;
+          if (q.x < 0) q.x += W; if (q.x > W) q.x -= W;
+          const pulse = 0.4 + 0.6 * Math.abs(Math.sin(f * 0.06 + i));
+          ctx.fillStyle = G.MakerThemes ? G.MakerThemes.hexToRgba((ct.theme.lighting && ct.theme.lighting.glowColor) || P.loopRim, pulse) : '#FFFF91';
+          ctx.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s);
+        } else if (w === 'spores') {
+          q.y -= q.v * 0.45; q.x += Math.sin(q.d) * 0.5 - camDX * 0.3;
+          if (q.y < -3) { q.y = H + 2; q.x = Math.random() * W; }
+          if (q.x < 0) q.x += W; if (q.x > W) q.x -= W;
+          ctx.fillStyle = (i & 1) ? P.cap[0] : P.loopRim;
+          ctx.fillRect(Math.round(q.x), Math.round(q.y), q.s, q.s);
+        } else {
+          // 'leaves' or 'ash'
+          q.y += q.v * 0.8; q.x += Math.sin(q.d) * 0.9 - 0.3 - camDX * 0.35;
+          if (q.y > H + 2) { q.y = -3; q.x = Math.random() * W; }
+          if (q.x < -3) q.x += W + 3; if (q.x > W + 3) q.x -= W + 3;
+          ctx.fillStyle = w === 'ash' ? ((i & 1) ? '#B6B6DA' : '#6D6D91') : ((i & 1) ? P.cap[0] : P.loopRim);
+          ctx.fillRect(Math.round(q.x), Math.round(q.y), 2, q.s);
+        }
       }
     }
     drawDebug(ctx) {

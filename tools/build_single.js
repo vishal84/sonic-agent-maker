@@ -78,9 +78,11 @@ const repoFiles = [
   'test/loop_test.js',
   'test/game_test.js',
   'test/music_test.js',
+  'test/maker_test.js',
   'tools/s3_frames.py',
   'tools/analyze_reference.py',
   'tools/build_single.js',
+  'tools/maker_server.js',
 ].filter((f) => fs.existsSync(path.join(root, f)));
 
 const sourceZipBuf = buildZip(repoFiles.map((f) => ({
@@ -145,6 +147,7 @@ ${js}
   window.addEventListener('error', (e) => { hint.textContent = 'ERROR: ' + e.message; });
   S3.FIXED_SCALE = 2;
   const game = window.game = S3.boot(canvas);
+  if (S3.MakerUI) S3.MakerUI.mount(game);
   const show = () => focusEl.classList.remove('hidden');
   const hide = () => focusEl.classList.add('hidden');
   const grab = (e) => { if (e) e.preventDefault(); canvas.focus(); hide(); };

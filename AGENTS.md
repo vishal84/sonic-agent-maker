@@ -14,6 +14,7 @@ Browser-based **Sonic the Hedgehog 3** engine built with vanilla JavaScript (HTM
   - Freed Friends: `G.Friends`, `G.FriendList`, `G.registerFriend(id, def)`, `G.pickFriend(zoneTheme, opts)`, `G.spawnFriend(game, x, y, opts)` (`js/friends/base.js`)
   - Badniks: `G.Badniks`, `G.registerBadnik(type, cls)` (`js/badniks/base.js`)
   - Bosses: `G.Bosses`, `G.registerBoss(type, cls)` (`js/bosses/base.js`)
+  - Level Maker: `G.Themes`, `G.registerTheme(id, spec)`, `G.MakerSprites`, `G.MakerBadniks`, `G.MakerBosses`, `G.MakerMusic`, `G.MakerBlueprint`, `G.MakerNLP`, `G.MakerUI` (`js/maker/*.js`)
 - **Shared Character Isolation**: `js/characters/robotnik.js` holds only shared Robotnik head and bare Egg Mobile assets. Attach zone-specific palettes, sprites, `flashVariants`, and boss tunables via `G.extendCharacter('robotnik', patch)`.
 
 ## Symmetric Per-Zone Layout & Script Load Order
@@ -46,7 +47,13 @@ When adding a new zone, wire `<zone-slug>.js` into `index.html`, `spritesheet.ht
 Run all test suites before committing or packaging:
 
 ```bash
-node test/game_test.js && node test/loop_test.js && node test/music_test.js
+node test/game_test.js && node test/loop_test.js && node test/music_test.js && node test/maker_test.js
+```
+
+Run the optional local Level Maker Studio server (serves static files + `/api/maker/*` NLP & repo-export endpoints on `127.0.0.1:8765`):
+
+```bash
+node tools/maker_server.js
 ```
 
 Build the standalone single-file bundle (`dist/sonic-agent-maker.html`, `dist/sonic-agent-maker.zip`, `dist/soundtest.html`):

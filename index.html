@@ -51,10 +51,19 @@
 <script src="js/soundtrack.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
+<script src="js/maker/themes.js"></script>
+<script src="js/maker/sprites.js"></script>
+<script src="js/maker/badniks.js"></script>
+<script src="js/maker/bosses.js"></script>
+<script src="js/maker/music.js"></script>
+<script src="js/maker/blueprint.js"></script>
+<script src="js/maker/nlp.js"></script>
+<script src="js/maker/ui.js"></script>
 <script>
   window.addEventListener('error', (e) => { document.getElementById('hint').textContent = 'ERROR: ' + e.message; });
   const canvas = document.getElementById('game');
   window.game = S3.boot(canvas);
+  if (S3.MakerUI) S3.MakerUI.mount(window.game);
   canvas.focus();
 </script>
 </body>

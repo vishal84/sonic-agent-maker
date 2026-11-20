@@ -191,6 +191,16 @@
       return tr;
     }
     stopMusic() { if (this.cur) { try { this.cur.src.stop(); } catch (e) { /* already stopped */ } this.cur = null; } }
+    invalidateTrack(kind) {
+      if (!kind || !this.bank) return;
+      delete this.bank.done[kind];
+      delete this.bank.jobs[kind];
+      if (this.cur && this.cur.kind === kind && this.ctx && G.Soundtrack && G.Soundtrack.songs[kind]) {
+        this.music(kind);
+      } else if (this.bank && !this.bank.timer && G.Soundtrack && G.Soundtrack.songs[kind]) {
+        this.bank.start(() => this.pending);
+      }
+    }
     // playback position of the current track in seconds (wrapped into the loop)
     position() {
       const cur = this.cur; if (!cur) return 0;

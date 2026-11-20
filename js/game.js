@@ -61,6 +61,51 @@
       this.resetLevel(true);
       this.sfx(this.levelMusicCue());
     }
+    loadCustomLevel(levelObj, opts) {
+      opts = opts || {};
+      if (!levelObj) return;
+      this.level = levelObj;
+      this.sonic.level = this.level;
+      this.tails.level = this.level;
+      this.checkpoint = null;
+      this.results = null;
+      this.paused = false;
+      this.resetLevel(true);
+      if (opts.skipTitleCard) this.titleCardT = 0;
+      if (opts.teleportX !== undefined) {
+        this.warpTo(opts.teleportX, opts.teleportY);
+      }
+      if (this.renderer && this.renderer.rebuildDeco) this.renderer.rebuildDeco();
+      if (!opts.silent) this.sfx(this.levelMusicCue());
+    }
+    warpTo(x, y) {
+      const L = this.level;
+      if (!L) return;
+      const wx = clamp(x, (L.bounds && L.bounds.x1 ? L.bounds.x1 : 0) + 32, (L.bounds ? L.bounds.x2 : L.width) - 32);
+      let wy = y;
+      if (wy === undefined || wy === null) {
+        const hit = L.floorBelow ? L.floorBelow(wx, 0, L.height, 1) : null;
+        wy = hit ? hit.y - 24 : (L.start ? L.start.y : 400);
+      }
+      this.boss = null;
+      this.bossArena = null;
+      this.bossMusic = false;
+      this.camBounds = Object.assign({}, L.bounds);
+      // Re-arm any BossTriggers if warping before them
+      for (let i = 0; i < this.objs.length; i++) {
+        const o = this.objs[i];
+        if (o && o.arena && o.fired && wx <= o.arena.x1 + 32) o.fired = false;
+      }
+      this.sonic.respawn(wx, wy);
+      this.sonic.boarding = false;
+      this.sonic.gsp = 0;
+      this.tails.respawn(Math.max(32, wx - 32), wy);
+      this.tails.flying = false;
+      this.tails.noPhysics = false;
+      this.snapCamera();
+      this.titleCardT = 0;
+      this.state = 'play';
+    }
     nextLevel() {
       if (G.LevelList && this.levelIndex + 1 < G.LevelList.length) {
         this.loadLevel(this.levelIndex + 1, true);
@@ -327,6 +372,7 @@
 
       // player input (Sonic)
       const s = this.sonic, si = s.input;
+      if (this.godMode && s) { s.invincible = Math.max(s.invincible || 0, 120); }
       if (this.state === 'play' && this.titleCardT < 120) {
         si.left = this.input.left; si.right = this.input.right; si.up = this.input.up; si.down = this.input.down; si.jump = this.input.jump;
       } else { si.left = si.right = si.up = si.down = si.jump = false; }
@@ -467,11 +513,13 @@
   G.boot = function (canvas) {
     G.buildSprites();
     const game = new Game({});
-    const renderer = new G.Renderer(game, canvas);
+    const renderer = game.renderer = new G.Renderer(game, canvas);
     const audio = game.audio = new G.Audio();
     const keys = game.keys;
     const KEYS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'KeyZ', 'KeyX', 'KeyJ', 'KeyK', 'KeyA', 'KeyD', 'KeyW', 'KeyS', 'Enter', 'KeyR', 'KeyM', 'KeyE', 'Backquote'];
+    const isTyping = (el) => !!(el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable));
     window.addEventListener('keydown', (e) => {
+      if (isTyping(document.activeElement) || isTyping(e.target)) return;
       if (KEYS.indexOf(e.code) >= 0) e.preventDefault();
       if (e.repeat) return;
       keys[e.code] = true;
@@ -484,7 +532,10 @@
       }
       if (e.code === 'KeyM') audio.toggleMute();
     });
-    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('keyup', (e) => {
+      if (isTyping(document.activeElement) || isTyping(e.target)) { keys[e.code] = false; return; }
+      keys[e.code] = false;
+    });
     window.addEventListener('pointerdown', () => audio.resume());   // a click also unlocks audio (title music)
     window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     // gamepad (optional; getGamepads throws in iframes without the gamepad permission)

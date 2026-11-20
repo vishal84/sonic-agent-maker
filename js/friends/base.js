@@ -137,11 +137,15 @@
   function getZonePoolInfo(zoneTheme) {
     const natives = [];
     const universals = [];
+    const customFriends = (zoneTheme && G.Themes && G.Themes[zoneTheme] && Array.isArray(G.Themes[zoneTheme].friends))
+      ? G.Themes[zoneTheme].friends : null;
     for (let i = 0; i < G.FriendList.length; i++) {
       const id = G.FriendList[i];
       const def = G.Friends[id];
       if (!def) continue;
-      if (!def.zones || def.zones.length === 0) {
+      if (customFriends && customFriends.indexOf(id) >= 0) {
+        natives.push(id);
+      } else if (!def.zones || def.zones.length === 0) {
         universals.push(id);
       } else if (zoneTheme && def.zones.indexOf(zoneTheme) >= 0) {
         natives.push(id);

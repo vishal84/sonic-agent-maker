@@ -44,6 +44,14 @@ When adding a new zone, wire `<zone-slug>.js` into `index.html`, `spritesheet.ht
 
 ## Verification & Build
 
+All new features MUST be developed on a `feat/<slug>` git branch via `tools/feature_branch.js` (see `.agents/rules/feature-branch-workflow.md` and the `feature-branch` skill):
+
+```bash
+node tools/feature_branch.js start <slug>   # create feat/<slug> from clean main
+node tools/feature_branch.js verify         # run hygiene + all test suites + bundle build
+node tools/feature_branch.js finish         # verify & summarize (--merge / --pr when requested)
+```
+
 Run all test suites before committing or packaging:
 
 ```bash

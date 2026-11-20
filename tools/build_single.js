@@ -83,6 +83,7 @@ const repoFiles = [
   'tools/analyze_reference.py',
   'tools/build_single.js',
   'tools/maker_server.js',
+  'tools/feature_branch.js',
 ].filter((f) => fs.existsSync(path.join(root, f)));
 
 const sourceZipBuf = buildZip(repoFiles.map((f) => ({

@@ -414,23 +414,27 @@ console.log('# 15. Double jump + Sonic 3 Jump Shield (Insta-Shield) + Chaos Emer
   for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.Monitor) o.destroy();
   const place = () => { s.respawn(flat.x, flat.y); s.endBoarding(); g.snapCamera(); run(g, 40, () => ({})); };
 
-  // (A) Single jump height baseline vs Double jump + Jump Shield (without power-up shield)
+  // (A) Single jump height baseline vs mid-air Jump Shield (Insta-Shield): shows flash without boosting height
   place(); g.rings = 10; s.shield = null;
   let singleMinY = Infinity;
   run(g, 60, (i) => { singleMinY = Math.min(singleMinY, s.y); return { jump: i < 12 }; });
   const singleJumpHeight = flat.y - singleMinY;
 
   place(); g.rings = 10; s.shield = null;
-  let doubleMinY = Infinity, sawJumpShield = false;
+  let doubleMinY = Infinity, sawJumpShield = false, yspBefore = null, yspAfter = null;
   const djSprites = new Set();
   run(g, 90, (i, gg) => {
     doubleMinY = Math.min(doubleMinY, s.y);
+    if (i === 17) yspBefore = s.ysp;
+    if (i === 18) yspAfter = s.ysp;
     if (s.hasJumpShield) { sawJumpShield = true; djSprites.add(G.spriteName(s, gg.frame)); }
     return { jump: i < 12 || (i >= 18 && i < 26) };
   });
   const doubleJumpHeight = flat.y - doubleMinY;
-  assert(sawJumpShield && s.doubleJumped === false && doubleJumpHeight > singleJumpHeight + 18,
-    `double jump without power-up shield boosts height (${singleJumpHeight.toFixed(0)}px -> ${doubleJumpHeight.toFixed(0)}px) and activates Jump Shield`);
+  assert(sawJumpShield && s.doubleJumped === false && Math.abs(doubleJumpHeight - singleJumpHeight) <= 1,
+    `Insta-Shield activates in mid-air with no upward boost (single=${singleJumpHeight.toFixed(1)}px, with Insta-Shield=${doubleJumpHeight.toFixed(1)}px)`);
+  assert(yspBefore !== null && yspAfter !== null && yspAfter >= yspBefore,
+    `Insta-Shield does not impart upward velocity (ysp ${yspBefore.toFixed(2)} -> ${yspAfter.toFixed(2)})`);
   assert(djSprites.has('sonic_doublejump0') && djSprites.has('sonic_doublejump3') && sfxSeen.has('instashield'),
     'Jump Shield animates authentic sonic_doublejump0..5 frames and emits instashield sfx: ' + [...djSprites].join(','));
 

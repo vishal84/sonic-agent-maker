@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/Campaign-4_Acts_%C2%B7_4_Bosses-9333EA?style=for-the-badge" alt="4 Acts and 4 Bosses" />
   <img src="https://img.shields.io/badge/Sprites-492_4bpp_%2F_Procedural-7C3AED?style=for-the-badge" alt="492 Sprites" />
   <img src="https://img.shields.io/badge/Audio-13_FM%2FPSG%2FDAC_Tracks-DC2626?style=for-the-badge" alt="13 FM PSG DAC Tracks" />
-  <img src="https://img.shields.io/badge/Tests-408_Passing-16A34A?style=for-the-badge" alt="408 Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-409_Passing-16A34A?style=for-the-badge" alt="409 Tests Passing" />
 </p>
 
 <p>
@@ -238,7 +238,7 @@ Every character is driven by a live profile object in `js/characters/*.js` (pale
       <strong>Sonic the Hedgehog</strong><br/>
       <sub><code>js/characters/sonic.js</code></sub>
       <p align="left">
-        Authentic S3 Genesis frame set (walk, run, spin, spindash, skid, push, balance, snowboard, S3K spring look-up, hurt <code>$8D</code>, death <code>$A7</code>), plus mid-air <strong>Double Jump &amp; Insta-Shield</strong> (<code>+10px</code> attack reach &amp; 18f brief invulnerability).
+        Authentic S3 Genesis frame set (walk, run, spin, spindash, skid, push, balance, snowboard, S3K spring look-up, hurt <code>$8D</code>, death <code>$A7</code>), plus authentic mid-air <strong>Insta-Shield</strong> flash (<code>+10px</code> attack reach &amp; 18f brief invulnerability, no vertical boost).
       </p>
     </td>
     <td width="25%" align="center" valign="top">
@@ -586,7 +586,7 @@ Loops implement the authentic Sega Genesis **two-collision-layer path-swapper** 
 | `tools/build_single.js` | Bundles everything into `dist/sonic-agent-maker.html`, `.zip`, and `dist/soundtest.html` |
 | `tools/s3_frames.py` | Re-extracts Sega Genesis S3 frames from `skdisasm` into RLE profile entries |
 | `tools/analyze_reference.py` | Measures tempo, key centre, and bass motion of reference tracks |
-| `test/*.js` | Headless Node.js test suites (408 total assertions) |
+| `test/*.js` | Headless Node.js test suites (409 total assertions) |
 
 </details>
 
@@ -604,7 +604,7 @@ node test/game_test.js && node test/loop_test.js && node test/music_test.js
 
 | Suite | Assertions | Coverage |
 | :--- | :---: | :--- |
-| `test/game_test.js` | **259** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), classic sky-blue ICZ1 (`!night`, `!darkMechanic`), redesigned nocturnal alpine-to-cathedral ICZ2 (`night`, `blizzard`, `!darkMechanic`, `caveMouthX >= 3500`, outdoor `loop1`, 0 switches/ghosts), exclusive LRZ2 Sandopolis darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), spin-dash/rolling ring collection across all 4 acts &amp; loops, Egg Capsule yellow switch landing/depression &amp; 10-friend burst, `js/friends/` 9-species registry/behaviors/zone-filtering/extensibility, and 492 sprites &amp; per-zone registries |
+| `test/game_test.js` | **260** | Full 4-level campaign (`Ice Cap Act 1 → Act 2 → Lava Reef Act 1 → Act 2 → end`), classic sky-blue ICZ1 (`!night`, `!darkMechanic`), redesigned nocturnal alpine-to-cathedral ICZ2 (`night`, `blizzard`, `!darkMechanic`, `caveMouthX >= 3500`, outdoor `loop1`, 0 switches/ghosts), exclusive LRZ2 Sandopolis darkness decay, `LightSwitch` pull &amp; ghost banishment, strict proof that jumping/rolling Sonic cannot hit `Ghost`s, Super Sonic glow, all 4 bosses (8-HP Act 1 + 12-HP 3-phase `EggGlacier` &amp; `EggCaldera`), spin-dash/rolling ring collection across all 4 acts &amp; loops, Egg Capsule yellow switch landing/depression &amp; 10-friend burst, `js/friends/` 9-species registry/behaviors/zone-filtering/extensibility, and 492 sprites &amp; per-zone registries |
 | `test/loop_test.js` | **52** | Bidirectional 360° loop traversal across all 4 campaign levels (`loop1`, `loop2`), `2–14 px/f` entry-speed sweeps, layer A/B swappers, non-sticking guarantees, 6000-frame smoke run |
 | `test/music_test.js` | **97** | Cue resolution across all 13 tracks, Genesis channel budget compliance, BPM &amp; Krumhansl key verification, loop-seam continuity, determinism, render speed, and all Act 1 &amp; Act 2 SFX cues |
 

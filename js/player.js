@@ -417,7 +417,7 @@
       this.setAnim('dead');            // S3K Kill_Character: anim $18 (arms-out death frame); updateAnim doesn't run while dead
       this.emit('die');
     }
-    // ---- Double Jump + Sonic 3 Jump Shield (Insta-Shield) when not using a power-up shield
+    // ---- Sonic 3 Jump Shield (Insta-Shield) when not using a power-up shield (optional vertical boost only if profile sets dj.jmp > 0)
     triggerDoubleJump() {
       const dj = this.abilities.doubleJump;
       if (!dj || this.doubleJumped || this.shield || this.super || this.boarding) return false;
@@ -425,7 +425,7 @@
       this.jumping = true;
       this.springAnim = 0;
       this.setBall(true);
-      this.ysp = Math.min(this.ysp, -(dj.jmp || 5.5));
+      if (dj.jmp > 0) this.ysp = Math.min(this.ysp, -dj.jmp);
       this.jumpShield = dj.shieldFrames || 18;
       if (this.def.anims.doublejump) this.setAnim('doublejump');
       this.emit('instashield');

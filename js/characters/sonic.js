@@ -28,7 +28,7 @@
       balance: true,                 // teeter on ledges
       impatientAfter: 180,           // idle frames before the foot-tap animation
       snowboard: { minSpeed: 1.5, push: 0.05, maxSpeed: 11 },
-      doubleJump: { jmp: 6.0, shieldFrames: 18, attackPad: 10 }, // mid-air double jump + Sonic 3 Jump Shield (Insta-Shield) when unshielded
+      doubleJump: { shieldFrames: 18, attackPad: 10 }, // authentic Sonic 3 Insta-Shield flash when unshielded (no vertical boost)
       superForm: {
         rings: 50,                   // 50+ rings AND all 7 Chaos Emeralds -> transform on double jump
         emeralds: 7,

@@ -1275,6 +1275,7 @@
           tr.samples.length = 0;
           tr.lastFrame = g.frame;
         }
+        G.Renderer.prototype.drawShieldBack.call(this, ctx, p);
         G.blit(ctx, name, p.x, p.y, { flip, angle: rot });
       }
       // spindash dust
@@ -1296,7 +1297,61 @@
           G.blit(ctx, 'emerald' + i, p.x + Math.cos(a) * rad, p.y - 4 + Math.sin(a) * rad * 0.65);
         }
       }
-      if (p.shield) G.blit(ctx, 'shield' + ((g.frame >> 2) & 1), p.x, p.y, { alpha: 0.75 });
+      G.Renderer.prototype.drawShieldFront.call(this, ctx, p);
+    }
+    // Authentic S3K 3D-layered elemental shields: back pass renders behind Sonic, front pass in front.
+    drawShieldBack(ctx, p) {
+      if (!p.shield || p.dead || p.super) return;
+      const f = this.game.frame;
+      if (p.shield === 'flame' && p.flameDashTimer === 0) {
+        G.blit(ctx, 'shield_flame_back' + ((f >> 2) % 5), p.x, p.y);
+      } else if (p.shield === 'thunder' && p.thunderFlash === 0) {
+        const step = (f >> 1) % 10;
+        if (step >= 5) {
+          G.blit(ctx, 'shield_thunder' + (9 - step), p.x, p.y);
+        }
+      }
+    }
+    drawShieldFront(ctx, p) {
+      if (!p.shield || p.dead || p.super) return;
+      const f = this.game.frame;
+      if (p.shield === 'bubble') {
+        if (p.bubbleBounceAnim > 0) {
+          if (p.bubbleBouncing) {
+            G.blit(ctx, 'shield_bubble_bounce1', p.x, p.y, { alpha: 0.92 });
+          } else if (p.bubbleBounceAnim >= 13) {
+            G.blit(ctx, 'shield_bubble_bounce0', p.x, p.y + 4, { alpha: 0.95 });
+          } else if (p.bubbleBounceAnim >= 7) {
+            G.blit(ctx, 'shield_bubble_bounce1', p.x, p.y, { alpha: 0.92 });
+          } else {
+            G.blit(ctx, 'shield_bubble_shell', p.x, p.y, { alpha: 0.88 });
+            G.blit(ctx, 'shield_bubble2', p.x, p.y, { alpha: 0.9 });
+          }
+          return;
+        }
+        // Subtle glossy aquatic sheen inside authentic S3K Bubble Shield rim + animated highlight wave
+        ctx.save();
+        ctx.fillStyle = 'rgba(72,218,255,0.12)';
+        ctx.beginPath(); ctx.arc(Math.round(p.x), Math.round(p.y), 20, 0, TAU); ctx.fill();
+        ctx.restore();
+        G.blit(ctx, 'shield_bubble_shell', p.x, p.y, { alpha: 0.88 });
+        G.blit(ctx, 'shield_bubble' + ((f >> 2) % 5), p.x, p.y, { alpha: 0.92 });
+      } else if (p.shield === 'thunder') {
+        const step = (f >> 1) % 10;
+        if (p.thunderFlash > 0 || (f & 63) < 4) {
+          G.blit(ctx, 'shield_thunder_burst' + ((f >> 1) & 1), p.x, p.y);
+        } else if (step < 5) {
+          G.blit(ctx, 'shield_thunder' + step, p.x, p.y);
+        }
+      } else if (p.shield === 'flame') {
+        if (p.flameDashTimer > 0) {
+          G.blit(ctx, 'shield_flame_dash' + ((f >> 1) % 3), p.x, p.y, { flip: p.facing < 0 });
+        } else {
+          G.blit(ctx, 'shield_flame_front' + (((f >> 2) + 2) % 5), p.x, p.y);
+        }
+      } else {
+        G.blit(ctx, 'shield_bubble_shell', p.x, p.y, { alpha: 0.78 });
+      }
     }
 
     // ------------------------------------------------------------------- HUD --

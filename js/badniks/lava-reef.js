@@ -60,7 +60,7 @@
       for (const p of this.players) {
         if (!touchable(p) || p.protected) continue;
         if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, this.x, this.y, 4, 4)) {
-          p.takeDamage(this.x, g);
+          p.takeDamage(this.x, g, { fire: true });
           if (G.shards) G.shards(g, this.x, this.y, 4, FIRE_SHARDS, { speed: 1.6, up: 1.5, size: 2 });
           this.destroy();
           return;
@@ -234,7 +234,7 @@
           for (let i = 0; i < this.orbs.length; i++) {
             const orb = this.orbs[i];
             if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, orb.x, orb.y, 6, 6)) {
-              p.takeDamage(orb.x, g);
+              p.takeDamage(orb.x, g, { fire: true });
               break;
             }
           }
@@ -345,7 +345,7 @@
       for (const p of this.players) {
         if (!touchable(p) || p.protected) continue;
         if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, this.x, this.y, 5, 5)) {
-          p.takeDamage(this.x, g);
+          p.takeDamage(this.x, g, { fire: true });
           if (G.shards) G.shards(g, this.x, this.y, 6, FIRE_SHARDS, { speed: 2.0, up: 1.6 });
           this.destroy();
           return;
@@ -614,8 +614,7 @@
         // Active thermal plume (y - 68 .. y - 18 -> center y - 43, half-w 11, half-h 25)
         if (this.state === 'vent' && !p.protected) {
           if (overlap(p.x, p.y, p.wr - 2, p.hr - 4, this.x, this.y - 43, 11, 25)) {
-            p.takeDamage(this.x, g);
-            if (!p.dead) {
+            if (p.takeDamage(this.x, g, { fire: true }) && !p.dead) {
               p.grounded = false;
               p.groundObj = null;
               p.ysp = Math.min(p.ysp, -6.5);

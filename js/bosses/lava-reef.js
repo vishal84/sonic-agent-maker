@@ -106,7 +106,7 @@
         }
         for (const p of this.players) {
           if (!p.protected && hitsPlayer(p, this.x, this.floorY - 11, 14, 10)) {
-            p.takeDamage(this.x, g);
+            p.takeDamage(this.x, g, { fire: true });
           }
         }
         if (this.t >= 38) {
@@ -210,7 +210,7 @@
         const cy = this.floorY - hh;
         for (const p of this.players) {
           if (!p.protected && hitsPlayer(p, this.x, cy, 6, hh)) {
-            p.takeDamage(this.x, g);
+            p.takeDamage(this.x, g, { fire: true });
           }
         }
       }
@@ -476,9 +476,10 @@
         // Outer arena floor edges (x1..x1+58 and x2-58..x2) and side basalt ledges are safe!
         if (p.x + 6 > this.magmaX1 && p.x - 6 < this.magmaX2 &&
             p.y + p.hr > topY + 2 && p.y - p.hr < this.floorY + 16) {
-          p.takeDamage(p.x, g);
-          g.sfx('lava');
-          G.shards(g, p.x, topY, 6, SPARK_COLORS, { w: 12, h: 4, speed: 2.0, up: 2.8 });
+          if (p.takeDamage(p.x, g, { fire: true })) {
+            g.sfx('lava');
+            G.shards(g, p.x, topY, 6, SPARK_COLORS, { w: 12, h: 4, speed: 2.0, up: 2.8 });
+          }
         }
       }
     }
@@ -725,7 +726,7 @@
           for (let i = 0; i < orbs.length; i++) {
             const o = orbs[i];
             if (hitsPlayer(p, o.x, o.y, 6, 6)) {
-              p.takeDamage(o.x, g);
+              p.takeDamage(o.x, g, { fire: true });
               break;
             }
           }
@@ -1034,7 +1035,7 @@
       }
       for (const p of this.players) {
         if (!p.protected && hitsPlayer(p, this.x, this.floorY - 8, 8, 7)) {
-          if (p.takeDamage(this.x, g)) {
+          if (p.takeDamage(this.x, g, { fire: true })) {
             g.sfx('lava');
             G.shards(g, p.x, this.floorY - 8, 6, SPARK_COLORS, { w: 12, h: 8, speed: 2.0, up: 2.4 });
           }
@@ -1088,7 +1089,7 @@
       if (this.t >= 5 && this.life > 6) {
         for (const p of this.players) {
           if (!p.protected && hitsPlayer(p, this.x, this.floorY - 12, 5, 11)) {
-            if (p.takeDamage(this.x, g)) {
+            if (p.takeDamage(this.x, g, { fire: true })) {
               g.sfx('lava');
               G.shards(g, p.x, p.y, 6, SPARK_COLORS, { w: 10, h: 10, speed: 1.8, up: 2.2 });
             }
@@ -1190,7 +1191,7 @@
 
       for (const p of this.players) {
         if (!p.protected && hitsPlayer(p, this.x, this.y, 7, 7)) {
-          p.takeDamage(this.x, g);
+          p.takeDamage(this.x, g, { fire: true });
           this.neutralize();
           return;
         }
@@ -1464,9 +1465,10 @@
         if (!touchable(p) || p.protected) continue;
         if (p.x + 6 > b.x1 && p.x - 6 < b.x2 &&
             p.y + p.hr > topY + 2 && p.y - p.hr < this.floorY + 16) {
-          p.takeDamage(p.x, g);
-          g.sfx('lava');
-          G.shards(g, p.x, topY, 6, SPARK_COLORS, { w: 12, h: 4, speed: 2.0, up: 2.8 });
+          if (p.takeDamage(p.x, g, { fire: true })) {
+            g.sfx('lava');
+            G.shards(g, p.x, topY, 6, SPARK_COLORS, { w: 12, h: 4, speed: 2.0, up: 2.8 });
+          }
         }
       }
     }

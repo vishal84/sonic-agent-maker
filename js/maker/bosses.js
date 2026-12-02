@@ -81,7 +81,7 @@
           }
           for (const p of this.players) if (!p.protected && hitsPlayer(p, this.x, this.y - 10, 12, 10)) p.takeDamage(this.x, g);
         } else if (this.state === 'hot') {
-          for (const p of this.players) if (!p.protected && hitsPlayer(p, this.x, this.floorY - 11, 14, 10)) p.takeDamage(this.x, g);
+          for (const p of this.players) if (!p.protected && hitsPlayer(p, this.x, this.floorY - 11, 14, 10)) p.takeDamage(this.x, g, { fire: true });
           if (this.t >= 34) {
             this.state = 'cool'; this.t = 0;
             this.solid(this.x - 16, this.floorY - 22, 32, 22, true);

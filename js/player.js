@@ -31,6 +31,8 @@
       this.hurt = false; this.invuln = 0; this.dead = false; this.deadTimer = 0;
       this.shield = null; this.speedShoes = 0; this.invincible = 0;
       this.doubleJumped = false; this.jumpShield = 0;
+      this.bubbleBouncing = false; this.bubbleBounceAnim = 0;
+      this.flameDashTimer = 0; this.thunderFlash = 0;
       this.pushing = false; this.skidding = false; this.boarding = false; this.springAnim = 0;
       this.lookTimer = 0; this.groundObj = null; this.lockInput = false; this.noPhysics = false;
       this.super = false; this.transforming = 0; this.idleTimer = 0; this.balance = 0; this.victory = false;
@@ -48,10 +50,14 @@
     get wr() { return this.ball ? this.ballWR : this.standWR; }
     get speed() { return Math.hypot(this.xsp, this.ysp); }
     get hasJumpShield() { return this.jumpShield > 0 && !this.shield; }
-    get attackPad() { return this.hasJumpShield ? ((this.abilities.doubleJump && this.abilities.doubleJump.attackPad) || 10) : 0; }
-    get canHurtEnemies() { return this.ball || this.hasJumpShield || this.invincible > 0 || this.super; }
+    get attackPad() {
+      if (this.hasJumpShield) return (this.abilities.doubleJump && this.abilities.doubleJump.attackPad) || 10;
+      if (this.flameDashTimer > 0) return 8;
+      return 0;
+    }
+    get canHurtEnemies() { return this.ball || this.hasJumpShield || this.flameDashTimer > 0 || this.bubbleBouncing || this.invincible > 0 || this.super; }
     // immune to badniks, projectiles and spikes (not to crushing, pits or drowning)
-    get protected() { return this.invuln > 0 || this.invincible > 0 || this.super || this.transforming > 0 || this.hasJumpShield; }
+    get protected() { return this.invuln > 0 || this.invincible > 0 || this.super || this.transforming > 0 || this.hasJumpShield || this.flameDashTimer > 0; }
     get abilities() { return this.def.abilities; }
     // effective physics: shared defaults <- character overrides <- Super form overrides
     get phys() {
@@ -87,6 +93,9 @@
       if (this.invincible > 0) this.invincible--;
       if (this.springAnim > 0) this.springAnim--;
       if (this.jumpShield > 0) this.jumpShield--;
+      if (this.bubbleBounceAnim > 0) this.bubbleBounceAnim--;
+      if (this.flameDashTimer > 0) this.flameDashTimer--;
+      if (this.thunderFlash > 0) this.thunderFlash--;
       if (this.dead) { this.updateDead(); return; }
       if (this.transforming > 0) { this.updateTransform(); return; }
       if (this.noPhysics) return;
@@ -266,16 +275,16 @@
     // --------------------------------------------------------------- air ----
     airStep() {
       const inp = this.lockInput ? Player.NO_INPUT : this.input;
-      // S3K: pressing jump again mid-jump triggers Super Sonic (50+ rings + 7 Emeralds) or Sonic's double jump + Jump Shield (Insta-Shield) when unshielded
-      if (inp.jumpPressed && this.jumping && !this.doubleJumped && !this.super && !this.boarding && (this.abilities.superForm || this.abilities.doubleJump)) this.emit('doublejump');
-      if (this.jumping && !inp.jump && this.ysp < -4) this.ysp = -4;
+      // S3K: pressing jump again mid-jump triggers Super Sonic (50+ rings + 7 Emeralds), an elemental shield action, or Sonic's Insta-Shield when unshielded
+      if (inp.jumpPressed && this.jumping && !this.doubleJumped && !this.super && !this.boarding && (this.abilities.superForm || this.abilities.doubleJump || this.shield)) this.emit('doublejump');
+      if (this.jumping && !inp.jump && this.ysp < -4 && !this.bubbleBouncing && this.flameDashTimer === 0) this.ysp = -4;
       const shoes = this.speedShoes > 0, B = this.P;
       const top = shoes ? Math.max(12, B.top) : B.top, airAcc = shoes ? B.airAcc * 2 : B.airAcc;
-      if (!this.boarding) {
+      if (!this.boarding && this.flameDashTimer <= 12) {
         if (inp.left && !inp.right) { if (this.xsp > -top) this.xsp = Math.max(this.xsp - airAcc, -top); this.facing = -1; }
         else if (inp.right && !inp.left) { if (this.xsp < top) this.xsp = Math.min(this.xsp + airAcc, top); this.facing = 1; }
       }
-      if (this.ysp < 0 && this.ysp > -4) this.xsp -= Math.trunc(this.xsp * 8) / 256; // air drag
+      if (this.flameDashTimer === 0 && this.ysp < 0 && this.ysp > -4) this.xsp -= Math.trunc(this.xsp * 8) / 256; // air drag
       this.airMoveAndCollide();
       if (!this.grounded) {
         // rotate the (sprite) angle back towards 0
@@ -327,6 +336,7 @@
       const seg = hit.seg;
       const ang = seg.angle, d = ang / DEG, sin = Math.sin(ang);
       const wasBall = this.ball, prevYsp = this.ysp;
+      const wasBubbleBouncing = this.bubbleBouncing;
       this.y = hit.y - this.hr;
       if (d <= 23 || d >= 337) this.gsp = this.xsp;
       else {
@@ -338,11 +348,24 @@
       this.landed = true; this.emit('land');
       const wasJumping = this.jumping;
       this.jumping = false; this.springAnim = 0; this.doubleJumped = false; this.jumpShield = 0;
+      this.bubbleBouncing = false; this.flameDashTimer = 0;
       if (wasJumping || this.hurt || !wasBall) { this.rolling = false; this.setBall(false); }
       else if (this.rolling) { /* keep rolling */ }
       else this.setBall(false);
       this.xsp = this.gsp * Math.cos(ang); this.ysp = -this.gsp * sin;
       if (seg.obj && seg.obj.onLand) seg.obj.onLand(this, wasBall, prevYsp);
+      // Authentic S3K BubbleShield_Bounce: rebound perpendicular to terrain surface at 7.5 px/f ($780)
+      if (wasBubbleBouncing && this.grounded && this.shield === 'bubble' && !this.super && !this.hurt && !this.dead) {
+        const bounceSpd = 7.5;
+        this.xsp += -bounceSpd * Math.sin(ang);
+        this.ysp = -bounceSpd * Math.cos(ang);
+        this.grounded = false; this.groundObj = null;
+        this.jumping = true; this.rolling = false;
+        this.setBall(true);
+        this.doubleJumped = false;
+        this.bubbleBounceAnim = 18;
+        this.emit('bubble_bounce');
+      }
     }
 
     airCeilingCheck() {
@@ -379,7 +402,7 @@
     // ------------------------------------------------------- external -------
     springUp(topY, power) {
       this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
-      this.doubleJumped = false; this.jumpShield = 0;
+      this.doubleJumped = false; this.jumpShield = 0; this.bubbleBouncing = false; this.flameDashTimer = 0;
       this.setBall(false); this.y = topY - this.hr; this.ysp = -power; this.controlLock = 0;
       const sp = this.def.anims.spring;
       this.springAnim = (sp && sp.duration) || 48;   // spring pose, then the walk animation (S3K)
@@ -387,33 +410,78 @@
     }
     springDown(botY, power) {
       this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
-      this.doubleJumped = false; this.jumpShield = 0;
+      this.doubleJumped = false; this.jumpShield = 0; this.bubbleBouncing = false; this.flameDashTimer = 0;
       this.setBall(false); this.y = botY + this.hr; this.ysp = power; this.controlLock = 0;
       this.emit('spring');
     }
     springSide(dir, power) {
       this.facing = dir; this.controlLock = 16; this.spindash = -1;
+      this.bubbleBouncing = false; this.flameDashTimer = 0;
       if (this.grounded) { this.gsp = power * dir; } else { this.xsp = power * dir; }
       this.emit('spring');
     }
     springDiag(dir, power) {
       this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
-      this.doubleJumped = false; this.jumpShield = 0;
+      this.doubleJumped = false; this.jumpShield = 0; this.bubbleBouncing = false; this.flameDashTimer = 0;
       this.setBall(false); this.facing = dir; this.xsp = power * dir; this.ysp = -power; this.controlLock = 16;
       const sp = this.def.anims.spring;
       this.springAnim = (sp && sp.duration) || 48;
       this.emit('spring');
     }
-    takeDamage(srcX, game) {
+    equipShield(type) {
+      const map = { water: 'bubble', bubble: 'bubble', electric: 'thunder', lightning: 'thunder', thunder: 'thunder', fire: 'flame', flame: 'flame', basic: 'basic' };
+      this.shield = map[type] || 'bubble';
+      this.bubbleBouncing = false; this.bubbleBounceAnim = 0;
+      this.flameDashTimer = 0; this.thunderFlash = 0; this.jumpShield = 0;
+      return this.shield;
+    }
+    // Authentic Sonic 3 & Knuckles elemental shield mid-air actions (sonic3k.asm):
+    // - Water/Bubble ('bubble'): downward slam at +8 px/f, bouncing perpendicular to terrain at 7.5 px/f
+    // - Electric/Lightning ('thunder'): mid-air double jump at -5.5 px/f ($580) + 4 diagonal sparks
+    // - Flame/Fire ('flame'): blazing horizontal Fireball Dash at ±8 px/f ($800), ysp = 0
+    triggerShieldAbility() {
+      if (!this.shield || this.doubleJumped || this.super || this.boarding) return null;
+      if (this.shield === 'bubble') {
+        this.xsp = 0; this.gsp = 0; this.ysp = 8;
+        this.jumping = false; this.doubleJumped = true; this.springAnim = 0;
+        this.bubbleBouncing = true; this.bubbleBounceAnim = 18;
+        this.setBall(true);
+        return 'bubble_bounce';
+      }
+      if (this.shield === 'thunder') {
+        this.ysp = -5.5;
+        this.jumping = false; this.doubleJumped = true; this.springAnim = 0;
+        this.thunderFlash = 16;
+        this.setBall(true);
+        return 'thunder_jump';
+      }
+      if (this.shield === 'flame') {
+        const dir = this.facing || 1;
+        this.xsp = 8 * dir; this.gsp = 8 * dir; this.ysp = 0;
+        this.jumping = false; this.doubleJumped = true; this.springAnim = 0;
+        this.flameDashTimer = 24;
+        this.setBall(true);
+        return 'flame_dash';
+      }
+      return null;
+    }
+    takeDamage(srcX, game, opts) {
+      // Flame Shield renders Sonic completely impervious to fire & lava hazards (S3K Status_FireShield)
+      if (opts && opts.fire && this.shield === 'flame') return false;
       if (this.protected || this.hurt || this.dead) return false;
       // the player character loses rings (or dies); a CPU sidekick only gets knocked back
       if (!this.cpu) {
-        if (this.shield) { this.shield = null; }
+        if (this.shield) {
+          this.shield = null;
+          this.bubbleBouncing = false; this.bubbleBounceAnim = 0;
+          this.flameDashTimer = 0; this.thunderFlash = 0;
+        }
         else if (game.rings > 0) { game.scatterRings(this); }
         else { this.die(); return true; }
       }
       this.hurt = true; this.grounded = false; this.groundObj = null; this.rolling = false; this.jumping = false;
       this.spindash = -1; this.boarding = false; this.ball = false; this.controlLock = 0;
+      this.bubbleBouncing = false; this.flameDashTimer = 0;
       this.xsp = this.x < srcX ? -2 : 2; this.ysp = -4; this.invuln = 120;
       this.setAnim('hurt');            // S3K HurtCharacter: anim $1A (knocked-back frame) right away
       this.emit('hurt');
@@ -427,6 +495,7 @@
       if (this.dead) return;
       this.dead = true; this.deadTimer = 0; this.xsp = 0; this.ysp = -7; this.grounded = false; this.ball = false;
       this.hurt = false; this.rolling = false; this.jumping = false; this.spindash = -1; this.boarding = false;
+      this.bubbleBouncing = false; this.bubbleBounceAnim = 0; this.flameDashTimer = 0; this.thunderFlash = 0;
       this.super = false; this.transforming = 0;
       this.setAnim('dead');            // S3K Kill_Character: anim $18 (arms-out death frame); updateAnim doesn't run while dead
       this.emit('die');
@@ -450,6 +519,7 @@
     startTransform() {
       this.transforming = this.abilities.superForm.transformFrames; this.xsp = 0; this.ysp = 0; this.gsp = 0;
       this.jumping = false; this.rolling = false; this.spindash = -1; this.jumpShield = 0;
+      this.bubbleBouncing = false; this.flameDashTimer = 0;
       this.emit('transform');
     }
     updateTransform() {
@@ -465,6 +535,7 @@
       this.invuln = 0; this.layer = 1; this.facing = 1; this.controlLock = 0; this.spindash = -1;
       this.shield = null; this.speedShoes = 0; this.invincible = 0; this.boarding = false; this.lockInput = false;
       this.doubleJumped = false; this.jumpShield = 0;
+      this.bubbleBouncing = false; this.bubbleBounceAnim = 0; this.flameDashTimer = 0; this.thunderFlash = 0;
       this.super = false; this.transforming = 0; this.victory = false; this.idleTimer = 0; this.balance = 0;
       this.anim = 'idle'; this.animFrame = 0;
     }

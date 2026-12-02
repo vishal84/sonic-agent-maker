@@ -193,18 +193,81 @@
   }
 
   // ---------------------------------------------------------------- spring --
+  // Authentic Sonic 3 & Knuckles Yellow (power=10) and Red (power=16) springs across
+  // all orientations: up (floor), down (ceiling), right/left (wall), diag_ur/diag_ul (45°).
+  // Bounce timeline follows Anim - Spring.asm: compressed (2f) -> rest (2f) -> extended (8f) -> rest.
   class Spring extends Obj {
     constructor(game, x, y, props) {
-      super(game, x, y); this.color = (props && props.color) || 'yellow'; this.power = this.color === 'red' ? 16 : 10; this.anim = 0;
-      this.solid(x - 14, y - 8, 28, 8);
+      super(game, x, y);
+      this.color = (props && props.color) === 'red' ? 'red' : 'yellow';
+      this.dir = (props && props.dir) || 'up';
+      this.power = (props && props.power) || (this.color === 'red' ? 16 : 10);
+      this.anim = 0;
+      this.cooldown = new WeakMap();
+      if (this.dir === 'up') this.solid(x - 14, y - 16, 28, 16, true);
+      else if (this.dir === 'down') this.solid(x - 14, y, 28, 16);
+      else if (this.dir === 'right') this.solid(x, y - 14, 16, 28);
+      else if (this.dir === 'left') this.solid(x - 16, y - 14, 16, 28);
     }
-    onLand(p) { this.launch(p); }
+    onLand(p) { if (this.dir === 'up' && this.canTrigger(p)) this.launch(p); }
+    onPush(p, dir) {
+      if (((this.dir === 'right' && dir < 0) || (this.dir === 'left' && dir > 0)) && this.canTrigger(p)) {
+        this.launch(p);
+        return true;
+      }
+      return false;
+    }
+    canTrigger(p) { return this.game.frame >= (this.cooldown.get(p) || 0); }
     update() {
       if (this.anim > 0) this.anim--;
-      for (const p of this.players) if (p.grounded && p.groundObj === this && !p.dead) this.launch(p);
+      for (const p of this.players) {
+        if (!touchable(p) || !this.canTrigger(p)) continue;
+        if (this.dir === 'up') {
+          if (p.grounded && p.groundObj === this) { this.launch(p); continue; }
+          const footY = p.y + p.hr;
+          if (p.ysp >= 0 && Math.abs(p.x - this.x) < 16 && footY >= this.y - 16 && footY <= this.y + 2) {
+            this.launch(p);
+          }
+        } else if (this.dir === 'down') {
+          const headY = p.y - p.hr;
+          if (p.ysp <= 1 && Math.abs(p.x - this.x) < 16 && headY <= this.y + 18 && headY >= this.y - 2) {
+            this.launch(p);
+          }
+        } else if (this.dir === 'right') {
+          if (p.x - p.wr <= this.x + 17 && p.x + p.wr >= this.x + 4 && Math.abs(p.y - this.y) < 18) {
+            this.launch(p);
+          }
+        } else if (this.dir === 'left') {
+          if (p.x + p.wr >= this.x - 17 && p.x - p.wr <= this.x - 4 && Math.abs(p.y - this.y) < 18) {
+            this.launch(p);
+          }
+        } else if (this.dir === 'diag_ur' || this.dir === 'diag_ul') {
+          const cx = this.x + (this.dir === 'diag_ur' ? 2 : -2), cy = this.y - 12;
+          if (overlap(p.x, p.y, p.wr + 2, p.hr, cx, cy, 13, 13)) this.launch(p);
+        }
+      }
     }
-    launch(p) { p.springUp(this.y - 8, this.power); this.anim = 10; this.game.sfx('spring'); }
-    draw(ctx) { G.blit(ctx, 'spring_' + this.color + (this.anim > 0 ? '_up' : ''), this.x, this.y); }
+    launch(p) {
+      this.cooldown.set(p, this.game.frame + 6);
+      if (this.dir === 'up') p.springUp(this.y - 8, this.power);
+      else if (this.dir === 'down') p.springDown(this.y + 16, this.power);
+      else if (this.dir === 'right' || this.dir === 'left') p.springSide(this.dir === 'right' ? 1 : -1, this.power);
+      else if (this.dir === 'diag_ur' || this.dir === 'diag_ul') p.springDiag(this.dir === 'diag_ur' ? 1 : -1, this.power);
+      this.anim = 12;
+      this.game.sfx('spring');
+    }
+    spriteName() {
+      const suf = this.anim >= 11 ? '_comp' : (this.anim >= 1 && this.anim <= 8 ? '_up' : '');
+      const orient = this.dir === 'down' ? '_down'
+        : (this.dir === 'right' || this.dir === 'left') ? '_side'
+        : (this.dir === 'diag_ur' || this.dir === 'diag_ul') ? '_diag'
+        : '';
+      return 'spring_' + this.color + orient + suf;
+    }
+    draw(ctx) {
+      const flip = this.dir === 'left' || this.dir === 'diag_ul';
+      G.blit(ctx, this.spriteName(), this.x, this.y, flip ? { flip: true } : undefined);
+    }
   }
 
   // ---------------------------------------------------------------- spikes --

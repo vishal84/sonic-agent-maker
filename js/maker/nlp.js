@@ -314,16 +314,28 @@
       });
       notes.push(`Added ${bType} bridge segment (hazard: ${haz})`);
     }
-    if (/\badd\s+(?:a\s+)?(?:terraces?|stairs|steps|launch\s+shaft|elevator)\b/.test(low)) {
-      const isShaft = /\b(shaft|elevator)\b/.test(low);
+    if (/\badd\s+(?:a\s+)?(?:terraces?|stairs|steps|launch\s+shaft|elevator|(?:red|yellow)\s+(?:diagonal\s+|horizontal\s+)?springs?)\b/.test(low)) {
+      const isShaft = /\b(shaft|elevator)\b/.test(low) || /\bred\s+springs?\b/.test(low);
+      const isDiagRed = /\bdiagonal\s+red\s+springs?|red\s+diagonal\s+springs?\b/.test(low);
       ops.push({
         op: 'upsert_segment',
         index: insIdx,
         segment: isShaft
           ? { id: 'seg_shaft_' + (bp.segments.length + 1), kind: 'launch_shaft', rise: 260, material: 'ground' }
-          : { id: 'seg_terrace_' + (bp.segments.length + 1), kind: 'terraces', steps: 3, stepLen: 260, stepDy: -96, springs: true, material: 'ground' },
+          : {
+              id: 'seg_terrace_' + (bp.segments.length + 1), kind: 'terraces', steps: 3, stepLen: 260,
+              stepDy: isDiagRed ? -120 : -96, springs: true, material: 'ground',
+            },
       });
-      notes.push(isShaft ? 'Added vertical launch shaft' : 'Added ascending stepped terraces');
+      notes.push(isShaft ? 'Added vertical launch shaft with red spring' : 'Added ascending stepped terraces with springs');
+    }
+    if (/\b(?:make|change|upgrade)\s+(?:all\s+)?springs?\s+(?:to\s+)?(red|yellow)\b/.test(low)) {
+      const spCol = RegExp.$1;
+      for (const s of bp.segments) {
+        if (s.kind === 'split_path') ops.push({ op: 'upsert_segment', segment: Object.assign({}, s, { entrySpring: spCol }) });
+        else if (s.kind === 'terraces') ops.push({ op: 'upsert_segment', segment: Object.assign({}, s, { stepDy: spCol === 'red' ? -112 : -96, springs: true }) });
+      }
+      notes.push(`Updated springs to ${spCol}`);
     }
     if (/\b(make\s+(?:it|level|zone)\s+longer|extend\s+(?:level|zone))\b/.test(low)) {
       ops.push({

@@ -107,6 +107,7 @@
     row(6000, 1264, 4);
     L.spawn('monitor', 6150, 1280, { item: 'shield' });
     L.spawn('penguinator', 6220, 1280, { dir: -1 });
+    L.spawn('spring', 6300, 1264, { dir: 'left', color: 'red' });
     // Upper frozen corridor.
     L.spawn('checkpoint', 6060, 768);
     row(6120, 752, 5);
@@ -325,10 +326,10 @@
     row(1150, 720, 4);
     arcRings(1496, 600, 64, Math.PI * 1.15, Math.PI * 1.85, 5);
     row(1624, 640, 4);
-    // Safe lower catch valley 2 + rescue spring up to Peak 3.
+    // Safe lower catch valley 2 + red super-spring up to Peak 3.
     row(1460, 832, 5);
     L.spawn('penguinator', 1620, 848, { dir: -1 });
-    L.spawn('spring', 1758, 848, { dir: 'up', color: 'yellow' });
+    L.spawn('spring', 1758, 848, { dir: 'up', color: 'red' });
 
     // Alpine Peak 3: Downhill snow speed chute onto the Loop 1 plateau.
     row(1816, 752, 4);

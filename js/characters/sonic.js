@@ -62,7 +62,8 @@
       spring: { speed: 48, duration: 48, frames: ['sonic_spring'] },
       hurt: { frames: ['sonic_hurt'] },   // S3 AniSonic1A: frame $8D, knocked back (falling backwards)
       dead: { frames: ['sonic_dead'] },   // S3 AniSonic18: frame $A7, arms out
-      board: { speed: 32, frames: seq('sonic_board', 3) },
+      // sonic_board1/2 are pre-tilted Genesis slope frames; render.js rotates smoothly by p.angle, so use the flat board0
+      board: { frames: ['sonic_board0'] },
       boardjump: { frames: ['sonic_boardjump'] },
     },
     sprites: {

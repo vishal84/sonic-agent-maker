@@ -1246,7 +1246,8 @@
       const flip = p.facing < 0;
       let angle = p.spriteAngle || 0;
       if (p.boarding && p.grounded) angle = p.angle; // the board hugs the slope smoothly
-      const rot = angle ? (flip ? angle : -angle) : 0;
+      // G.blit uses pre-flipped canvases (s.flip) rather than ctx.scale(-1, 1), so canvas rotation is always -angle.
+      const rot = angle ? -angle : 0;
       if (p.dead) {
         this.speedTrails.delete(p);
         G.blit(ctx, name, p.x, p.y, { flip });

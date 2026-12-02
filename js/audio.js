@@ -90,6 +90,34 @@
         case 'thud': N({ dur: 0.12, vol: 0.1, freq: 400 }); T({ f0: 90, f1: 50, dur: 0.12, vol: 0.1, type: 'triangle' }); break;
         case 'monitor': N({ dur: 0.15, vol: 0.08, freq: 1500 }); T({ f0: 700, f1: 200, dur: 0.15, vol: 0.06 }); break;
         case 'shield': T({ f0: 400, f1: 800, dur: 0.2, vol: 0.06, type: 'triangle' }); T({ f0: 800, f1: 1200, dur: 0.2, vol: 0.05, type: 'triangle', delay: 0.1 }); break;
+        case 'shield_bubble':
+          F({ f0: 360, fMid: 780, midAt: 0.55, f1: 1120, dur: 0.28, vol: 0.085, type: 'sine', modF: 18, modF1: 28, depth: 70, depth1: 30, att: 0.01 });
+          T({ f0: 520, f1: 1040, dur: 0.16, vol: 0.055, type: 'triangle', delay: 0.08 });
+          break;
+        case 'shield_thunder':
+          N({ dur: 0.18, vol: 0.085, freq: 3800, f1: 1800, bp: true });
+          T({ f0: 1480, f1: 620, dur: 0.09, vol: 0.07, type: 'square' });
+          T({ f0: 980, f1: 2150, dur: 0.16, vol: 0.065, type: 'sawtooth', delay: 0.06 });
+          break;
+        case 'shield_flame':
+          N({ dur: 0.28, vol: 0.1, freq: 2600, f1: 480 });
+          T({ f0: 260, f1: 640, dur: 0.18, vol: 0.07, type: 'sawtooth' });
+          N({ dur: 0.14, vol: 0.05, freq: 4200, hp: true, delay: 0.04 });
+          break;
+        case 'bubble_bounce':
+          T({ f0: 520, f1: 220, dur: 0.06, vol: 0.09, type: 'sine' });
+          T({ f0: 260, f1: 960, dur: 0.15, vol: 0.09, type: 'triangle', delay: 0.045 });
+          break;
+        case 'thunder_jump':
+          N({ dur: 0.14, vol: 0.085, freq: 4800, f1: 2200, hp: true });
+          T({ f0: 1240, f1: 2480, dur: 0.14, vol: 0.075, type: 'square' });
+          T({ f0: 760, f1: 1560, dur: 0.12, vol: 0.05, type: 'triangle', delay: 0.03 });
+          break;
+        case 'flame_dash':
+          N({ dur: 0.34, vol: 0.12, freq: 3200, f1: 520 });
+          T({ f0: 540, f1: 160, dur: 0.28, vol: 0.085, type: 'sawtooth' });
+          N({ dur: 0.18, vol: 0.06, freq: 4600, hp: true, delay: 0.02 });
+          break;
         case 'shoes': for (let i = 0; i < 4; i++) T({ f0: 600 + i * 200, dur: 0.08, vol: 0.06, delay: i * 0.06 }); break;
         case 'checkpoint': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1568, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 2093, dur: 0.2, vol: 0.08, delay: 0.2 }); break;
         case '1up': this.interrupt('oneup'); break;

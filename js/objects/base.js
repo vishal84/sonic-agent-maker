@@ -64,8 +64,39 @@
   };
 
   // ------------------------------------------------------------------ ring --
+  // S3K Obj_Attracted_Ring: when Sonic holds the Electric/Lightning Shield ('thunder'),
+  // rings within ±64px magnetize and continuously accelerate toward him (0.1875 px/f²,
+  // 4x = 0.75 px/f² when reversing axis). Losing the shield turns them into bouncing LostRings.
   class Ring extends Obj {
+    constructor(game, x, y) {
+      super(game, x, y);
+      this.attracted = false; this.vx = 0; this.vy = 0;
+    }
     update() {
+      const g = this.game, s = g.sonic;
+      if (!this.attracted) {
+        if (s && s.shield === 'thunder' && !s.super && touchable(s) &&
+            Math.abs(s.x - this.x) <= 64 && Math.abs(s.y - this.y) <= 64) {
+          this.attracted = true;
+          this.vx = 0; this.vy = 0;
+          this.always = true;
+          this.z = 2;
+        }
+      }
+      if (this.attracted) {
+        if (!s || s.shield !== 'thunder' || s.super || s.dead) {
+          this.dead = true;
+          g.add(new LostRing(g, this.x, this.y, this.vx * 0.5, this.vy * 0.5, s ? s.layer : 1));
+          return;
+        }
+        const ax = (this.x < s.x) ? (this.vx < 0 ? 0.75 : 0.1875) : (this.vx > 0 ? -0.75 : -0.1875);
+        const ay = (this.y < s.y) ? (this.vy < 0 ? 0.75 : 0.1875) : (this.vy > 0 ? -0.75 : -0.1875);
+        this.vx = clamp(this.vx + ax, -12, 12);
+        this.vy = clamp(this.vy + ay, -12, 12);
+        this.x += this.vx;
+        this.y += this.vy;
+        if (touchable(s) && Math.hypot(this.x - s.x, this.y - s.y) <= 14) { this.collect(); return; }
+      }
       for (const p of this.players) if (hitsPlayer(p, this.x, this.y, 6, 6)) { this.collect(); return; }
     }
     collect() {
@@ -109,11 +140,55 @@
     draw(ctx) { G.blit(ctx, 'sparkle' + Math.min(3, this.t >> 2), this.x, this.y); }
   }
 
+  // Authentic S3K Electric/Lightning Shield double-jump sparks (SparkVelocities: ±2, ±2; gravity 0.09375)
+  class LightningSpark extends Obj {
+    constructor(game, x, y, vx, vy) {
+      super(game, x, y);
+      this.vx = vx; this.vy = vy; this.t = 0; this.life = 22;
+      this.always = true; this.z = 4;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += 0.09375;
+      if (++this.t >= this.life) this.dead = true;
+    }
+    draw(ctx) {
+      if ((this.t % 3) === 2) return; // S3K Anim - Lightning Shield spark flicker
+      G.blit(ctx, (this.t & 4) ? 'shield_spark1' : 'shield_spark0', this.x, this.y);
+    }
+  }
+  G.spawnLightningSparks = function (game, x, y) {
+    const vels = [[-2, -2], [2, -2], [-2, 2], [2, 2]];
+    for (let i = 0; i < vels.length; i++) {
+      game.add(new LightningSpark(game, x, y, vels[i][0], vels[i][1]));
+    }
+  };
+
   // --------------------------------------------------------------- monitor --
+  const ELEMENTAL_SHIELDS = ['bubble', 'thunder', 'flame'];
+  function resolveMonitorItem(item, props) {
+    const raw = (props && props.shieldType) || item || 'ring';
+    if (raw === 'shield') {
+      if (props && props.fixed) return 'bubble';
+      return ELEMENTAL_SHIELDS[Math.floor(Math.random() * ELEMENTAL_SHIELDS.length)];
+    }
+    if (raw === 'water' || raw === 'bubble') return 'bubble';
+    if (raw === 'electric' || raw === 'lightning' || raw === 'thunder') return 'thunder';
+    if (raw === 'fire' || raw === 'flame') return 'flame';
+    return raw;
+  }
+
   class Monitor extends Obj {
-    constructor(game, x, y, item) {
-      super(game, x, y); this.item = item || 'ring'; this.broken = false; this.t = 0; this.rec = {}; this.breaker = null; this.applied = false;
+    constructor(game, x, y, item, props) {
+      super(game, x, y);
+      this.rawItem = item || 'ring';
+      this.item = resolveMonitorItem(this.rawItem, props);
+      this.broken = false; this.t = 0; this.rec = {}; this.breaker = null; this.applied = false;
       this.solid(x - 14, y - 32, 28, 32);
+    }
+    iconKey() {
+      return this.item === 'bubble' ? 'shield' : this.item;
     }
     // Rolling into a monitor from the side smashes straight through it without stopping/uncurling.
     onPush(p) {
@@ -165,7 +240,10 @@
       const g = this.game, p = g.sonic || this.breaker;
       switch (this.item) {
         case 'ring': g.collectRing(10); break;
-        case 'shield': p.shield = 'basic'; g.sfx('shield'); break;
+        case 'shield':
+        case 'bubble': p.equipShield('bubble'); g.sfx('shield_bubble'); break;
+        case 'thunder': p.equipShield('thunder'); g.sfx('shield_thunder'); break;
+        case 'flame': p.equipShield('flame'); g.sfx('shield_flame'); break;
         case 'shoes': {
           p.speedShoes = 1200;
           const dir = sgn(p.gsp || p.xsp) || p.facing || 1;
@@ -179,15 +257,16 @@
       }
     }
     draw(ctx) {
+      const key = this.iconKey();
       if (!this.broken) {
-        const name = (this.game.frame & 31) === 31 ? 'monitor_static' : 'monitor_' + this.item;
+        const name = (this.game.frame & 31) === 31 ? 'monitor_static' : 'monitor_' + key;
         G.blit(ctx, name, this.x, this.y);
         return;
       }
       G.blit(ctx, 'monitor_broken', this.x, this.y);
       if (this.t < 36) {
         const yy = Math.round(this.y - 21 - Math.min(24, this.t));
-        G.blit(ctx, 'monitor_icon_' + this.item, this.x, yy);
+        G.blit(ctx, 'monitor_icon_' + key, this.x, yy);
       }
     }
   }
@@ -665,7 +744,7 @@
     if (G.Bosses[s.type]) return new G.Bosses[s.type](game, s.arena || s, s);
     switch (s.type) {
       case "ring": return new Ring(game, s.x, s.y);
-      case "monitor": return new Monitor(game, s.x, s.y, s.item);
+      case "monitor": return new Monitor(game, s.x, s.y, s.item, s);
       case "spring": return new Spring(game, s.x, s.y, s);
       case "spikes": return new Spikes(game, s.x, s.y);
       case "checkpoint": return new Checkpoint(game, s.x, s.y, s);
@@ -680,7 +759,7 @@
   };
 
   G.Objects = Object.assign(G.Objects || {}, {
-    Obj, Ring, LostRing, Sparkle, Monitor, Spring, Spikes, Checkpoint,
+    Obj, Ring, LostRing, Sparkle, LightningSpark, Monitor, Spring, Spikes, Checkpoint,
     MovingPlatform, Debris, Explosion, Animal, Capsule, ChaosEmerald,
     LightSwitch, Ghost, Hyudoro: Ghost,
   });

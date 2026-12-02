@@ -179,7 +179,8 @@
       const chain = p.chain = (p.chain || 0) + 1;
       const pts = chain === 1 ? 100 : chain === 2 ? 200 : chain === 3 ? 500 : chain < 16 ? 1000 : 10000;
       this.addScore(pts); this.sfx('badnik');
-      if (!p.grounded) { if (p.ysp > 0) p.ysp = -p.ysp; else p.ysp += 1; }
+      if (p.bubbleBouncing) { p.bubbleBouncing = false; p.doubleJumped = false; }
+      if (!p.grounded && !(p.flameDashTimer > 0)) { if (p.ysp > 0) p.ysp = -p.ysp; else p.ysp += 1; }
     }
     scatterRings(p) {
       const n = Math.min(this.rings, 32);
@@ -439,12 +440,24 @@
             this.sfx('transform');
             break;
           }
-          // 2) Otherwise: mid-air double jump + Sonic 3 Jump Shield (Insta-Shield) when not using a power-up shield
+          // 2) Authentic Sonic 3 elemental shield mid-air action (Bubble Bounce, Lightning Double Jump, Flame Dash)
+          if (p.shield && !p.doubleJumped && !p.super) {
+            const act = p.triggerShieldAbility();
+            if (act) {
+              this.sfx(act);
+              if (act === 'thunder_jump' && G.spawnLightningSparks) G.spawnLightningSparks(this, p.x, p.y);
+            }
+            break;
+          }
+          // 3) Otherwise: Sonic 3 Jump Shield (Insta-Shield) when unshielded
           if (p.abilities.doubleJump && !p.shield && !p.doubleJumped && !p.super) {
             if (p.triggerDoubleJump()) this.sfx('instashield');
           }
           break;
         }
+        case 'bubble_bounce': this.sfx('bubble_bounce'); break;
+        case 'thunder_jump': this.sfx('thunder_jump'); if (G.spawnLightningSparks) G.spawnLightningSparks(this, p.x, p.y); break;
+        case 'flame_dash': this.sfx('flame_dash'); break;
         case 'super': this.superTimer = 0; this.sfx('music:super'); break;
         case 'unsuper': this.sfx(this.boss ? this.bossMusicCue() : this.levelMusicCue()); break;
         case 'die': if (p === this.sonic) { this.sfx('die'); this.sfx('music:stop'); } break;

@@ -1754,5 +1754,202 @@ console.log('# 32. Authentic Sonic 3 & Knuckles Red & Yellow Springs (sprites, 3
   }
 }
 
+console.log('# 33. Authentic Sonic 3 Elemental Shields (Bubble, Lightning, Flame)');
+{
+  // 1. All 30 authentic S3K elemental shield sprites + 3 authentic monitor icons exist; procedural shield0/1 gone
+  const needShields = [
+    'shield_bubble_shell', 'shield_bubble0', 'shield_bubble1', 'shield_bubble2', 'shield_bubble3', 'shield_bubble4',
+    'shield_bubble_bounce0', 'shield_bubble_bounce1',
+    'shield_thunder0', 'shield_thunder1', 'shield_thunder2', 'shield_thunder3', 'shield_thunder4',
+    'shield_thunder_burst0', 'shield_thunder_burst1', 'shield_spark0', 'shield_spark1',
+    'shield_flame_front0', 'shield_flame_front1', 'shield_flame_front2', 'shield_flame_front3', 'shield_flame_front4',
+    'shield_flame_back0', 'shield_flame_back1', 'shield_flame_back2', 'shield_flame_back3', 'shield_flame_back4',
+    'shield_flame_dash0', 'shield_flame_dash1', 'shield_flame_dash2',
+    'monitor_shield', 'monitor_bubble', 'monitor_thunder', 'monitor_flame',
+    'monitor_icon_shield', 'monitor_icon_bubble', 'monitor_icon_thunder', 'monitor_icon_flame',
+  ];
+  const missShields = needShields.filter((n) => !G.sprites[n]);
+  assert(missShields.length === 0 && !G.sprites.shield0 && !G.sprites.shield1,
+    `all ${needShields.length} authentic S3K elemental shield & monitor sprites built; old procedural shield0/1 removed` +
+    (missShields.length ? ' (missing: ' + missShields.join(',') + ')' : ''));
+  assert(G.sprites.shield_bubble_shell.w === 48 && G.sprites.shield_bubble_shell.h === 48 &&
+    G.sprites.shield_flame_dash0.w === 48 && G.sprites.shield_flame_dash0.h === 48 &&
+    G.sprites.shield_spark1.w === 16 && G.sprites.shield_spark1.h === 16,
+    `verified S3K VDP dimensions (bubble=${G.sprites.shield_bubble_shell.w}x${G.sprites.shield_bubble_shell.h}, flameDash=${G.sprites.shield_flame_dash0.w}x${G.sprites.shield_flame_dash0.h}, spark1=${G.sprites.shield_spark1.w}x${G.sprites.shield_spark1.h})`);
+
+  // 2. Random elemental shield monitor distribution + explicit shield monitors award correct shield & SFX
+  {
+    const g = newGame();
+    const seen = new Set();
+    for (let i = 0; i < 60; i++) {
+      const m = new G.Objects.Monitor(g, 1500, 1024, 'shield');
+      seen.add(m.item);
+      m.destroy();
+    }
+    assert(seen.has('bubble') && seen.has('thunder') && seen.has('flame') && seen.size === 3,
+      'random shield monitors distribute across all 3 elemental shields: ' + [...seen].sort().join(','));
+
+    for (const [raw, wantShield, wantIcon, wantSfx] of [
+      ['bubble', 'bubble', 'shield', 'shield_bubble'],
+      ['thunder', 'thunder', 'thunder', 'shield_thunder'],
+      ['flame', 'flame', 'flame', 'shield_flame'],
+    ]) {
+      const gg = newGame();
+      gg.sonic.respawn(1500, 1024 - 19); gg.sonic.boarding = false; gg.snapCamera();
+      const m = new G.Objects.Monitor(gg, 1540, 1024, raw);
+      gg.objs.push(m);
+      sfxSeen.delete(wantSfx);
+      m.smash(gg.sonic);
+      for (const s of gg.sfxQueue) sfxSeen.add(s); gg.sfxQueue.length = 0;
+      assert(m.iconKey() === wantIcon && gg.sonic.shield === wantShield && sfxSeen.has(wantSfx),
+        `explicit "${raw}" monitor displays monitor_${wantIcon}, equips "${wantShield}", and plays ${wantSfx}`);
+    }
+  }
+
+  // 3. Water / Bubble Shield: mid-air downward bounce slam (+8 px/f) -> automatic 7.5 px/f rebound & chain-bounce
+  {
+    const g = newGame();
+    for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.IceWall) o.destroy();
+    const s = g.sonic;
+    s.respawn(1500, 1024 - 19); s.boarding = false; s.equipShield('bubble'); g.snapCamera();
+    run(g, 35, () => ({})); // finish title card
+    sfxSeen.delete('bubble_bounce');
+    let sawSlam = false, sawRebound = false, reboundYsp = 0, reboundDoubleJumped = true;
+    run(g, 55, (i, gg) => {
+      if (i === 11 && gg.sonic.bubbleBouncing && gg.sonic.ysp >= 7.5 && Math.abs(gg.sonic.xsp) < 0.01) sawSlam = true;
+      if (i > 12 && !gg.sonic.grounded && !gg.sonic.bubbleBouncing && gg.sonic.ysp <= -6.0 && !sawRebound) {
+        sawRebound = true; reboundYsp = gg.sonic.ysp; reboundDoubleJumped = gg.sonic.doubleJumped;
+      }
+      return { jump: i < 2 || (i >= 10 && i < 12) };
+    });
+    assert(sawSlam && sawRebound && reboundDoubleJumped === false && sfxSeen.has('bubble_bounce'),
+      `Bubble Shield slammed down at +8 px/f, rebounded upward (ysp=${reboundYsp.toFixed(2)}), reset doubleJumped for chain bounce, and played bubble_bounce`);
+  }
+
+  // 4. Electric / Lightning Shield: ring magnet follows Sonic + LostRing conversion on shield loss + double jump w/ 4 sparks
+  {
+    const g = newGame();
+    for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.IceWall || o instanceof G.Objects.Ring) o.destroy();
+    const s = g.sonic;
+    s.respawn(1500, 1024 - 19); s.boarding = false; s.equipShield('thunder'); g.rings = 0; g.snapCamera();
+    run(g, 35, () => ({}));
+    // Place 3 rings 48px away (within 64px magnet range) and move Sonic right so rings actively follow him
+    const magRings = [
+      new G.Objects.Ring(g, s.x + 48, s.y - 24),
+      new G.Objects.Ring(g, s.x - 48, s.y - 24),
+      new G.Objects.Ring(g, s.x, s.y - 52),
+    ];
+    for (const r of magRings) g.objs.push(r);
+    run(g, 3, () => ({}));
+    assert(magRings.every((r) => r.attracted), 'Electric Shield magnetized all 3 rings within ±64px');
+    run(g, 50, () => ({ right: true }));
+    assert(g.rings >= 3, `magnetized rings tracked moving Sonic and were collected (rings=${g.rings})`);
+
+    // Shield loss converts active attracted rings into bouncing LostRings (S3K loc_1A88C)
+    const rDrop = new G.Objects.Ring(g, s.x + 52, s.y - 48);
+    g.objs.push(rDrop);
+    run(g, 3, () => ({}));
+    assert(rDrop.attracted && !rDrop.dead, 'new nearby ring magnetized before shield loss');
+    const lostBefore = g.objs.filter((o) => o instanceof G.Objects.LostRing && !o.dead).length;
+    s.shield = null;
+    run(g, 2, () => ({}));
+    const lostAfter = g.objs.filter((o) => o instanceof G.Objects.LostRing && !o.dead).length;
+    assert(rDrop.dead && lostAfter > lostBefore, 'losing Electric Shield converted magnetized ring into bouncing LostRing');
+
+    // Mid-air Lightning Double Jump (-5.5 px/f) + 4 diagonal LightningSparks
+    s.respawn(1500, 1024 - 19); s.boarding = false; s.equipShield('thunder'); g.snapCamera();
+    run(g, 5, () => ({})); // settle onto floor
+    sfxSeen.delete('thunder_jump');
+    let djYsp = 0, sparksSpawned = 0;
+    run(g, 30, (i, gg) => {
+      if (i === 12) {
+        djYsp = gg.sonic.ysp;
+        sparksSpawned = gg.objs.filter((o) => o instanceof G.Objects.LightningSpark && !o.dead).length;
+      }
+      return { jump: i < 2 || (i >= 11 && i < 13) };
+    });
+    assert(djYsp <= -5.0 && sparksSpawned === 4 && sfxSeen.has('thunder_jump'),
+      `Lightning Shield double-jumped upward (ysp=${djYsp.toFixed(2)}), emitted ${sparksSpawned} LightningSparks, and played thunder_jump`);
+  }
+
+  // 5. Flame / Fire Shield: complete fire & lava immunity + blazing horizontal Fireball Dash destroying badniks
+  {
+    const g = newGame(2); // Lava Reef Act 1
+    const s = g.sonic;
+    s.respawn(1460, 960 - 19); s.boarding = false; s.equipShield('flame'); g.rings = 10; g.snapCamera();
+    run(g, 35, () => ({}));
+
+    // Test LavaPool, LavaGeyser, CinderBall, and Cindermister plume all deal 0 damage with Flame Shield
+    const pool = new G.Objects.LavaPool(g, s.x - 32, s.y - 10, { w: 64, h: 32 });
+    const geyser = new G.Objects.LavaGeyser(g, s.x, s.y + 30, { height: 80, period: 180, offset: 96 });
+    const cb = new G.Objects.CinderBall(g, s.x, s.y, 0, 0);
+    const cm = new G.Objects.Cindermister(g, s.x, s.y + 43, { period: 170, offset: 0 });
+    cm.state = 'vent'; cm.ventT = 10;
+    g.objs.push(pool, geyser, cb, cm);
+    run(g, 6, () => ({}));
+    assert(s.shield === 'flame' && !s.hurt && g.rings === 10,
+      `Flame Shield gave complete immunity to LavaPool, LavaGeyser, CinderBall & Cindermister plume (shield=${s.shield}, hurt=${s.hurt}, rings=${g.rings})`);
+
+    // Non-fire hazard (Spikes) still consumes Flame Shield normally
+    const spk = new G.Objects.Spikes(g, s.x, s.y + 24);
+    g.objs.push(spk);
+    const hurtBySpikes = s.takeDamage(spk.x, g);
+    assert(hurtBySpikes && s.shield === null && s.hurt, 'non-fire damage still breaks Flame Shield normally');
+
+    // Mid-air Fireball Dash: xsp = +8 px/f, ysp = 0, streaks forward and destroys badnik without hurt
+    const gDash = newGame();
+    for (const o of gDash.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.IceWall) o.destroy();
+    const sd = gDash.sonic;
+    sd.respawn(1500, 1024 - 19); sd.boarding = false; sd.facing = 1; sd.equipShield('flame'); gDash.snapCamera();
+    run(gDash, 35, () => ({}));
+    const target = new G.Objects.Penguinator(gDash, sd.x + 88, 1024, { dir: -1 });
+    gDash.objs.push(target);
+    sfxSeen.delete('flame_dash');
+    let dashXsp = 0, dashTimerSeen = 0;
+    run(gDash, 35, (i, gg) => {
+      if (gg.sonic.flameDashTimer > dashTimerSeen) { dashTimerSeen = gg.sonic.flameDashTimer; dashXsp = gg.sonic.xsp; }
+      return { jump: i < 1 || (i >= 3 && i < 5) };
+    });
+    assert(dashXsp >= 7.8 && dashTimerSeen >= 20 && target.dead && !sd.hurt && sfxSeen.has('flame_dash'),
+      `Flame Shield Fireball Dash streaked at ${dashXsp.toFixed(2)} px/f (timer=${dashTimerSeen}), destroyed badnik without damage, and played flame_dash`);
+  }
+
+  // 6. 3D Layered shield rendering verification (back pass + front pass)
+  {
+    const g = newGame();
+    const origBlit = G.blit;
+    const blits = [];
+    G.blit = (ctx, name, x, y, opts) => blits.push(name);
+    const fakeCtx = { save() {}, restore() {}, beginPath() {}, arc() {}, fill() {}, fillRect() {} };
+    const fakeR = { game: g, speedTrails: new Map() };
+    try {
+      const p = g.sonic;
+      p.dead = false; p.invuln = 0; p.hurt = false; p.super = false; p.spindash = -1; p.transforming = 0; p.speedShoes = 0;
+      g.frame = 8;
+      // Flame idle: renders back flame BEFORE sonic and front flame AFTER sonic
+      blits.length = 0; p.equipShield('flame');
+      G.Renderer.prototype.drawPlayer.call(fakeR, fakeCtx, p, null);
+      assert(blits.length === 3 && blits[0].startsWith('shield_flame_back') && blits[1].startsWith('sonic_') && blits[2].startsWith('shield_flame_front'),
+        'Flame Shield renders 3D back layer behind Sonic and front layer ahead: ' + blits.join(' -> '));
+      // Flame dash: renders shield_flame_dash comet
+      blits.length = 0; p.flameDashTimer = 16;
+      G.Renderer.prototype.drawPlayer.call(fakeR, fakeCtx, p, null);
+      assert(blits.some((n) => n.startsWith('shield_flame_dash')), 'Flame Dash renders comet sprite: ' + blits.join(', '));
+      // Bubble shell + wave
+      blits.length = 0; p.equipShield('bubble');
+      G.Renderer.prototype.drawPlayer.call(fakeR, fakeCtx, p, null);
+      assert(blits.includes('shield_bubble_shell') && blits.some((n) => /^shield_bubble\d$/.test(n)),
+        'Bubble Shield renders glossy shell + rolling wave: ' + blits.join(', '));
+      // Lightning back/front orbit
+      blits.length = 0; p.equipShield('thunder'); g.frame = 12; // step = 6 -> back layer
+      G.Renderer.prototype.drawPlayer.call(fakeR, fakeCtx, p, null);
+      assert(blits[0].startsWith('shield_thunder') && blits[1].startsWith('sonic_'),
+        'Lightning Shield orbits behind Sonic on rear frames: ' + blits.join(' -> '));
+    } finally {
+      G.blit = origBlit;
+    }
+  }
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

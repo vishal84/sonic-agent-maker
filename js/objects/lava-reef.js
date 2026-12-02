@@ -40,7 +40,7 @@
       for (const p of this.players) {
         if (!touchable(p) || p.protected) continue;
         if (overlap(p.x, p.y, 8, p.hr - 3, cx, cy, hw, hh)) {
-          if (p.takeDamage(p.x, g)) {
+          if (p.takeDamage(p.x, g, { fire: true })) {
             G.shards(g, p.x, Math.max(this.y, Math.min(this.y + this.h, p.y + p.hr * 0.5)), 10, LAVA_COLORS, {
               w: 16, h: 6, speed: 2.5, up: 3.5,
             });
@@ -179,7 +179,7 @@
       for (const p of this.players) {
         if (!touchable(p) || p.protected) continue;
         if (overlap(p.x, p.y, 8, p.hr - 3, this.x, cy, 7, hh)) {
-          if (p.takeDamage(this.x, g)) {
+          if (p.takeDamage(this.x, g, { fire: true })) {
             G.shards(g, p.x, p.y, 8, LAVA_COLORS, { w: 12, h: 12, speed: 2.5, up: 3 });
             g.sfx('lava');
           }

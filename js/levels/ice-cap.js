@@ -80,6 +80,7 @@
     circleRings(3250, 1056, 78, 8);
     row(3420, 1136, 5);
     L.spawn('penguinator', 3560, 1152, { dir: -1 });
+    L.spawn('monitor', 3640, 1152, { item: 'shield' });
     // Split: yellow spring up to the slab or continue below.
     L.spawn('spring', 3722, 1152, { dir: 'up', color: 'yellow' });
     // Lower corridor.
@@ -90,6 +91,7 @@
     // Upper slab.
     row(3880, 944, 6);
     L.spawn('starpointer', 4040, 755);
+    L.spawn('monitor', 4080, 960, { item: 'shield' });
     L.spawn('starpointer', 4340, 760);
     row(4160, 944, 6);
     L.spawn('monitor', 4460, 960, { item: '1up' });

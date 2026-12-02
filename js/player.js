@@ -385,9 +385,23 @@
       this.springAnim = (sp && sp.duration) || 48;   // spring pose, then the walk animation (S3K)
       this.emit('spring');
     }
+    springDown(botY, power) {
+      this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
+      this.doubleJumped = false; this.jumpShield = 0;
+      this.setBall(false); this.y = botY + this.hr; this.ysp = power; this.controlLock = 0;
+      this.emit('spring');
+    }
     springSide(dir, power) {
       this.facing = dir; this.controlLock = 16; this.spindash = -1;
       if (this.grounded) { this.gsp = power * dir; } else { this.xsp = power * dir; }
+      this.emit('spring');
+    }
+    springDiag(dir, power) {
+      this.grounded = false; this.groundObj = null; this.jumping = false; this.rolling = false; this.spindash = -1;
+      this.doubleJumped = false; this.jumpShield = 0;
+      this.setBall(false); this.facing = dir; this.xsp = power * dir; this.ysp = -power; this.controlLock = 16;
+      const sp = this.def.anims.spring;
+      this.springAnim = (sp && sp.duration) || 48;
       this.emit('spring');
     }
     takeDamage(srcX, game) {

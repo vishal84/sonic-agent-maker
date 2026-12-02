@@ -1573,5 +1573,118 @@ console.log('# 30. Freed Friends (js/friends/) registry, zone filtering, 5 behav
   }
 }
 
+console.log('# 31. Authentic Sonic 3 & Knuckles Red & Yellow Springs (sprites, 3-state bounce, power, directions)');
+{
+  // 1. Verify all 24 authentic S3K red & yellow spring sprites exist with exact VDP dimensions and anchors
+  const colors = ['yellow', 'red'];
+  const orients = [
+    ['', 32, 16, 16, 16],
+    ['_comp', 32, 8, 16, 8],
+    ['_up', 32, 32, 16, 32],
+    ['_down', 32, 16, 16, 0],
+    ['_down_comp', 32, 8, 16, 0],
+    ['_down_up', 32, 32, 16, 0],
+    ['_side', 16, 32, 0, 16],
+    ['_side_comp', 8, 32, 0, 16],
+    ['_side_up', 32, 32, 0, 16],
+    ['_diag', 32, 32, 21, 27],
+    ['_diag_comp', 32, 32, 26, 21],
+    ['_diag_up', 36, 32, 14, 38],
+  ];
+  const bad = [];
+  for (const col of colors) {
+    for (const [suf, w, h, ax, ay] of orients) {
+      const nm = 'spring_' + col + suf;
+      const sp = G.sprites[nm];
+      if (!sp || sp.w !== w || sp.h !== h || sp.ax !== ax || sp.ay !== ay) {
+        bad.push(`${nm}(got=${sp ? `${sp.w}x${sp.h}@${sp.ax},${sp.ay}` : 'MISSING'} want=${w}x${h}@${ax},${ay})`);
+      }
+    }
+  }
+  assert(bad.length === 0, `all 24 authentic S3K red & yellow spring sprites match VDP dimensions & anchors` + (bad.length ? ' (bad: ' + bad.join(', ') + ')' : ''));
+
+  // 2. Every campaign act includes both yellow and red springs
+  for (let li = 0; li < G.LevelList.length; li++) {
+    const L = G.LevelList[li]();
+    const sprs = L.spawns.filter((s) => s.type === 'spring');
+    const hasY = sprs.some((s) => (s.color || 'yellow') === 'yellow');
+    const hasR = sprs.some((s) => s.color === 'red');
+    assert(hasY && hasR, `${L.name} Act ${L.act} includes both yellow and red springs (total=${sprs.length})`);
+  }
+
+  // 3. Authentic 3-state bounce animation (compressed -> rest -> extended -> rest) and Red (16) vs Yellow (10) launch power
+  {
+    const g = newGame();
+    const sy = new G.Objects.Spring(g, 1900, 1024, { dir: 'up', color: 'yellow' });
+    const sr = new G.Objects.Spring(g, 2000, 1024, { dir: 'up', color: 'red' });
+    g.objs.push(sy, sr);
+    assert(sy.power === 10 && sr.power === 16, `authentic Genesis launch powers (yellow=${sy.power}, red=${sr.power})`);
+
+    // Trigger yellow spring and verify 3-state Anim - Spring sequence
+    g.sonic.respawn(1900, 1024 - 19); g.sonic.boarding = false; g.snapCamera();
+    const seq = [];
+    for (let i = 0; i < 15; i++) {
+      g.step();
+      seq.push(sy.spriteName());
+    }
+    const yspAfterYellow = g.sonic.ysp;
+    assert(seq.includes('spring_yellow_comp') && seq.includes('spring_yellow_up') && seq[seq.length - 1] === 'spring_yellow',
+      `yellow spring cycles authentic S3K comp -> rest -> extended -> rest (${[...new Set(seq)].join(' -> ')})`);
+
+    // Measure peak height: red spring launches significantly higher than yellow spring (open sky x=1520)
+    const measurePeak = (color) => {
+      const gg = newGame();
+      for (const o of gg.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.IceWall) o.destroy();
+      gg.objs.push(new G.Objects.Spring(gg, 1520, 1024, { dir: 'up', color }));
+      gg.sonic.respawn(1520, 1024 - 19); gg.sonic.boarding = false; gg.snapCamera();
+      let minY = Infinity;
+      run(gg, 100, (i, gcur) => { minY = Math.min(minY, gcur.sonic.y); return {}; });
+      return 1024 - minY;
+    };
+    const hYellow = measurePeak('yellow'), hRed = measurePeak('red');
+    assert(hYellow > 200 && hRed > 500 && hRed > hYellow * 1.8,
+      `red spring launches much higher than yellow (yellow=${hYellow.toFixed(0)}px, red=${hRed.toFixed(0)}px)`);
+    assert(yspAfterYellow < 0, 'yellow spring imparted upward velocity');
+  }
+
+  // 4. Tails (hr=15) and rolling Sonic (hr=14) bounce cleanly on floor springs, plus horizontal, ceiling & diagonal red springs
+  {
+    const g = newGame();
+    for (const o of g.objs) if (o instanceof G.Objects.Penguinator) o.destroy();
+    const sUp = new G.Objects.Spring(g, 1520, 1024, { dir: 'up', color: 'red' });
+    const sLeft = new G.Objects.Spring(g, 1960, 1008, { dir: 'left', color: 'red' });
+    const sDown = new G.Objects.Spring(g, 2100, 880, { dir: 'down', color: 'red' });
+    const sDiag = new G.Objects.Spring(g, 2240, 1024, { dir: 'diag_ur', color: 'red' });
+    g.objs.push(sUp, sLeft, sDown, sDiag);
+
+    // Rolling Sonic walking into upright red spring
+    g.sonic.respawn(1488, 1024 - 14); g.sonic.boarding = false; g.sonic.setBall(true); g.sonic.rolling = true; g.sonic.gsp = 5; g.sonic.grounded = true; g.snapCamera();
+    let rolledBounce = false;
+    run(g, 25, (i, gg) => { if (!gg.sonic.grounded && gg.sonic.ysp <= -10) rolledBounce = true; return { right: true }; });
+    assert(rolledBounce, 'rolling Sonic bounces cleanly off upright 32x16 red spring');
+
+    // Horizontal red wall spring (dir: 'left') blasts Sonic left at -16 px/f
+    g.sonic.respawn(1936, 1005); g.sonic.boarding = false; g.sonic.setBall(false); g.sonic.grounded = true; g.sonic.gsp = 4; g.snapCamera();
+    let sideBlasted = false;
+    run(g, 15, (i, gg) => { if (gg.sonic.gsp <= -12 || gg.sonic.xsp <= -12) sideBlasted = true; return { right: i < 5 }; });
+    assert(sideBlasted && sLeft.spriteName().startsWith('spring_red_side'),
+      `horizontal red spring launched Sonic left at high speed (sprite=${sLeft.spriteName()})`);
+
+    // Ceiling red spring (dir: 'down') launches rising Sonic downward
+    g.sonic.respawn(2100, 920); g.sonic.boarding = false; g.sonic.grounded = false; g.sonic.ysp = -10; g.snapCamera();
+    let downBlasted = false;
+    run(g, 15, (i, gg) => { if (gg.sonic.ysp >= 12) downBlasted = true; return {}; });
+    assert(downBlasted && sDown.spriteName().startsWith('spring_red_down'),
+      `ceiling red spring launched rising Sonic downward (sprite=${sDown.spriteName()})`);
+
+    // Diagonal red spring (dir: 'diag_ur') launches Sonic up-right
+    g.sonic.respawn(2238, 1005); g.sonic.boarding = false; g.sonic.grounded = true; g.sonic.gsp = 2; g.snapCamera();
+    let diagBlasted = false;
+    run(g, 15, (i, gg) => { if (!gg.sonic.grounded && gg.sonic.xsp >= 12 && gg.sonic.ysp <= -12) diagBlasted = true; return {}; });
+    assert(diagBlasted && sDiag.spriteName().startsWith('spring_red_diag'),
+      `diagonal red spring launched Sonic up-right (sprite=${sDiag.spriteName()})`);
+  }
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

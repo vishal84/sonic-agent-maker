@@ -104,7 +104,7 @@
           break;
         }
         case 'defeated':
-          if (this.t % B.explodeEvery === 0) { g.add(new G.Objects.Explosion(g, this.x + (Math.random() - 0.5) * 56, this.y + (Math.random() - 0.3) * 48)); g.sfx('explosion'); }
+          if (this.t % B.explodeEvery === 0) { g.add(new G.Objects.Explosion(g, this.x + (Math.random() - 0.5) * 56, this.y + (Math.random() - 0.3) * 48, 'boss')); g.sfx('explosion'); }
           this.y += Math.sin(this.t * 0.5) * 0.5;
           if (this.t > B.defeatFrames) this.breakApart();
           break;
@@ -153,7 +153,7 @@
         const ext = d.sprite === 'iczboss_platform' ? this.ext : 0;
         g.add(new G.Objects.Debris(g, d.sprite, this.x + d.dx * f, this.y + d.dy + ext, d.xsp * f, d.ysp, d.spin * f, this.flip));
       }
-      for (let i = 0; i < 4; i++) g.add(new G.Objects.Explosion(g, this.x + (Math.random() - 0.5) * 48, this.y + Math.random() * 40));
+      for (let i = 0; i < 4; i++) g.add(new G.Objects.Explosion(g, this.x + (Math.random() - 0.5) * 48, this.y + Math.random() * 40, 'boss'));
       g.sfx('explosion');
       this.state = 'escape'; this.t = 0; this.ext = 0; this.facing = 1;
       this.escapeY = Math.max(g.cam.y + this.B.escapeTop, this.y - this.B.escapeRise);   // stay in view
@@ -724,7 +724,7 @@
         const o = orbs[i];
         const dir = o.x < this.x ? -1 : 1;
         g.add(new G.Objects.Debris(g, 'glacier_prism0', o.x, o.y, dir * 2.4, -3.4, dir * 0.16, false));
-        g.add(new G.Objects.Explosion(g, o.x, o.y));
+        g.add(new G.Objects.Explosion(g, o.x, o.y, 'boss'));
         G.shards(g, o.x, o.y, 10, CRYO_COLORS, { speed: 2.6, up: 2.8 });
       }
       g.sfx('icecrash');
@@ -982,7 +982,8 @@
             g.add(new G.Objects.Explosion(
               g,
               this.x + (Math.random() - 0.5) * 56,
-              this.y + (Math.random() - 0.3) * 48
+              this.y + (Math.random() - 0.3) * 48,
+              'boss'
             ));
             g.sfx('explosion');
           }
@@ -1096,7 +1097,8 @@
         g.add(new G.Objects.Explosion(
           g,
           this.x + (Math.random() - 0.5) * 48,
-          this.y + Math.random() * 40
+          this.y + Math.random() * 40,
+          'boss'
         ));
       }
       G.shards(g, this.x, this.y + 8, 16, CRYO_COLORS, { w: 48, h: 32, speed: 3.0, up: 3.0 });

@@ -398,10 +398,31 @@
   }
 
   // ------------------------------------------------------------- explosion --
+  // Authentic Sonic 3 & Knuckles explosions:
+  // - kind='enemy' (default — Monitors & Badniks): Obj_Explosion (Map_Explosion, 5 frames: 4+8+8+8+8 = 36f)
+  // - kind='boss' (Bosses & Egg Capsules): Obj_BossExplosion (Map_BossExplosion, 6 frames: 2+2+3+4+5+5 = 21f)
+  const ENEMY_EXP_STEPS = [4, 12, 20, 28, 36];
+  const BOSS_EXP_STEPS = [2, 4, 7, 11, 16, 21];
   class Explosion extends Obj {
-    constructor(game, x, y) { super(game, x, y); this.t = 0; this.always = true; this.z = 4; }
-    update() { if (++this.t >= 20) this.dead = true; }
-    draw(ctx) { G.blit(ctx, 'explosion' + Math.min(3, this.t >> 2), this.x, this.y); }
+    constructor(game, x, y, kind) {
+      super(game, x, y);
+      this.kind = kind === 'boss' ? 'boss' : 'enemy';
+      this.t = 0; this.always = true; this.z = 4;
+    }
+    spriteName() {
+      const steps = this.kind === 'boss' ? BOSS_EXP_STEPS : ENEMY_EXP_STEPS;
+      const prefix = this.kind === 'boss' ? 'boss_explosion' : 'explosion';
+      for (let i = 0; i < steps.length; i++) if (this.t < steps[i]) return prefix + i;
+      return prefix + (steps.length - 1);
+    }
+    update() {
+      const dur = this.kind === 'boss' ? 21 : 36;
+      if (++this.t >= dur) this.dead = true;
+    }
+    draw(ctx) { G.blit(ctx, this.spriteName(), this.x, this.y); }
+  }
+  class BossExplosion extends Explosion {
+    constructor(game, x, y) { super(game, x, y, 'boss'); }
   }
 
   class Animal extends Obj {
@@ -497,7 +518,7 @@
         if (p.grounded && p.groundObj === this.buttonProxy) p.y = topY - p.hr;
       }
       this.game.sfx('capsule'); this.game.addScore(100);
-      this.game.add(new Explosion(this.game, this.x, this.y - 60));
+      this.game.add(new Explosion(this.game, this.x, this.y - 60, 'boss'));
       this.game.add(new Debris(this.game, 'capsule_door0', this.x - 16, this.y - 44, -2.5, -4, -0.2));
       this.game.add(new Debris(this.game, 'capsule_door1', this.x + 16, this.y - 44, 2.5, -4, 0.2));
       G.shards(this.game, this.x, this.y - 56, 10, ['#f8d840', '#f8f8f8'], { up: 3 });
@@ -760,7 +781,7 @@
 
   G.Objects = Object.assign(G.Objects || {}, {
     Obj, Ring, LostRing, Sparkle, LightningSpark, Monitor, Spring, Spikes, Checkpoint,
-    MovingPlatform, Debris, Explosion, Animal, Capsule, ChaosEmerald,
+    MovingPlatform, Debris, Explosion, BossExplosion, Animal, Capsule, ChaosEmerald,
     LightSwitch, Ghost, Hyudoro: Ghost,
   });
 

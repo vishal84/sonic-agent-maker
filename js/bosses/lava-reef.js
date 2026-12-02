@@ -440,7 +440,7 @@
           const o = orbs[i];
           const dir = o.x < this.x ? -1 : 1;
           g.add(new G.Objects.Debris(g, 'crucible_shield', o.x, o.y, dir * 2.2, -3.2, dir * 0.14, false));
-          g.add(new G.Objects.Explosion(g, o.x, o.y));
+          g.add(new G.Objects.Explosion(g, o.x, o.y, 'boss'));
           G.shards(g, o.x, o.y, 8, CRYSTAL_COLORS.concat(SPARK_COLORS), { speed: 2.4, up: 2.5 });
         }
         g.sfx('explosion');
@@ -674,7 +674,8 @@
             g.add(new G.Objects.Explosion(
               g,
               this.x + (Math.random() - 0.5) * 56,
-              this.y + (Math.random() - 0.3) * 48
+              this.y + (Math.random() - 0.3) * 48,
+              'boss'
             ));
             g.sfx('explosion');
           }
@@ -801,7 +802,8 @@
         g.add(new G.Objects.Explosion(
           g,
           this.x + (Math.random() - 0.5) * 48,
-          this.y + Math.random() * 40
+          this.y + Math.random() * 40,
+          'boss'
         ));
       }
       g.sfx('explosion');
@@ -1405,8 +1407,8 @@
       const f = this.flip ? -1 : 1;
       g.add(new G.Objects.Debris(g, 'caldera_hull_l', this.x - 16 * f, this.y + 4, -2.2 * f, -3.4, -0.11 * f, this.flip));
       g.add(new G.Objects.Debris(g, 'caldera_hull_r', this.x + 16 * f, this.y + 4, 2.2 * f, -3.2, 0.11 * f, this.flip));
-      g.add(new G.Objects.Explosion(g, this.x - 14, this.y + 4));
-      g.add(new G.Objects.Explosion(g, this.x + 14, this.y + 4));
+      g.add(new G.Objects.Explosion(g, this.x - 14, this.y + 4, 'boss'));
+      g.add(new G.Objects.Explosion(g, this.x + 14, this.y + 4, 'boss'));
       G.shards(g, this.x, this.y + 6, 16, SPARK_COLORS.concat(CRYSTAL_COLORS), {
         w: 44, h: 32, speed: 3.0, up: 2.8,
       });
@@ -1723,7 +1725,8 @@
             g.add(new G.Objects.Explosion(
               g,
               this.x + (Math.random() - 0.5) * 60,
-              this.y + (Math.random() - 0.3) * 50
+              this.y + (Math.random() - 0.3) * 50,
+              'boss'
             ));
             g.sfx('explosion');
           }
@@ -1837,7 +1840,8 @@
         g.add(new G.Objects.Explosion(
           g,
           this.x + (Math.random() - 0.5) * 52,
-          this.y + Math.random() * 42
+          this.y + Math.random() * 42,
+          'boss'
         ));
       }
       g.sfx('explosion');

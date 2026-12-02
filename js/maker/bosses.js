@@ -296,7 +296,7 @@
           if ((this.t % 8) === 0) {
             const ex = this.x + (Math.random() - 0.5) * 44;
             const ey = this.y + (Math.random() - 0.5) * 32;
-            g.add(new G.Objects.Explosion(g, ex, ey));
+            g.add(new G.Objects.Explosion(g, ex, ey, 'boss'));
             if (G.shards) G.shards(g, ex, ey, 5, shardCols, { speed: 2.4, up: 2.5 });
             g.sfx('explosion');
           }

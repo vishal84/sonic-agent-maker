@@ -1951,5 +1951,101 @@ console.log('# 33. Authentic Sonic 3 Elemental Shields (Bubble, Lightning, Flame
   }
 }
 
+console.log('# 34. Authentic Sonic 3 & Knuckles Explosions (Monitors, Badniks, Capsules & Bosses)');
+{
+  // 1. All 11 authentic Genesis VDP explosion sprites match exact skdisasm dimensions & anchors
+  const specs = [
+    ['explosion0', 16, 16, 8, 8],
+    ['explosion1', 32, 32, 16, 16],
+    ['explosion2', 32, 32, 16, 16],
+    ['explosion3', 32, 32, 16, 16],
+    ['explosion4', 32, 32, 16, 16],
+    ['boss_explosion0', 16, 16, 8, 8],
+    ['boss_explosion1', 24, 24, 12, 12],
+    ['boss_explosion2', 24, 24, 12, 12],
+    ['boss_explosion3', 24, 24, 12, 12],
+    ['boss_explosion4', 24, 24, 12, 13],
+    ['boss_explosion5', 24, 16, 12, 10],
+  ];
+  const bad = [];
+  for (const [nm, w, h, ax, ay] of specs) {
+    const sp = G.sprites[nm];
+    if (!sp || sp.w !== w || sp.h !== h || sp.ax !== ax || sp.ay !== ay) {
+      bad.push(`${nm}(got=${sp ? `${sp.w}x${sp.h}@${sp.ax},${sp.ay}` : 'MISSING'} want=${w}x${h}@${ax},${ay})`);
+    }
+  }
+  assert(bad.length === 0, `all 11 authentic S3K enemy/monitor & boss explosion sprites match exact Genesis VDP dimensions & anchors` + (bad.length ? ' (bad: ' + bad.join(', ') + ')' : ''));
+
+  // 2. Enemy / Monitor Explosion steps through explosion0..4 over exact 36-frame S3K Obj_Explosion timeline (4+8+8+8+8)
+  {
+    const g = newGame();
+    const exp = new G.Objects.Explosion(g, 1500, 1000);
+    const frames = [];
+    for (let i = 0; i < 36; i++) {
+      assert(!exp.dead, `enemy explosion alive at t=${i}`);
+      frames.push(exp.spriteName());
+      exp.update();
+    }
+    const uniq = [...new Set(frames)];
+    assert(exp.dead && uniq.join(',') === 'explosion0,explosion1,explosion2,explosion3,explosion4' &&
+      frames[0] === 'explosion0' && frames[3] === 'explosion0' && frames[4] === 'explosion1' && frames[35] === 'explosion4',
+      `enemy/monitor explosion cycles all 5 S3K frames over 36f (4+8+8+8+8): ${uniq.join(' -> ')}`);
+  }
+
+  // 3. Boss / Capsule Explosion steps through boss_explosion0..5 over exact 21-frame S3K byte_6914C timeline (2+2+3+4+5+5)
+  {
+    const g = newGame();
+    const bexp = new G.Objects.BossExplosion(g, 1500, 1000);
+    const frames = [];
+    for (let i = 0; i < 21; i++) {
+      assert(!bexp.dead, `boss explosion alive at t=${i}`);
+      frames.push(bexp.spriteName());
+      bexp.update();
+    }
+    const uniq = [...new Set(frames)];
+    assert(bexp.dead && bexp.kind === 'boss' &&
+      uniq.join(',') === 'boss_explosion0,boss_explosion1,boss_explosion2,boss_explosion3,boss_explosion4,boss_explosion5' &&
+      frames[0] === 'boss_explosion0' && frames[2] === 'boss_explosion1' && frames[4] === 'boss_explosion2' &&
+      frames[7] === 'boss_explosion3' && frames[11] === 'boss_explosion4' && frames[16] === 'boss_explosion5',
+      `boss explosion cycles all 6 S3K frames over 21f (2+2+3+4+5+5): ${uniq.join(' -> ')}`);
+  }
+
+  // 4. Monitors, Badniks, Egg Capsules, and Bosses spawn the authentic explosion variant
+  {
+    const g = newGame();
+    const mon = new G.Objects.Monitor(g, 1540, 1024, 'ring');
+    g.objs.push(mon);
+    mon.smash(g.sonic);
+    const monExp = g.pending.find((o) => o instanceof G.Objects.Explosion);
+    assert(monExp && monExp.kind === 'enemy' && monExp.spriteName() === 'explosion0',
+      'smashing a Monitor spawns authentic S3K enemy/monitor Explosion (explosion0..4)');
+
+    g.pending.length = 0;
+    const pen = new G.Objects.Penguinator(g, 1580, 1024, { dir: -1 });
+    g.objs.push(pen);
+    g.killBadnik(pen, g.sonic);
+    const badExp = g.pending.find((o) => o instanceof G.Objects.Explosion);
+    assert(badExp && badExp.kind === 'enemy' && badExp.spriteName() === 'explosion0',
+      'destroying a Badnik spawns authentic S3K enemy/monitor Explosion (explosion0..4)');
+
+    g.pending.length = 0;
+    const cap = new G.Objects.Capsule(g, 1620, 1024);
+    cap.y = 1024; cap.state = 'idle';
+    cap.open();
+    const capExp = g.pending.find((o) => o instanceof G.Objects.Explosion);
+    assert(capExp && capExp.kind === 'boss' && capExp.spriteName() === 'boss_explosion0',
+      'opening an Egg Capsule spawns authentic S3K BossExplosion (boss_explosion0..5)');
+
+    g.pending.length = 0;
+    const arena = { x1: 7040, x2: 7360, floorY: 768, ceilY: 548 };
+    const boss = new G.Bosses.eggmobile(g, arena);
+    boss.state = 'defeated'; boss.t = boss.B.explodeEvery - 1;
+    boss.update();
+    const bossExp = g.pending.find((o) => o instanceof G.Objects.Explosion);
+    assert(bossExp && bossExp.kind === 'boss' && bossExp.spriteName() === 'boss_explosion0',
+      'defeating a Boss spawns authentic S3K BossExplosion chain (boss_explosion0..5)');
+  }
+}
+
 console.log(`\n${passes} passed, ${failures} failed`);
 process.exit(failures ? 1 : 0);

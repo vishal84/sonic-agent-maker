@@ -10,20 +10,24 @@ let passes = 0, failures = 0;
 function assert(cond, msg) { if (cond) { passes++; console.log('  ok   - ' + msg); } else { failures++; console.log('  FAIL - ' + msg); } }
 
 console.log('# 1. Every music cue used by the game has a song');
-const cues = ['title', 'level', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2', 'super', 'clear', 'oneup', 'gameover'];
-assert(cues.every((k) => Soundtrack.songs[k]) && Object.keys(Soundtrack.songs).length >= 13, 'all 13 songs registered: ' + Object.keys(Soundtrack.songs).join(', '));
+const cues = ['title', 'level', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2', 'northpole', 'northpole_boss', 'northpole2', 'northpole_boss2', 'super', 'clear', 'oneup', 'gameover'];
+assert(cues.every((k) => Soundtrack.songs[k]) && Object.keys(Soundtrack.songs).length >= 17, 'all 17 songs registered: ' + Object.keys(Soundtrack.songs).join(', '));
 const audioSrc = fs.readFileSync(path.join(root, 'js', 'audio.js'), 'utf8');
-const src = ['game.js', 'objects/base.js', 'objects/ice-cap.js', 'objects/lava-reef.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
+const src = ['game.js', 'objects/base.js', 'objects/ice-cap.js', 'objects/lava-reef.js', 'objects/north-pole.js', 'audio.js'].map((f) => fs.readFileSync(path.join(root, 'js', f), 'utf8')).join('\n');
 const used = [...new Set([...src.matchAll(/music:(\w+)/g)].map((m) => m[1]))].filter((k) => k !== 'stop');
 assert(used.length >= 4 && used.every((k) => Soundtrack.songs[k]), 'game cues resolve: ' + used.join(', '));
 assert(!!Soundtrack.songs.lava && !!Soundtrack.songs.lava_boss, 'Lava Reef Act 1 cues resolve: lava, lava_boss');
 const act2Cues = ['icecap2', 'boss2', 'lavareef2', 'lava_boss2'];
 assert(act2Cues.every((k) => !!Soundtrack.songs[k]), 'Act 2 zone & boss cues resolve: ' + act2Cues.join(', '));
+const xmasCues = ['northpole', 'northpole_boss', 'northpole2', 'northpole_boss2'];
+assert(xmasCues.every((k) => !!Soundtrack.songs[k]), 'North Pole Holiday cues resolve: ' + xmasCues.join(', '));
 assert(/interrupt\('oneup'\)/.test(src), 'the 1-up plays the extra-life jingle over the music (then resumes it)');
 const lavaSfx = ['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball'];
 assert(lavaSfx.every((s) => new RegExp(`case\\s+['"]${s}['"]`).test(audioSrc)), 'volcanic SFX cases present in audio.js: ' + lavaSfx.join(', '));
 const act2Sfx = ['switch', 'ghost', 'darkness', 'beam', 'icecrash'];
 assert(act2Sfx.every((s) => new RegExp(`case\\s+['"]${s}['"]`).test(audioSrc)), 'Act 2 darkness/boss SFX cases present in audio.js: ' + act2Sfx.join(', '));
+const xmasSfx = ['jingle', 'giftpop', 'bumper', 'sleighbell'];
+assert(xmasSfx.every((s) => new RegExp(`case\\s+['"]${s}['"]`).test(audioSrc)), 'North Pole holiday SFX cases present in audio.js: ' + xmasSfx.join(', '));
 
 console.log('# 2. Songs compile and fit the Genesis channel budget (6 FM incl. DAC, 3 PSG tones, 1 noise)');
 const compiled = {};
@@ -132,7 +136,7 @@ assert(JSON.stringify(leadOf('clear').map((e) => e.n)) !== JSON.stringify(s3Clea
   'jingles use distinct melodic intervals (very similar feel, not identical to Sonic 3)');
 
 console.log('# 6. Deterministic output');
-for (const k of ['clear', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2']) {
+for (const k of ['clear', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2', 'northpole', 'northpole_boss', 'northpole2', 'northpole_boss2']) {
   if (!Soundtrack.songs[k] || !renders[k]) { assert(false, `${k}: missing song/render for determinism check`); continue; }
   const again = Synth.renderSong(Soundtrack.songs[k], sr, Soundtrack.patches);
   let same = again.length === renders[k].length;

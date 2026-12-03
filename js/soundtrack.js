@@ -50,8 +50,13 @@
     arcadeBrass: { alg: 4, fb: 6, glide: 10, scoop: -25, scoopMs: 32, vib: { depth: 12, rate: 6.2, delay: 140 }, ops: [op(1, 16, 4, 48, 10, 4, 130, 0, 0, 3), op(1, 0, 2, 12, 4, 3, 120, -4, 0, 2), op(2, 20, 4, 70, 18, 6, 130, 0, 0, 5), op(1, 3, 3, 14, 5, 3, 120, 5, 0, 2)] },
     stabBrass: { alg: 4, fb: 6, vib: { depth: 10, rate: 5.8, delay: 160 }, ops: [op(1, 15, 6, 65, 11, 5, 140, 0, 0, 3), op(1, 1, 3, 16, 5, 4, 130, -6, 0, 2), op(1, 19, 8, 55, 13, 5, 140, 0, 0, 3), op(1, 4, 4, 16, 6, 4, 130, 7, 0, 2)] },
     brightEP: { alg: 4, fb: 1, ops: [op(11, 32, 0, 320, 72, 0, 300, 0, 1, 3), op(1, 1, 0, 22, 20, 8, 120, -4, 0, 2), op(2, 24, 0, 120, 34, 8, 180, 0, 0, 3), op(1, 4, 0, 20, 18, 8, 120, 5, 0, 2)] },
+    // North Pole Holiday Zone FM & PSG patches (sparkling sleigh bells, music-box celesta, festive brass)
+    sleighBell: { alg: 4, fb: 0, vib: { depth: 8, rate: 5.5, delay: 220 }, ops: [op(7, 20, 0, 48, 32, 14, 75, 0, 0, 4), op(2, 4, 0, 18, 22, 6, 55, -3, 0, 2), op(4, 24, 0, 34, 28, 8, 65, 0, 0, 4), op(1, 2, 0, 10, 14, 4, 55, 4, 0, 2)] },
+    toyBoxEP: { alg: 4, fb: 1, ops: [op(9, 28, 0, 260, 66, 0, 260, 0, 1, 3), op(1, 2, 0, 24, 22, 7, 140, -5, 0, 2), op(3, 22, 0, 95, 32, 8, 180, 0, 0, 3), op(1, 4, 0, 20, 18, 7, 140, 5, 0, 2)] },
+    xmasBrass: { alg: 4, fb: 6, glide: 12, scoop: -30, scoopMs: 36, vib: { depth: 12, rate: 6.0, delay: 160 }, ops: [op(1, 16, 12, 34, 8, 6, 180, 0, 0, 2), op(1, 0, 4, 8, 4, 3, 180, -4, 0, 2), op(2, 20, 14, 42, 14, 6, 180, 0, 0, 4), op(1, 4, 5, 10, 6, 4, 180, 6, 0, 2)] },
     // PSG square tones (single envelope) and the noise kit for hi-hats
     psgArp: { tl: 5, ar: 0, d1: 90, sl: 24, d2: 30, rr: 200 },
+    psgJingle: { tl: 5, ar: 0, d1: 120, sl: 28, d2: 32, rr: 180 },
     psgCrystal: { tl: 6, ar: 0, d1: 65, sl: 20, d2: 20, rr: 140 },
     psgHaunt: { tl: 7, ar: 0, d1: 36, sl: 14, d2: 10, rr: 95, vib: { depth: 11, rate: 5.5, delay: 90 } },
     psgEcho: { tl: 8, ar: 0, d1: 10, sl: 8, d2: 3, rr: 70 },
@@ -583,6 +588,168 @@
         A: { drums: 'HhhhHhhhHhhhHhhh' },
         B: { drums: 'HhhhHhhoHhhhHhho' },
         C: { drums: 'HhHhHhHoHhHhHhHo' } } },
+    ],
+  };
+
+  // North Pole Zone Act 1 — Gingerbread Village (original S3&K-style holiday groove, 134 BPM, G major)
+  S.northpole = {
+    title: 'North Pole Zone Act 1', bpm: 134, swing: 0.22, loudness: 0.15,
+    ref: { bpm: 134, key: 'G major', track: 'Gingerbread Village (original)' },
+    sections: {
+      intro: { bars: 4, chords: 'G | Em7 | Cmaj7 | D7' },
+      A: { bars: 8, chords: 'G | G | Cmaj7 | D7 | Em7 | Cmaj7 | Am7 | D7' },
+      B: { bars: 8, chords: 'Cmaj7 | D7 | Bm7 | Em7 | Am7 | D7 | G | D7' },
+    },
+    form: ['intro', '|:', 'A', 'B'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 14, oct: 2, gate: 0.64, by: {
+        intro: { bass: 'R...R.O.F...T.O.|R...R.O.F...T.O.|R...R.O.F...T.O.|R.R.O.F.R.O.F.A.' },
+        A: { bass: 'R..RO.F.R..OT.FA|R..RO.F.R.O.F.TA' },
+        B: { bass: 'R..RO.F.R.T.O.FA' } } },
+      { name: 'lead', type: 'fm', patch: 'sleighBell', vol: 12.5, pan: -0.18, gate: 0.85, by: {
+        intro: { mml: 'o5 g4 b8 >d8 <b4 g4 | e4 g8 b8 g4 e4 | c4 e8 g8 >c4 <g4 | a4 f+8 d8 a4 d4' },
+        A: { mml: `o5 g8 b8 >d4 <b8 g8 d4 | g8 a8 b8 >d8 <b4 g4 | c8 e8 g4 e8 c8 g4 | f+8 a8 >d4 <a4 f+4 |
+                   e8 g8 b4 g8 e8 b4 | c8 e8 g4 >c8 <b8 g4 | a8 >c8 e4 c8 <a8 e4 | f+8 a8 >d8 c8 <a4 f+4` },
+        B: { patch: 'xmasBrass', vol: 12, mml: `o5 e4 g8 >c8 <g4 e4 | f+4 a8 >d8 <a4 f+4 | d4 f+8 b8 f+4 d4 | e4 g8 b8 g4 e4 |
+                   c4 e8 a8 e4 c4 | d4 f+8 a8 >d4 c4 | <b4 g8 d8 g4 b4 | a4 f+8 d8 a4 f+4` } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 3, vol: -5.5, patch: 'psgJingle', pan: 1 },
+      chordsPart({
+        intro: { chord: 'X---..X-..X---..', patch: 'toyBoxEP', vol: 10.5, gate: 0.72 },
+        A: { chord: '..X...X...X..X..', patch: 'toyBoxEP', vol: 10.5, gate: 0.56 },
+        B: { chord: 'X..X..X...X.X...', patch: 'ePiano', vol: 10.5, gate: 0.58 } }, { lo: 55, hi: 79 }),
+      { name: 'arp', type: 'psg', patch: 'psgJingle', vol: 12, oct: 5, gate: 0.5, pan: -1, by: {
+        intro: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 5 3' },
+        A: { arp: '1 5 3 5 ^1 5 3 5 1 5 3 5 ^1 5 3 5' },
+        B: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 3 5 ^1 ^3 ^1 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        intro: { drums: 'K...S...K...S...|K...S...K...S...|K...S...K...S...|K.k.S.s.T.M.F.SS' },
+        A: { drums: 'C...S..kK.k.S...|K...S..kK.k.S...|K...S..kK.k.S...|K...S..kK.k.S.S.|K...S..kK.k.S...|K...S..kK.k.S...|K...S..kK.k.S...|K.k.S.s.T.M.FFSS' },
+        B: { drums: 'C..kP..kK.k.S..k|K..kP..kK.k.S..k|K..kP..kK.k.S..k|K..kP..kK.k.S.S.|K..kP..kK.k.S..k|K..kP..kK.k.S..k|K..kP..kK.k.S..k|K.k.S.s.TTMMFFSS' } } },
+      { name: 'hats', type: 'noise', vol: 12, pan: 0.25, by: {
+        intro: { drums: 'H.h.H.h.H.h.H.ho' },
+        A: { drums: 'HhHhHhHoHhHhHhHo' },
+        B: { drums: 'HhhhHhhoHhhhHhho' } } },
+    ],
+  };
+
+  // Egg-Santa's Toy-Box Wrecker — Act 1 Boss (original mischievous holiday boss, 148 BPM, E minor)
+  S.northpole_boss = {
+    title: 'Egg-Santa Wrecker Boss', bpm: 148, loudness: 0.17,
+    ref: { bpm: 148, key: 'E minor', track: 'Egg-Santa Act 1 Boss (original)' },
+    sections: {
+      intro: { bars: 2, chords: 'Em | B7' },
+      A: { bars: 8, chords: 'Em | Em | C | B7 | Em | Am | C | B7' },
+      B: { bars: 8, chords: 'Am | Em | C | D | Am | Em | F#m7b5 | B7' },
+    },
+    form: ['intro', '|:', 'A', 'B'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'pluckBass', vol: 14.5, oct: 2, gate: 0.65, by: {
+        intro: { bass: 'R.R.R.R.R.R.RRRR|R.R.R.R.R.R.RRRR' },
+        A: { bass: 'R.RO.RR.R.RF.ROA' },
+        B: { bass: 'R.RO.RR.R.RO.RFA' } } },
+      { name: 'lead', type: 'fm', patch: 'xmasBrass', vol: 12.5, pan: -0.18, gate: 0.82, by: {
+        intro: { mml: 'o4 e8 e8 g8 b8 >e4 d8 <b8 | b4 a8 f+8 d+4 f+4' },
+        A: { mml: `o4 e8 g8 b8 g8 e8 b8 a8 g8 | f+4 g8 a8 b4 >e8 <b8 | >c4. <g8 e4 g8 >c8 | <b4 a8 f+8 d+4 f+4 |
+                   e8 g8 b8 >e8 d8 c8 <b8 g8 | a4 >c8 e8 c4 <a8 >c8 | <g4 e8 g8 >c4 <g4 | b4 f+8 d+8 f+4 b4` },
+        B: { patch: 'sleighBell', vol: 12.5, mml: `o5 a4 e8 c8 e8 a8 >c8 <a8 | b4 g8 e8 g8 b8 >e8 <b8 | >c4 <g8 e8 g8 >c8 d8 c8 | d2 <a4 f+4 |
+                   a8 g8 f+8 e8 a4 >c8 <a8 | g4 e8 <b8 >e4 g8 e8 | f+4 c8 <a8 >c4 f+8 e8 | d+4 <b8 f+8 b4 >d+4` } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -5.5, patch: 'psgEcho', pan: 1 },
+      chordsPart({
+        intro: { chord: 'X.......X.......' },
+        A: { chord: 'X..X..X...X..X..' },
+        B: { chord: 'X..X..X...X.X...' } }, { patch: 'clav', patches: [null, null, 'psgPad'], vol: 10.5, gate: 0.48, lo: 52, hi: 76 }),
+      { name: 'arp', type: 'psg', patch: 'psgJingle', vol: 12.5, oct: 4, gate: 0.48, pan: -1, by: {
+        A: { arp: '1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5' },
+        B: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        intro: { drums: 'I...I...I.I.J.JJ|K.k.K.k.S.s.Ssss' },
+        A: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.S.ss|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' },
+        B: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.P.SS|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.S.TTMMFFSS' } } },
+      { name: 'hats', type: 'noise', vol: 12.5, pan: 0.25, by: {
+        intro: { drums: '................|h.h.h.h.h.h.h.h.' },
+        A: { drums: 'HhhhHhhhHhhhHhhh' },
+        B: { drums: 'HhHhHhHoHhHhHhHo' } } },
+    ],
+  };
+
+  // North Pole Zone Act 2 — Santa's Toy Workshop (magical high-speed workshop groove, 140 BPM, D major)
+  S.northpole2 = {
+    title: 'North Pole Zone Act 2', bpm: 140, swing: 0.18, loudness: 0.15,
+    ref: { bpm: 140, key: 'D major', track: 'Toy Workshop (original)' },
+    sections: {
+      intro: { bars: 4, chords: 'D | Bm7 | Gmaj7 | A7' },
+      A: { bars: 8, chords: 'D | D | Gmaj7 | A7 | Bm7 | Gmaj7 | Em7 | A7' },
+      B: { bars: 8, chords: 'Gmaj7 | A7 | F#m7 | Bm7 | Em7 | A7 | D | A7' },
+    },
+    form: ['intro', '|:', 'A', 'B'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 14, oct: 2, gate: 0.62, by: {
+        intro: { bass: 'R..RO.F.R..OT.FA|R..RO.F.R..OT.FA|R..RO.F.R..OT.FA|R.R.O.F.R.O.F.A.' },
+        A: { bass: 'R.RO.F.RR.OT.F.A|R.RO.F.RR.O.F.TA' },
+        B: { bass: 'R.RO.F.RR.T.O.FA' } } },
+      { name: 'lead', type: 'fm', patch: 'sleighBell', vol: 12.5, pan: -0.18, gate: 0.84, by: {
+        intro: { mml: 'o5 d4 f+8 a8 f+4 d4 | b4 f+8 d8 f+4 b4 | g4 b8 >d8 <b4 g4 | a4 e8 c+8 e4 a4' },
+        A: { mml: `o5 d8 f+8 a4 f+8 d8 a4 | d8 e8 f+8 a8 f+4 d4 | g8 b8 >d4 <b8 g8 d4 | e8 a8 >c+4 <a4 e4 |
+                   f+8 b8 >d4 <b8 f+8 d4 | g8 b8 >d4 g8 f+8 d4 | e8 g8 b4 g8 e8 b4 | a8 >c+8 e8 d8 c+4 <a4` },
+        B: { patch: 'xmasBrass', vol: 12, mml: `o5 g4 b8 >d8 <b4 g4 | a4 >c+8 e8 c+4 <a4 | f+4 a8 >c+8 <a4 f+4 | b4 >d8 f+8 d4 <b4 |
+                   g4 b8 >e8 <b4 g4 | a4 >c+8 e8 g4 e4 | f+4 d8 <a8 >d4 f+4 | e4 c+8 <a8 >e4 c+4` } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 3, vol: -5.5, patch: 'psgJingle', pan: 1 },
+      chordsPart({
+        intro: { chord: 'X---..X-..X---..', patch: 'toyBoxEP', vol: 10.5, gate: 0.7 },
+        A: { chord: '..X..X....X..X..', patch: 'toyBoxEP', vol: 10.5, gate: 0.5 },
+        B: { chord: 'X..X..X...X.X...', patch: 'ePiano', vol: 10.5, gate: 0.54 } }, { lo: 54, hi: 78 }),
+      { name: 'arp', type: 'psg', patch: 'psgCrystal', vol: 12.5, oct: 5, gate: 0.48, pan: -1, by: {
+        intro: { arp: '1 3 5 ^1 5 3 1 5 1 3 5 ^1 5 3 5 3' },
+        A: { arp: '1 5 3 5 ^1 5 3 5 1 5 3 5 ^1 5 3 5' },
+        B: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 3 5 ^1 ^3 ^1 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 12, by: {
+        intro: { drums: 'K..kS...K..kS...|K..kS...K..kS...|K..kS...K..kS...|K.k.S.s.T.M.F.SS' },
+        A: { drums: 'C..kS..kK.k.S..k|K..kS..kK.k.S..k|K..kS..kK.k.S..k|K..kS..kK.k.S.S.|K..kS..kK.k.S..k|K..kS..kK.k.S..k|K..kS..kK.k.S..k|K.k.S.s.TTMMFFSS' },
+        B: { drums: 'C..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S.S.|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K..kP.k.K.k.S..k|K.k.S.s.TTMMFFSS' } } },
+      { name: 'hats', type: 'noise', vol: 12.5, pan: 0.25, by: {
+        intro: { drums: 'HhHhHhHoHhHhHhHo' },
+        A: { drums: 'HhhhHhhoHhhhHhho' },
+        B: { drums: 'HhHhHhHoHhHhHhHo' } } },
+    ],
+  };
+
+  // Egg-Santa's Mecha-Reindeer Sleigh — Act 2 Finale Boss (156 BPM, D minor)
+  S.northpole_boss2 = {
+    title: 'Egg-Santa Sleigh Finale', bpm: 156, loudness: 0.18,
+    ref: { bpm: 156, key: 'D minor', track: 'Egg-Santa Act 2 Boss (original)' },
+    sections: {
+      intro: { bars: 2, chords: 'Dm | A7' },
+      A: { bars: 8, chords: 'Dm | Dm | Bb | A7 | Dm | Gm | Bb | A7' },
+      B: { bars: 8, chords: 'Gm | Dm | Bb | C | Gm | Dm | Em7b5 | A7' },
+    },
+    form: ['intro', '|:', 'A', 'B'],
+    parts: [
+      { name: 'bass', type: 'fm', patch: 'magmaBass', vol: 14.5, oct: 2, gate: 0.65, by: {
+        intro: { bass: 'R.R.R.R.R.R.RRRR|R.R.R.R.R.R.RRRR' },
+        A: { bass: 'R.RO.RR.R.RF.ROA' },
+        B: { bass: 'R.RO.RR.R.RO.RFA' } } },
+      { name: 'lead', type: 'fm', patch: 'xmasBrass', vol: 12.5, pan: -0.18, gate: 0.84, by: {
+        intro: { mml: 'o4 d8 f8 a8 >d8 c8 <a8 f8 d8 | a4 g8 e8 c+4 e4' },
+        A: { mml: `o4 d8 f8 a8 f8 d8 a8 g8 f8 | e4 f8 g8 a4 >d8 <a8 | b-4. f8 d4 f8 b-8 | >c+4 <b-8 a8 g4 e4 |
+                   d8 f8 a8 >d8 c8 <b-8 a8 f8 | g4 b-8 >d8 <b-4 g8 b-8 | >d4 <b-8 f8 d4 f8 b-8 | >c+4 <a8 e8 a4 >c+4` },
+        B: { patch: 'sleighBell', vol: 12.5, mml: `o5 g4 d8 <b-8 >d8 g8 b-8 g8 | a4 f8 d8 f8 a8 >d8 <a8 | b-4 f8 d8 f8 b-8 >c8 <b-8 | >c2 <g4 e4 |
+                   b-8 a8 g8 f8 g4 b-8 >d8 | f4 d8 <a8 >d4 f8 d8 | e4 <b-8 g8 b-4 >e8 d8 | c+4 <a8 e8 a4 >c+4` } } },
+      { name: 'echo', type: 'psg', copy: 'lead', delay: 2, vol: -5.5, patch: 'psgJingle', pan: 1 },
+      chordsPart({
+        intro: { chord: 'X.......X.......' },
+        A: { chord: 'X..X..X...X..X..' },
+        B: { chord: 'X..X..X...X.X...' } }, { patch: 'anvilChord', patches: [null, null, 'psgPad'], vol: 10.5, gate: 0.46, lo: 53, hi: 74 }),
+      { name: 'arp', type: 'psg', patch: 'psgCrystal', vol: 13, oct: 4, gate: 0.48, pan: -1, by: {
+        A: { arp: '1 5 3 5 1 5 3 5 1 5 3 5 1 5 3 5' },
+        B: { arp: '1 3 5 ^1 ^3 ^1 5 3 1 3 5 ^1 ^3 ^1 5 3' } } },
+      { name: 'drums', type: 'dac', vol: 12.5, by: {
+        intro: { drums: 'I...I...I.I.J.JJ|K.k.K.k.S.s.Ssss' },
+        A: { drums: 'C.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS.k.K.k.S.ss|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.kKS..kK.kKS..k|K.k.S.s.tttmmmff' },
+        B: { drums: 'C.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.s.K.k.S.SS|C.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.kKS.k.K.kKS.k.|K.k.S.S.TTMMFFSS' } } },
+      { name: 'hats', type: 'noise', vol: 13, pan: 0.25, by: {
+        intro: { drums: '................|h.h.h.h.h.h.h.h.' },
+        A: { drums: 'HhhhHhhhHhhhHhhh' },
+        B: { drums: 'HhHhHhHoHhHhHhHo' } } },
     ],
   };
 

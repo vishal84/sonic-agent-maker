@@ -3,7 +3,7 @@
 // slow (never stuck), and can always leave a loop in either direction from any layer state.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'levels/north-pole', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'objects/north-pole', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'badniks/north-pole', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'bosses/north-pole']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -260,7 +260,7 @@ function runAct2LoopSuite(zoneLabel, lvl, startNum) {
   const mkSonic = (x, y, layer) => { const p = new G.Player(lvl, x, y, 'sonic'); p.layer = layer || 1; return p; };
   const A1 = lvl.loop1, A2 = lvl.loop2;
   console.log(`\n${zoneLabel} Loop 1 @`, A1, `\n${zoneLabel} Loop 2 @`, A2);
-  assert(!!A1 && !!A2 && lvl.act === 2, `${zoneLabel} exposes loop1 & loop2 (act=${lvl.act}, id=${lvl.id})`);
+  assert(!!A1 && !!A2 && (lvl.act === 1 || lvl.act === 2), `${zoneLabel} exposes loop1 & loop2 (act=${lvl.act}, id=${lvl.id})`);
   if (!A1 || !A2) return;
 
   for (const [idx, label, L] of [[0, 'Loop 1', A1], [1, 'Loop 2', A2]]) {
@@ -319,6 +319,20 @@ if (typeof G.buildLavaReefAct2Level === 'function') {
   runAct2LoopSuite('Lava Reef Act 2', G.buildLavaReefAct2Level(), 15);
 } else {
   assert(false, 'G.buildLavaReefAct2Level is defined');
+}
+
+// ---------------------------------------------------------------------------
+// North Pole Zone Act 1 & Act 2 loops
+// ---------------------------------------------------------------------------
+if (typeof G.buildNorthPoleLevel === 'function') {
+  runAct2LoopSuite('North Pole Act 1', G.buildNorthPoleLevel(), 18);
+} else {
+  assert(false, 'G.buildNorthPoleLevel is defined');
+}
+if (typeof G.buildNorthPoleAct2Level === 'function') {
+  runAct2LoopSuite('North Pole Act 2', G.buildNorthPoleAct2Level(), 21);
+} else {
+  assert(false, 'G.buildNorthPoleAct2Level is defined');
 }
 
 console.log('\n' + passes + ' passed, ' + failures + ' failed');

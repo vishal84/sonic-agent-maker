@@ -459,6 +459,198 @@
     });
   }
 
+  // ------------------------------------------- holiday textures (North Pole) --
+  function gingerbreadTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#6d2400'; x.fillRect(0, 0, w, h);
+      for (let by = 0; by < h; by += 16) {
+        const ox = (by / 16) % 2 ? 16 : 0;
+        for (let bx = 0; bx < w; bx += 32) {
+          const rx = (bx + ox) % w, k = G.hash(bx + ox, by + 5);
+          x.fillStyle = k < 0.5 ? '#b66d24' : '#914824';
+          wrapRect(x, rx + 1, by + 1, 30, 14, w, h);
+          x.fillStyle = '#da9148';
+          wrapRect(x, rx + 1, by + 1, 29, 2, w, h);
+          wrapRect(x, rx + 1, by + 1, 2, 13, w, h);
+          x.fillStyle = '#482400';
+          wrapRect(x, rx + 1, by + 14, 30, 1, w, h);
+          wrapRect(x, rx + 30, by + 1, 1, 14, w, h);
+          // Cream icing mortar & colorful gumdrop sprinkles
+          x.fillStyle = '#ffffff';
+          wrapRect(x, rx, by, 32, 1, w, h);
+          if (k > 0.55) {
+            x.fillStyle = k > 0.8 ? '#da2424' : (k > 0.68 ? '#24da48' : '#ffda24');
+            wrapRect(x, rx + 10 + Math.floor(k * 10), by + 6, 3, 2, w, h);
+          }
+        }
+      }
+      speckle(x, w, h, 18, '#da9148', 211, 1);
+      speckle(x, w, h, 12, '#ffffff', 223, 1);
+    });
+  }
+  function xmasSnowTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#daecff'; x.fillRect(0, 0, w, h);
+      for (let by = 0; by < h; by += 16) {
+        x.fillStyle = (by / 16) % 2 ? '#ecf8ff' : '#cfe4fc';
+        x.fillRect(0, by, w, 12);
+      }
+      speckle(x, w, h, 48, '#ffffff', 227, 2);
+      speckle(x, w, h, 28, '#b6daff', 229, 2);
+      speckle(x, w, h, 10, '#ffff91', 233, 1);
+    });
+  }
+  function workshopWoodTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#482400'; x.fillRect(0, 0, w, h);
+      for (let by = 0; by < h; by += 16) {
+        const ox = (by / 16) % 2 ? 20 : 0;
+        x.fillStyle = (by / 16) % 2 ? '#6d2400' : '#914824';
+        x.fillRect(0, by + 1, w, 14);
+        x.fillStyle = '#b66d24'; x.fillRect(0, by + 1, w, 2);
+        x.fillStyle = '#240000'; x.fillRect(0, by + 15, w, 1);
+        // Brass rivets & plank seams
+        for (let bx = ox; bx < w; bx += 32) {
+          x.fillStyle = '#240000'; wrapRect(x, bx, by, 1, 16, w, h);
+          x.fillStyle = '#ffda24'; wrapRect(x, bx + 3, by + 4, 2, 2, w, h);
+          wrapRect(x, bx + 3, by + 11, 2, 2, w, h);
+        }
+      }
+      // Subtle festive evergreen & gold inlay strip
+      x.fillStyle = '#004824'; x.fillRect(0, 30, w, 4);
+      x.fillStyle = '#ffda24';
+      for (let sx = 4; sx < w; sx += 16) x.fillRect(sx, 31, 6, 2);
+    });
+  }
+  function candyStripeTile() {
+    return tile(64, 64, (x, w, h) => {
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y++) {
+        for (let px = 0; px < w; px++) {
+          const d = (px + y) & 15;
+          if (d < 7) {
+            x.fillStyle = d === 0 || d === 6 ? '#b60000' : (d === 2 ? '#ff4848' : '#da2424');
+            x.fillRect(px, y, 1, 1);
+          } else if (d === 9) {
+            x.fillStyle = '#daffff';
+            x.fillRect(px, y, 1, 1);
+          }
+        }
+      }
+    });
+  }
+  function xmasVillageFarTile() {
+    return tile(512, 160, (x, w, h) => {
+      const ridge = (base, amp, col, cap, seed) => {
+        x.fillStyle = col; x.beginPath(); x.moveTo(0, h);
+        const pts = [];
+        for (let i = 0; i <= 16; i++) {
+          const px = i * 32, k = G.hash(i % 16, seed);
+          const py = base - amp * (0.35 + 0.65 * k) * (i % 2 ? 1 : 0.6);
+          pts.push([px, py]);
+        }
+        for (const p of pts) x.lineTo(p[0], p[1]);
+        x.lineTo(w, h); x.closePath(); x.fill();
+        x.strokeStyle = cap; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+        for (const p of pts) x.lineTo(p[0], p[1]);
+        x.stroke();
+      };
+      ridge(126, 78, '#282c64', '#daecff', 311);
+      ridge(148, 56, '#143844', '#b6daff', 313);
+      // Distant snow-dusted pine treeline silhouette
+      for (let i = 0; i < 32; i++) {
+        const tx = i * 16 + Math.floor(G.hash(i, 317) * 6);
+        const th = 14 + Math.floor(G.hash(i, 331) * 18);
+        x.fillStyle = '#0c2838';
+        x.beginPath(); x.moveTo(tx, h - th - 16); x.lineTo(tx - 7, h - 14); x.lineTo(tx + 7, h - 14); x.closePath(); x.fill();
+        x.fillStyle = '#daffff';
+        x.fillRect(tx - 1, h - th - 16, 2, 3);
+      }
+    });
+  }
+  function xmasVillageMidTile() {
+    return tile(384, 200, (x, w, h) => {
+      // Cozy frosted gingerbread village skyline with warm lit amber windows
+      for (let i = 0; i < 6; i++) {
+        const bx = i * 64 + 6;
+        const bw = 38 + (i % 2) * 8;
+        const bh = 54 + Math.floor(G.hash(i, 347) * 34);
+        const topY = h - bh;
+        // Cottage walls
+        x.fillStyle = i % 2 ? '#542428' : '#3c2038';
+        x.fillRect(bx, topY + 18, bw, bh - 18);
+        // Snowy pitched roof
+        x.fillStyle = '#241428';
+        x.beginPath(); x.moveTo(bx - 5, topY + 20); x.lineTo(bx + bw / 2, topY); x.lineTo(bx + bw + 5, topY + 20); x.closePath(); x.fill();
+        x.strokeStyle = '#ffffff'; x.lineWidth = 3;
+        x.beginPath(); x.moveTo(bx - 5, topY + 20); x.lineTo(bx + bw / 2, topY); x.lineTo(bx + bw + 5, topY + 20); x.stroke();
+        // Warm glowing windows
+        for (let wy = topY + 26; wy < h - 18; wy += 16) {
+          for (let wx = bx + 7; wx < bx + bw - 10; wx += 14) {
+            x.fillStyle = '#ffda24'; x.fillRect(wx, wy, 7, 8);
+            x.fillStyle = '#ffff91'; x.fillRect(wx + 1, wy + 1, 5, 5);
+            x.fillStyle = '#482400'; x.fillRect(wx + 3, wy, 1, 8); x.fillRect(wx, wy + 4, 7, 1);
+          }
+        }
+        // Adjacent decorated pine silhouette
+        const px = bx + bw + 8;
+        x.fillStyle = '#0c3824';
+        x.beginPath(); x.moveTo(px, h - 42); x.lineTo(px - 10, h - 8); x.lineTo(px + 10, h - 8); x.closePath(); x.fill();
+        x.fillStyle = '#ffda24'; x.fillRect(px - 1, h - 44, 2, 2);
+        x.fillStyle = '#ff4848'; x.fillRect(px - 3, h - 26, 2, 2); x.fillRect(px + 2, h - 18, 2, 2);
+      }
+    });
+  }
+  function workshopBgTile() {
+    return tile(256, 256, (x, w, h) => {
+      // Warm timber-and-emerald North Pole Toy Workshop interior
+      x.fillStyle = '#241014'; x.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 32) {
+        x.fillStyle = (y / 32) % 2 ? '#2e161a' : '#261216';
+        x.fillRect(0, y, w, 16);
+      }
+      // Tall timber columns & candy-stripe accents
+      for (const px of [12, 140]) {
+        x.fillStyle = '#482414'; x.fillRect(px, 0, 22, h);
+        x.fillStyle = '#6d361c'; x.fillRect(px + 2, 0, 4, h);
+        x.fillStyle = '#1c0a08'; x.fillRect(px + 19, 0, 3, h);
+        for (let y = 16; y < h; y += 64) {
+          x.fillStyle = '#004824'; x.fillRect(px + 4, y, 14, 6);
+          x.fillStyle = '#ffda24'; x.fillRect(px + 8, y + 2, 6, 2);
+        }
+      }
+      // Frosted arched workshop windows looking out onto starry snowy night + gift shelves
+      for (const bandY of [18, 146]) {
+        for (const wx of [54, 182]) {
+          // Window frame & night sky
+          x.fillStyle = '#6d361c'; x.fillRect(wx - 3, bandY - 3, 62, 54);
+          x.fillStyle = '#0c1848'; x.fillRect(wx, bandY, 56, 48);
+          x.fillStyle = '#daffff';
+          x.fillRect(wx + 8, bandY + 10, 2, 2); x.fillRect(wx + 38, bandY + 16, 2, 2); x.fillRect(wx + 22, bandY + 32, 1, 1);
+          // Snowy lower pane frost & mullions
+          x.fillStyle = '#b6daff'; x.fillRect(wx, bandY + 42, 56, 6);
+          x.fillStyle = '#482414'; x.fillRect(wx + 27, bandY, 2, 48); x.fillRect(wx, bandY + 23, 56, 2);
+          // Toy shelf with colorful wrapped presents below window
+          x.fillStyle = '#6d361c'; x.fillRect(wx - 6, bandY + 62, 68, 5);
+          const gifts = [[wx, '#da2424', '#ffda24'], [wx + 16, '#009124', '#ff4848'], [wx + 34, '#da9100', '#ffffff'], [wx + 48, '#246dda', '#ffda24']];
+          for (const [gx, gc, rc] of gifts) {
+            x.fillStyle = gc; x.fillRect(gx, bandY + 50, 12, 12);
+            x.fillStyle = rc; x.fillRect(gx + 5, bandY + 50, 2, 12); x.fillRect(gx, bandY + 55, 12, 2);
+          }
+        }
+        // Hanging evergreen garland swag across rafters
+        x.fillStyle = '#006d24';
+        for (let gx = 0; gx < w; gx += 8) {
+          const gy = bandY - 12 + Math.round(Math.sin(gx * TAU / 128) * 5);
+          x.fillRect(gx, gy, 8, 4);
+          if ((gx % 24) === 0) { x.fillStyle = '#ff4848'; x.fillRect(gx + 2, gy + 1, 3, 3); x.fillStyle = '#006d24'; }
+          else if ((gx % 24) === 12) { x.fillStyle = '#ffda24'; x.fillRect(gx + 2, gy + 1, 3, 3); x.fillStyle = '#006d24'; }
+        }
+      }
+    });
+  }
+
   // ------------------------------------------- generic title splash tiles --
   function titleCloudsTile() {
     return tile(320, 72, (x, w, h) => {
@@ -575,15 +767,20 @@
   const EDGE_COL = { snow: '#a8c0e8', rock: '#101838', ice: '#2848a8' };
   const NIGHT_EDGE_COL = { snow: '#b8a4e0', rock: '#0b051a', ice: '#1d1852' };
   const LAVA_EDGE_COL = { basalt: '#120810', magma_rock: '#401008', obsidian: '#0c0814', rock: '#140a10', lava_rock: '#140a10' };
+  const XMAS_EDGE_COL = { gingerbread: '#482400', xmas_snow: '#6db6ff', workshop: '#240000', candy: '#6d0000', rock: '#240000' };
   function buildDeco(level) {
-    const customTheme = (level && level.theme && level.theme !== 'ice' && level.theme !== 'lava' && G.Themes && G.Themes[level.theme]) || null;
-    const isLava = !customTheme && level.theme === 'lava', isNight = !customTheme && !isLava && !!level.night;
-    const edgeMap = customTheme ? { ground: customTheme.palette.edge, accent: customTheme.palette.edge, rock: customTheme.palette.edge } : (isLava ? LAVA_EDGE_COL : (isNight ? NIGHT_EDGE_COL : EDGE_COL));
+    const customTheme = (level && level.theme && level.theme !== 'ice' && level.theme !== 'lava' && level.theme !== 'xmas' && G.Themes && G.Themes[level.theme]) || null;
+    const isLava = !customTheme && level.theme === 'lava';
+    const isXmas = !customTheme && level.theme === 'xmas';
+    const isNight = !customTheme && !isLava && !isXmas && !!level.night;
+    const edgeMap = customTheme
+      ? { ground: customTheme.palette.edge, accent: customTheme.palette.edge, rock: customTheme.palette.edge }
+      : (isLava ? LAVA_EDGE_COL : (isXmas ? XMAS_EDGE_COL : (isNight ? NIGHT_EDGE_COL : EDGE_COL)));
     const caps = [], teeth = [], frost = [], crystals = [], edges = [], lavaFalls = [];
     for (const p of level.polys) {
       if (!p.render) continue;
       const pts = p.pts, n = pts.length;
-      const edgeCol = edgeMap[p.kind] || (customTheme ? customTheme.palette.edge : (isLava ? LAVA_EDGE_COL.basalt : edgeMap.ice));
+      const edgeCol = edgeMap[p.kind] || (customTheme ? customTheme.palette.edge : (isLava ? LAVA_EDGE_COL.basalt : (isXmas ? XMAS_EDGE_COL.gingerbread : edgeMap.ice)));
       for (let i = 0; i < n; i++) {
         const a = pts[i], b = pts[(i + 1) % n];
         const dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
@@ -601,19 +798,25 @@
             const th = p.kind === 'magma_rock' ? 5 : 4;
             const cpts = [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]];
             caps.push({ pts: cpts, col: isObs ? '#684480' : '#5c2c2c', col2: isObs ? '#ffa038' : '#d85820', bbox: bb(cpts) });
+          } else if (isXmas) {
+            const isCandy = p.kind === 'candy';
+            const th = p.kind === 'xmas_snow' ? 6 : 5;
+            const cpts = [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]];
+            caps.push({ pts: cpts, col: isCandy ? '#ffda24' : '#ffffff', col2: isCandy ? '#da2424' : '#b6daff', bbox: bb(cpts) });
           } else {
             const th = p.kind === 'snow' ? 6 : 4;
             const col = isNight ? (p.kind === 'snow' ? '#f4eeff' : '#dceaff') : (p.kind === 'snow' ? '#ffffff' : '#dcecff');
             const col2 = isNight ? (p.kind === 'snow' ? '#d4c0ff' : '#9488e8') : (p.kind === 'snow' ? '#e8f4ff' : '#9cc4ff');
             caps.push({ pts: [a, b, [b[0] - nx * th, b[1] - ny * th], [a[0] - nx * th, a[1] - ny * th]], col, col2, bbox: bb([a, b]) });
           }
-        } else if (ny > 0.6 && p.kind !== 'snow') {
+        } else if (ny > 0.6 && p.kind !== 'snow' && p.kind !== 'xmas_snow') {
           frost.push({ pts: [a, b, [b[0] - nx * 3, b[1] - ny * 3], [a[0] - nx * 3, a[1] - ny * 3]], bbox: bb([a, b]) });
           let d = 10 + G.hash(a[0], a[1]) * 10;
           while (d < len - 6) {
             const k = G.hash(Math.round(a[0] + d), Math.round(a[1]));
             const px = a[0] + tx * d, py = a[1] + ty * d;
-            const hgt = isLava ? (9 + k * 17) : (8 + k * 16), wd = isLava ? (4 + k * 4.5) : (3 + k * 4);
+            const hgt = isLava ? (9 + k * 17) : (isXmas ? (6 + k * 10) : (8 + k * 16));
+            const wd = isLava ? (4 + k * 4.5) : (3 + k * 4);
             teeth.push({ pts: [[px - tx * wd, py - ty * wd], [px + tx * wd, py + ty * wd], [px + nx * hgt, py + ny * hgt]], bbox: { x1: px - wd, y1: Math.min(py, py + ny * hgt), x2: px + wd, y2: Math.max(py, py + ny * hgt) } });
             d += 18 + k * 22;
           }
@@ -661,9 +864,9 @@
     }
     return {
       caps, teeth, frost, crystals, edges, lavaFalls,
-      frostCol: customTheme ? (customTheme.palette.rock[2] || customTheme.palette.cap[0]) : (isLava ? '#882818' : (isNight ? '#b8a8f0' : '#b8dcff')),
-      teethFill: customTheme ? (customTheme.palette.rock[1] || customTheme.palette.accent[0]) : (isLava ? '#381c24' : (isNight ? '#9ed8ff' : '#a0e0ff')),
-      teethStroke: customTheme ? customTheme.palette.edge : (isLava ? '#783020' : (isNight ? '#462490' : '#3c78d8')),
+      frostCol: customTheme ? (customTheme.palette.rock[2] || customTheme.palette.cap[0]) : (isLava ? '#882818' : (isXmas ? '#006d24' : (isNight ? '#b8a8f0' : '#b8dcff'))),
+      teethFill: customTheme ? (customTheme.palette.rock[1] || customTheme.palette.accent[0]) : (isLava ? '#381c24' : (isXmas ? '#daffff' : (isNight ? '#9ed8ff' : '#a0e0ff'))),
+      teethStroke: customTheme ? customTheme.palette.edge : (isLava ? '#783020' : (isXmas ? '#6db6ff' : (isNight ? '#462490' : '#3c78d8'))),
     };
   }
   function bb(pts) { let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity; for (const p of pts) { x1 = Math.min(x1, p[0]); y1 = Math.min(y1, p[1]); x2 = Math.max(x2, p[0]); y2 = Math.max(y2, p[1]); } return { x1, y1, x2, y2 }; }
@@ -694,9 +897,18 @@
         snow: c.createPattern(nightSnowTile(), 'repeat'),
         rock: c.createPattern(nightRockTile(), 'repeat'),
       };
+      const workshopPat = c.createPattern(workshopWoodTile(), 'repeat');
+      this.xmasPat = {
+        gingerbread: c.createPattern(gingerbreadTile(), 'repeat'),
+        xmas_snow: c.createPattern(xmasSnowTile(), 'repeat'),
+        workshop: workshopPat,
+        candy: c.createPattern(candyStripeTile(), 'repeat'),
+        rock: workshopPat,
+      };
       this.caveTile = caveTile(); this.mountains = mountainTile(); this.cliffs = cliffTile();
       this.nightCaveTile = nightCaveTile(); this.nightMountains = nightMountainTile(); this.nightCliffs = nightCliffTile();
       this.lavaCaveTile = lavaCaveTile(); this.lavaLakeTile = lavaLakeTile();
+      this.xmasFar = xmasVillageFarTile(); this.xmasMid = xmasVillageMidTile(); this.workshopBg = workshopBgTile();
       this.titleClouds = titleCloudsTile(); this.titleIslands = titleIslandsTile();
       this.decoLevel = game.level;
       this.deco = buildDeco(game.level);
@@ -724,7 +936,7 @@
       window.addEventListener('resize', () => this.resize());
     }
     getCustomTheme(level) {
-      if (!level || !level.theme || level.theme === 'ice' || level.theme === 'lava') return null;
+      if (!level || !level.theme || level.theme === 'ice' || level.theme === 'lava' || level.theme === 'xmas') return null;
       const spec = G.Themes && G.Themes[level.theme];
       if (!spec || !G.MakerThemes) return null;
       const rev = (G.ThemeRevisions && G.ThemeRevisions[spec.id]) || 1;
@@ -843,6 +1055,101 @@
         hz.addColorStop(0.5, 'rgba(120,24,16,0.06)');
         hz.addColorStop(1, 'rgba(220,56,16,' + (0.14 + pulse * 0.08).toFixed(3) + ')');
         ctx.fillStyle = hz; ctx.fillRect(0, 0, W, H);
+        return;
+      }
+      if (g.level.theme === 'xmas') {
+        const isNight = !!(g.level && g.level.night);
+        const grad = ctx.createLinearGradient(0, 0, 0, H);
+        if (isNight) {
+          // Starry Christmas Eve midnight sky (Act 2 exterior)
+          grad.addColorStop(0, '#04041c');
+          grad.addColorStop(0.45, '#0c1444');
+          grad.addColorStop(1, '#1c2c6c');
+        } else {
+          // Cozy Gingerbread Village twilight sky with warm festive horizon (Act 1)
+          grad.addColorStop(0, '#0c1040');
+          grad.addColorStop(0.42, '#28246c');
+          grad.addColorStop(0.76, '#5c3478');
+          grad.addColorStop(1, '#b66874');
+        }
+        ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+
+        const caveMouthX = (g.level && g.level.caveMouthX !== undefined) ? g.level.caveMouthX : 99999;
+        const caveX = Math.round(caveMouthX - cam.x);
+        if (caveX > 0) {
+          const outW = Math.min(W, caveX);
+          // Twinkling winter stars
+          const starCols = ['#ffffff', '#ffff91', '#daffff', '#ff91b6'];
+          for (const s of this.nightStars) {
+            const sx = ((s[0] - cam.x * 0.05) % 640 + 640) % 640 - 160;
+            const sy = ((s[1] - cam.y * 0.03) % 128 + 128) % 128;
+            if (sx < 0 || sx >= outW || sy < 0 || sy >= H) continue;
+            const phase = ((f >> 3) + Math.floor(s[2] * 11)) % 11;
+            if (phase === 0) continue;
+            ctx.fillStyle = starCols[s[3] || 0];
+            ctx.fillRect(Math.round(sx), Math.round(sy), s[4] ? 2 : 1, s[4] ? 2 : 1);
+          }
+          // Glowing crescent/full winter moon
+          const mx = Math.round(258 - (cam.x * 0.015) % 90), my = 38;
+          ctx.save(); ctx.beginPath(); ctx.rect(0, 0, outW, H); ctx.clip();
+          const mGlow = ctx.createRadialGradient(mx, my, 8, mx, my, 34);
+          mGlow.addColorStop(0, 'rgba(255,255,180,0.34)');
+          mGlow.addColorStop(1, 'rgba(255,255,180,0)');
+          ctx.fillStyle = mGlow; ctx.beginPath(); ctx.arc(mx, my, 34, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#ffffda'; ctx.beginPath(); ctx.arc(mx, my, 13, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx - 2, my - 2, 10, 0, TAU); ctx.fill();
+
+          // Festive emerald / gold / crimson Christmas aurora ribbons (especially bright at midnight)
+          ctx.lineCap = 'round';
+          const aCols = isNight ? ['#24da48', '#ffda24', '#ff4848', '#48daff'] : ['#24da48', '#ffda24', '#ff91b6'];
+          for (let k = 0; k < aCols.length; k++) {
+            const pulse = 0.5 + 0.5 * Math.sin(f * 0.025 + k * 1.4);
+            ctx.globalAlpha = (isNight ? 0.14 : 0.09) + pulse * 0.08;
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = aCols[k];
+            ctx.beginPath();
+            for (let x = -12; x <= W + 12; x += 16) {
+              const y = 20 + k * 12 + Math.sin((x + cam.x * 0.16) * 0.018 + f * 0.014 + k) * 9;
+              if (x === -12) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+
+          // Real Santa & Reindeer Sleigh silhouette gliding peacefully across the sky!
+          if (G.sprites && G.sprites.santa_sky_sleigh) {
+            const sleighX = ((f * 0.35 - cam.x * 0.04) % (W + 120) + (W + 120)) % (W + 120) - 60;
+            const sleighY = 44 + Math.sin(f * 0.03) * 6;
+            G.blit(ctx, 'santa_sky_sleigh', sleighX, sleighY);
+          }
+          ctx.restore();
+
+          // Far snow-dusted pine mountains & mid cozy glowing Gingerbread Village skyline
+          const farY = Math.round(108 - clamp((cam.y - 200) * 0.04, -18, 34));
+          this.tileLayer(ctx, this.xmasFar, cam.x * 0.1, farY, caveX);
+          if (farY + this.xmasFar.height < H) {
+            ctx.fillStyle = '#143844';
+            ctx.fillRect(0, farY + this.xmasFar.height, outW, H - (farY + this.xmasFar.height));
+          }
+          const midY = Math.max(H - this.xmasMid.height, Math.round(142 - (cam.y - 200) * 0.1));
+          this.tileLayer(ctx, this.xmasMid, cam.x * 0.28, midY, caveX);
+        }
+
+        // Act 2 Interior: Santa's Toy Workshop warm timber backdrop (x >= caveMouthX)
+        if (caveX < W) {
+          const t = this.workshopBg;
+          const ox = ((-cam.x * 0.45) % t.width + t.width) % t.width - t.width;
+          const oy = ((-cam.y * 0.45) % t.height + t.height) % t.height - t.height;
+          ctx.save(); ctx.beginPath(); ctx.rect(Math.max(0, caveX), 0, W, H); ctx.clip();
+          for (let x = ox; x < W; x += t.width) {
+            for (let y = oy; y < H; y += t.height) ctx.drawImage(t, Math.round(x), Math.round(y));
+          }
+          const wg = ctx.createLinearGradient(0, 0, 0, H);
+          wg.addColorStop(0, 'rgba(36,12,16,0.22)');
+          wg.addColorStop(1, 'rgba(18,8,12,0.44)');
+          ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H);
+          ctx.restore();
+        }
         return;
       }
       const isNight = !!(g.level && g.level.night);
@@ -1091,7 +1398,10 @@
 
     // ----------------------------------------------------------------- world --
     drawWorld(ctx, ct) {
-      const g = this.game, cam = g.cam, L = g.level, isLava = !ct && L.theme === 'lava', isNight = !ct && !isLava && !!L.night;
+      const g = this.game, cam = g.cam, L = g.level;
+      const isLava = !ct && L.theme === 'lava';
+      const isXmas = !ct && L.theme === 'xmas';
+      const isNight = !ct && !isLava && !isXmas && !!L.night;
       const vx1 = cam.x - 32, vy1 = cam.y - 32, vx2 = cam.x + W + 32, vy2 = cam.y + H + 32;
       ctx.save(); ctx.translate(-cam.x, -cam.y);
       // terrain polygons
@@ -1100,6 +1410,8 @@
         path(ctx, p.pts);
         if (ct) {
           ctx.fillStyle = ct.pat[p.kind] || ct.pat.ground;
+        } else if (isXmas) {
+          ctx.fillStyle = this.xmasPat[p.kind] || this.xmasPat.gingerbread;
         } else {
           const patKey = (isLava && p.kind === 'rock') ? 'lava_rock' : p.kind;
           ctx.fillStyle = (isNight && this.nightPat[patKey]) || this.pat[patKey] || (isLava ? this.pat.basalt : (isNight ? this.nightPat.ice : this.pat.ice));
@@ -1186,7 +1498,8 @@
     drawLoopBand(ctx, lp, which, ct) {
       const { cx, cy, r, R } = lp;
       const isLava = !ct && this.game.level.theme === 'lava';
-      const isNight = !ct && !isLava && !!this.game.level.night;
+      const isXmas = !ct && this.game.level.theme === 'xmas';
+      const isNight = !ct && !isLava && !isXmas && !!this.game.level.night;
       ctx.save();
       if (which) { ctx.beginPath(); if (which === 1) ctx.rect(cx, cy - R - 2, R + 2, 2 * R + 4); else ctx.rect(cx - R - 2, cy - R - 2, R + 2, 2 * R + 4); ctx.clip(); }
       ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.arc(cx, cy, r, 0, TAU, true);
@@ -1199,6 +1512,16 @@
         ctx.lineWidth = 1; ctx.strokeStyle = P.edge || '#000024'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
         ctx.strokeStyle = P.cap[0] || '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
         ctx.lineWidth = 1; ctx.strokeStyle = P.edge || '#000024'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, TAU); ctx.stroke();
+      } else if (isXmas) {
+        // Iconic Candy Cane red-and-white diagonal striped loop with golden tinsel rim & snow cap
+        ctx.fillStyle = this.xmasPat.candy; ctx.fill();
+        ctx.strokeStyle = 'rgba(109,0,0,0.4)'; ctx.lineWidth = 2;
+        for (let k = 0; k < 12; k++) { const a = k * TAU / 12; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * (r + 4), cy + Math.sin(a) * (r + 4)); ctx.lineTo(cx + Math.cos(a) * (R - 4), cy + Math.sin(a) * (R - 4)); ctx.stroke(); }
+        ctx.strokeStyle = '#ffda24'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, r + 2, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#ffff91'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, cy, r + 1.5, 0, TAU); ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = '#6d0000'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx, cy, R - 2, Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+        ctx.lineWidth = 1; ctx.strokeStyle = '#6d0000'; ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, TAU); ctx.stroke();
       } else if (isLava) {
         ctx.fillStyle = this.pat.obsidian; ctx.fill();
         // volcanic rib spokes for depth
@@ -1414,19 +1737,19 @@
     }
     drawTitleCard(ctx, t, ct) {
       // slide in during 150..130, hold, slide out 30..0
-      const g = this.game, isLava = !ct && g.level.theme === 'lava';
+      const g = this.game, isLava = !ct && g.level.theme === 'lava', isXmas = !ct && g.level.theme === 'xmas';
       const k = t > 130 ? (t - 130) / 20 : t < 30 ? (30 - t) / 30 : 0;
       const off = Math.round(k * k * 340);
       const zoneTitle = String(g.level.name || 'ICE CAP ZONE').replace(/\s+ZONE$/i, '');
       const actStr = String(g.level.act || 1);
       const bannerW = Math.max(176, G.textWidth(zoneTitle, 2) + 32);
       const tc = ct && ct.theme.palette && ct.theme.palette.titleCard;
-      const sideCol = tc ? tc.side : (isLava ? '#200a14' : (g.level.night ? '#261056' : '#1838c0'));
-      const stripeCol = tc ? tc.stripe : (isLava ? '#f8d840' : '#f8f8f8');
-      const bannerCol = tc ? tc.banner : (isLava ? '#881818' : '#e02020');
+      const sideCol = tc ? tc.side : (isLava ? '#200a14' : (isXmas ? '#006d24' : (g.level.night ? '#261056' : '#1838c0')));
+      const stripeCol = tc ? tc.stripe : (isLava || isXmas ? '#f8d840' : '#f8f8f8');
+      const bannerCol = tc ? tc.banner : (isLava ? '#881818' : (isXmas ? '#da2424' : '#e02020'));
       const trimCol = tc ? tc.trim : (isLava ? '#d84810' : '#f8f8f8');
-      const badgeInner = tc ? tc.banner : (isLava ? '#d84810' : '#e02020');
-      const shadowCol = tc ? tc.shadow : (isLava ? '#14040c' : '#101030');
+      const badgeInner = tc ? tc.banner : (isLava ? '#d84810' : (isXmas ? '#da2424' : '#e02020'));
+      const shadowCol = tc ? tc.shadow : (isLava ? '#14040c' : (isXmas ? '#002400' : '#101030'));
       ctx.fillStyle = sideCol; ctx.fillRect(W - 112 + off, 0, 112, H);
       ctx.fillStyle = stripeCol; ctx.fillRect(W - 116 + off, 0, 4, H);
       ctx.fillStyle = bannerCol; ctx.fillRect(-off, 72, bannerW, 52);
@@ -1949,8 +2272,46 @@
         return;
       }
       const isLava = L.theme === 'lava';
+      const isXmas = L.theme === 'xmas';
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
+
+      if (isXmas) {
+        const O = G.Objects || {};
+        // Warm festive window halos, twinkling tree stars & candy-cane loop glow
+        for (let i = 0; i < g.objs.length; i++) {
+          const o = g.objs[i];
+          if (o.dead) continue;
+          if (O.GingerbreadHouse && o instanceof O.GingerbreadHouse) {
+            const sx = o.x - cam.x, sy = o.y - 20 - cam.y;
+            if (sx < -64 || sx > W + 64 || sy < -64 || sy > H + 64) continue;
+            const pulse = 0.5 + 0.5 * Math.sin(f * 0.06 + o.x * 0.02);
+            const hg = ctx.createRadialGradient(sx, sy, 4, sx, sy, 46);
+            hg.addColorStop(0, 'rgba(255,218,80,' + (0.20 + pulse * 0.08).toFixed(3) + ')');
+            hg.addColorStop(1, 'rgba(255,140,32,0)');
+            ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, TAU); ctx.fill();
+          } else if (O.HolidayTree && o instanceof O.HolidayTree) {
+            const sx = o.x - cam.x, sy = o.y - 44 - cam.y;
+            if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+            const pulse = 0.5 + 0.5 * Math.sin(f * 0.09 + o.x * 0.03);
+            const tg = ctx.createRadialGradient(sx, sy, 2, sx, sy, 22);
+            tg.addColorStop(0, 'rgba(255,235,110,' + (0.22 + pulse * 0.1).toFixed(3) + ')');
+            tg.addColorStop(1, 'rgba(255,200,40,0)');
+            ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(sx, sy, 22, 0, TAU); ctx.fill();
+          }
+        }
+        for (const lp of L.loops) {
+          const lx = lp.cx - cam.x, ly = lp.cy - cam.y;
+          if (lx + lp.R + 80 < 0 || lx - lp.R - 80 > W || ly + lp.R + 80 < 0 || ly - lp.R - 80 > H) continue;
+          const p = 0.5 + 0.5 * Math.sin(f * 0.05 + lp.cx * 0.01);
+          const lg = ctx.createRadialGradient(lx, ly, lp.r * 0.3, lx, ly, lp.R + 34);
+          lg.addColorStop(0, 'rgba(255,218,72,' + (0.12 + p * 0.05).toFixed(3) + ')');
+          lg.addColorStop(1, 'rgba(218,36,36,0)');
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, lp.R + 34, 0, TAU); ctx.fill();
+        }
+        ctx.restore();
+        return;
+      }
 
       if (isLava) {
         const O = G.Objects || {};

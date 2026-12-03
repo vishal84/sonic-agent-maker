@@ -205,6 +205,23 @@
           N({ dur: 0.36, vol: 0.11, freq: 6200, f1: 2600, hp: true });
           [2480, 3320, 2890, 4150, 3640, 2240].forEach((f, i) => T({ f0: f, f1: f * 0.58, dur: 0.095, vol: 0.048 - i * 0.004, type: i % 2 ? 'triangle' : 'square', delay: i * 0.024 }));
           break;
+        case 'jingle':
+          [1568, 1976, 2349, 3136].forEach((f, i) => T({ f0: f, dur: 0.18, vol: 0.055, type: 'triangle', delay: i * 0.022 }));
+          N({ dur: 0.14, vol: 0.035, freq: 6400, hp: true });
+          break;
+        case 'giftpop':
+          N({ dur: 0.09, vol: 0.1, freq: 2400, hp: true });
+          T({ f0: 260, f1: 680, dur: 0.08, vol: 0.09, type: 'triangle' });
+          [1047, 1319, 1568, 2093].forEach((f, i) => T({ f0: f, dur: 0.14, vol: 0.06, type: i % 2 ? 'triangle' : 'square', delay: 0.04 + i * 0.035 }));
+          break;
+        case 'bumper':
+          T({ f0: 360, f1: 1120, dur: 0.14, vol: 0.1, type: 'triangle' });
+          T({ f0: 1568, f1: 2093, dur: 0.12, vol: 0.055, type: 'square', delay: 0.02 });
+          break;
+        case 'sleighbell':
+          [2093, 2637, 3136, 3951, 2637, 3136].forEach((f, i) => T({ f0: f, dur: 0.11, vol: 0.05, type: 'triangle', delay: i * 0.032 }));
+          N({ dur: 0.24, vol: 0.04, freq: 5800, hp: true });
+          break;
       }
     }
 

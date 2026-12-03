@@ -16,7 +16,7 @@ const vm = require('vm');
 const ROOT = path.resolve(__dirname, '..');
 const ZONES_DIR = path.join(ROOT, 'zones');
 const RESERVED_SLUGS = new Set([
-  'ice-cap', 'lava-reef', 'base', 'registry', 'sonic', 'tails', 'robotnik',
+  'ice-cap', 'lava-reef', 'north-pole', 'base', 'registry', 'sonic', 'tails', 'robotnik',
   'core', 'terrain', 'player', 'render', 'synth', 'soundtrack', 'audio', 'game',
 ]);
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,48}$/;
@@ -42,7 +42,7 @@ function loadEngine() {
   ctx.globalThis = ctx;
   const files = [
     'core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik',
-    'terrain', 'player', 'levels/registry', 'objects/base', 'objects/ice-cap', 'objects/lava-reef',
+    'terrain', 'player', 'levels/registry', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'objects/north-pole',
     'friends/base', 'badniks/base', 'bosses/base', 'synth', 'soundtrack',
     'maker/themes', 'maker/sprites', 'maker/badniks', 'maker/bosses', 'maker/music', 'maker/blueprint', 'maker/nlp',
   ];

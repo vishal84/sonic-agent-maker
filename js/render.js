@@ -783,9 +783,13 @@
         else if (g.level.theme === 'lava') this.drawEmbers(ctx);
         else this.drawSnow(ctx, Math.round(caveMouthX - g.cam.x));
         if (g.level && g.level.darkMechanic) this.drawDarknessOverlay(ctx);
-        this.drawHUD(ctx);
-        if (g.titleCardT > 0) this.drawTitleCard(ctx, g.titleCardT, ct);
-        if (g.state === 'results') this.drawResults(ctx, ct);
+        if (g.state === 'results') {
+          this.drawResults(ctx, ct);
+          this.drawHUD(ctx);
+        } else {
+          this.drawHUD(ctx);
+          if (g.titleCardT > 0) this.drawTitleCard(ctx, g.titleCardT, ct);
+        }
         if (g.state === 'gameover') this.drawCenter(ctx, ['GAME OVER'], '#f8f8f8');
         if (g.state === 'end') this.drawEndScreen(ctx);
         if (g.paused) this.drawCenter(ctx, ['PAUSE'], '#f8f8f8');
@@ -1354,11 +1358,23 @@
     // ------------------------------------------------------------------- HUD --
     drawHUD(ctx) {
       const g = this.game, Y = '#fcda00', S = '#000024';
-      const ST = (t, x, y, st, sc) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1) : G.drawText(ctx, t, x, y, Y, S, sc || 1));
-      const SR = (t, x, y, st, sc) => ST(t, x - G.textWidth(t, sc || 1), y, st, sc || 1);
+      const ST = (t, x, y, st, sc, opts) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1, opts) : G.drawText(ctx, t, x, y, Y, S, sc || 1));
+      const SR = (t, x, y, st, sc, opts) => ST(t, x - G.textWidth(t, sc || 1), y, st, sc || 1, opts);
       const R = (t, x, y, c) => G.drawText(ctx, t, x - G.textWidth(t), y, c, S);
       // Classic Sega Genesis shaded gold labels + gleaming chrome numerals
       const scoreNumStyle = (g.scoreFlashT > 0 && (g.frame & 4)) ? 'gold' : 'chrome';
+      if (g.state === 'results') {
+        // Compact open-air top bar shifted clear of the S3&K x Mania left checkered sash
+        ST('SCORE', 58, 8, 'gold');
+        SR(String(g.score), 174, 8, scoreNumStyle);
+        ST('TIME', 190, 8, 'gold');
+        SR(g.timeString(), 290, 8, 'chrome');
+        // Lives badge shifted clear of lower tapered sash so 50,000-pt 1-UPs stay visible
+        G.blit(ctx, 'life_sonic', 38, H - 24);
+        ST('SONIC', 58, H - 22, 'gold');
+        SR('X' + g.lives, 118, H - 22, 'chrome');
+        return;
+      }
       const timeLabelStyle = (g.time >= 60 * 60 * 9 && (g.frame & 16)) ? 'crimson' : 'gold';
       const ringsLabelStyle = (g.rings === 0 && (g.frame & 16)) ? 'crimson' : 'gold';
       ST('SCORE', 16, 8, 'gold'); SR(String(g.score), 136, 8, scoreNumStyle);
@@ -1427,132 +1443,152 @@
     }
     drawResults(ctx, ct) {
       const g = this.game, r = g.results; if (!r) return;
-      const ST = (t, x, y, st, sc) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1) : G.drawText(ctx, t, x, y, '#fcda00', '#000024', sc || 1));
-      const slide = (delay) => {
-        if (r.done) return 0;
-        const k = clamp(1 - (g.stateT - delay) / 28, 0, 1);
-        return Math.round(k * k * 340);
+      const f = g.frame;
+      const t = r.animT !== undefined ? r.animT : (r.done ? 999 : g.stateT);
+      const ST = (txt, x, y, st, sc, opts) => (G.drawShadedText ? G.drawShadedText(ctx, txt, x, y, st, sc || 1, opts) : G.drawText(ctx, txt, x, y, '#fcda00', '#000024', sc || 1));
+      const slideOff = (delay, dur, dist) => {
+        const u = clamp((t - delay) / dur, 0, 1);
+        const inv = 1 - u;
+        return Math.round(inv * inv * inv * dist);
       };
-      const offTop = slide(0), offMid = slide(4), offAct = slide(8);
-      const offRow1 = slide(12), offRow2 = slide(18), offTot = slide(24);
-      const cardAlpha = r.done ? 1 : Math.min(1, g.stateT / 16);
+      const easeOutBack = (u) => {
+        const c1 = 1.4, c3 = c1 + 1;
+        return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2);
+      };
+      const drawStar = (x, y, arm, col) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(Math.round(x - arm), Math.round(y), arm * 2 + 1, 1);
+        ctx.fillRect(Math.round(x), Math.round(y - arm), 1, arm * 2 + 1);
+        if (arm >= 3) ctx.fillRect(Math.round(x - 1), Math.round(y - 1), 3, 3);
+      };
+      const drawMiniRing = (cx, cy) => {
+        const ph = (f >> 2) & 3;
+        const rx = [5, 3, 1.5, 3][ph], ry = 5;
+        ctx.save();
+        ctx.translate(Math.round(cx), Math.round(cy));
+        ctx.fillStyle = '#000024';
+        ctx.beginPath(); ctx.ellipse(0, 0, rx + 1, ry + 1, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#da9100';
+        ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#fcda00';
+        ctx.beginPath(); ctx.ellipse(0, -0.5, Math.max(1, rx - 0.6), Math.max(1, ry - 0.8), 0, 0, TAU); ctx.fill();
+        if (rx >= 3) {
+          ctx.fillStyle = '#000024';
+          ctx.beginPath(); ctx.ellipse(0, 0, Math.max(1, rx - 2.2), Math.max(1.5, ry - 2.5), 0, 0, TAU); ctx.fill();
+        }
+        ctx.fillStyle = '#fcfcb6';
+        ctx.fillRect(-Math.max(1, Math.round(rx * 0.5)), -ry + 1, 2, 2);
+        ctx.restore();
+      };
 
-      // 1. Classic Sonic royal-navy card + 3-color Genesis racing trim bars (keeps live SCORE visible above)
-      ctx.fillStyle = 'rgba(0,12,48,' + (0.86 * cardAlpha).toFixed(3) + ')';
-      ctx.fillRect(0, 22, W, 168);
-      // Side Sonic Cobalt checkered speed accents (classic S2/S3 Genesis border motif)
-      for (let cy = 27; cy < 185; cy += 6) {
-        const ch = Math.min(6, 185 - cy), parity = ((cy - 27) / 6) & 1;
-        ctx.fillStyle = parity ? '#0048da' : '#002491';
-        ctx.fillRect(0, cy, 6, ch);
-        ctx.fillRect(W - 6, cy, 6, ch);
-        ctx.fillStyle = parity ? '#002491' : '#0048da';
-        ctx.fillRect(6, cy, 4, ch);
-        ctx.fillRect(W - 10, cy, 4, ch);
+      const sashOff = slideOff(0, 20, 90);
+      const hOff = slideOff(4, 20, 320);
+      const r1 = slideOff(14, 18, 280);
+      const r2 = slideOff(20, 18, 280);
+      const r3 = slideOff(26, 18, 280);
+
+      // 1. S3&K x Sonic Mania left-edge diagonal checkered 4-color Sega sash (live arena stays open!)
+      ctx.save();
+      ctx.translate(-sashOff, 0);
+      ctx.fillStyle = '#002491';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(42, 0); ctx.lineTo(18, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+      ctx.save(); ctx.clip();
+      for (let cy = 0; cy < H; cy += 8) for (let cx = 0; cx < 44; cx += 8) {
+        if (((cx + cy) >> 3) & 1) { ctx.fillStyle = '#0048da'; ctx.fillRect(cx, cy, 8, 8); }
       }
-      // Top & bottom Sonic Cobalt Blue / Emblem Crimson / Ring Gold trim bars
-      ctx.fillStyle = '#0048da'; ctx.fillRect(0, 20, W, 2); ctx.fillRect(0, 190, W, 2);
-      ctx.fillStyle = '#da0000'; ctx.fillRect(0, 22, W, 2); ctx.fillRect(0, 188, W, 2);
-      ctx.fillStyle = '#fcda00'; ctx.fillRect(0, 24, W, 2); ctx.fillRect(0, 186, W, 2);
-      ctx.fillStyle = '#fcfc91'; ctx.fillRect(0, 26, W, 1); ctx.fillRect(0, 185, W, 1);
-
-      // 2. Heroic Classic Sonic Header ("SONIC" in signature blue + "GOT THROUGH" in chrome)
-      const headW = G.textWidth('SONIC GOT', 2);
-      const headX = Math.round((W - headW) / 2);
-      ST('SONIC', headX + offTop, 30, 'sonicBlue', 2);
-      ST('GOT', headX + G.textWidth('SONIC ', 2) + offTop, 30, 'chrome', 2);
-      ST('THROUGH', 80 - offMid, 49, 'chrome', 2);
-
-      // Zone name + classic Sonic 2/3 Circular Crimson & Gold ACT Medallion
-      const actNum = String(g.level.act || 1);
-      const zoneName = String(g.level.name || 'ICE CAP ZONE').toUpperCase();
-      const badgeCX = 238 + offAct, badgeCY = 72;
-      // Diagonal Sonic Blue speed stripe behind ACT medallion
-      ctx.fillStyle = '#002491'; ctx.fillRect(badgeCX - 22, badgeCY - 3, 44, 8);
-      ctx.fillStyle = '#246dfc'; ctx.fillRect(badgeCX - 22, badgeCY - 2, 44, 3);
-      // Outer dark rim -> Ring Gold ring -> Emblem Crimson seal
-      ctx.fillStyle = '#000024'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 17, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#fcda00'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 16, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#fcfc91'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY - 1, 14, Math.PI, TAU); ctx.fill();
-      ctx.fillStyle = '#da0000'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 13, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#b60000'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY + 1, 12, 0, Math.PI); ctx.fill();
-      ST('ACT', badgeCX - 11, badgeCY - 12, 'chrome', 1);
-      ST(actNum, Math.round(badgeCX - G.textWidth(actNum, 2) / 2) + 2, badgeCY - 3, 'gold', 2);
-      const zoneX = Math.max(20, 212 - G.textWidth(zoneName, 1)) - offAct;
-      ST(zoneName, zoneX, 70, 'gold', 1);
-
-      // 3. Classic Color-Coded Bonus Tally Rows with Sonic Crimson/Gold Oval Badges
-      const drawBonusRow = (label, val, y, slideX, iconKind) => {
-        const lx = 44 - slideX, rx = 190 + slideX;
-        // Signature Sonic 2/3 Crimson & Gold oval emblem medallion on the left
-        ctx.fillStyle = '#000024'; ctx.fillRect(lx - 1, y - 2, 24, 12);
-        ctx.fillStyle = '#fcda00'; ctx.fillRect(lx, y - 1, 22, 10);
-        ctx.fillStyle = '#da0000'; ctx.fillRect(lx + 1, y, 20, 8);
-        ctx.fillStyle = '#fc4848'; ctx.fillRect(lx + 2, y, 18, 2);
-        if (iconKind === 'ring' && G.sprites && G.sprites['ring0']) {
-          G.blit(ctx, 'ring' + ((g.frame >> 2) & 3), lx + 11, y + 4);
-        } else {
-          // Gold stopwatch/starburst crest inside TIME BONUS medallion
-          ctx.fillStyle = '#fcfc91'; ctx.fillRect(lx + 9, y + 1, 4, 6);
-          ctx.fillStyle = '#fcda00'; ctx.fillRect(lx + 8, y + 2, 6, 4);
-          ctx.fillStyle = '#0048da'; ctx.fillRect(lx + 10, y + 2, 2, 3);
-        }
-        ST(label, lx + 28, y, 'gold', 1);
-        // Royal-blue recessed Genesis score plaque
-        ctx.fillStyle = '#000024'; ctx.fillRect(rx - 1, y - 3, 86, 13);
-        ctx.fillStyle = '#001448'; ctx.fillRect(rx, y - 2, 84, 11);
-        ctx.fillStyle = '#246dfc'; ctx.fillRect(rx, y - 2, 84, 1);
-        ctx.fillStyle = '#0048da'; ctx.fillRect(rx, y + 8, 84, 1);
-        const valStr = String(val);
-        ST(valStr, rx + 80 - G.textWidth(valStr, 1), y, 'chrome', 1);
+      ctx.restore();
+      const stripe = (dx, sw, col) => {
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.moveTo(42 + dx, 0); ctx.lineTo(42 + dx + sw, 0); ctx.lineTo(18 + dx + sw, H); ctx.lineTo(18 + dx, H); ctx.closePath(); ctx.fill();
       };
-      drawBonusRow('TIME BONUS', r.timeBonus, 98, offRow1, 'time');
-      drawBonusRow('RING BONUS', r.ringBonus, 116, offRow2, 'ring');
+      stripe(0, 3, '#00da48');
+      stripe(3, 3, '#fcda00');
+      stripe(6, 3, '#fc2424');
+      ctx.restore();
 
-      // Classic Sonic 3-stripe racing divider above TOTAL
-      ctx.fillStyle = '#fc2424'; ctx.fillRect(42 - offTot, 132, 234, 1);
-      ctx.fillStyle = '#fcda00'; ctx.fillRect(42 - offTot, 133, 234, 2);
-      ctx.fillStyle = '#246dfc'; ctx.fillRect(42 - offTot, 135, 234, 1);
+      // 2. Dynamic italic S3&K x Mania header ("SONIC" + "GOT THROUGH") & slanted crimson zone tag
+      const drawBold = G.drawBoldText || ((c, txt, x, y, st, o) => ST(txt, x, y, st, (o && o.scale) || 2));
+      drawBold(ctx, 'SONIC', 64 + hOff, 29, 'chrome', { scale: 2, italic: true, outline: '#000024', shX: 2, shY: 2, deepShadow: '#0048da' });
+      drawBold(ctx, 'GOT THROUGH', 64 - hOff, 51, 'gold', { scale: 2, italic: true, outline: '#000024', shX: 2, shY: 2, gap: 1 });
+      const rawZone = String((g.level && g.level.name) || 'ICE CAP ZONE').toUpperCase();
+      const zoneName = rawZone.length > 24 ? rawZone.slice(0, 24) : rawZone;
+      const zw = zoneName.length * 6 + 14;
+      ctx.fillStyle = '#da0000';
+      ctx.beginPath(); ctx.moveTo(68 - hOff, 71); ctx.lineTo(68 + zw - hOff, 71); ctx.lineTo(64 + zw - hOff, 82); ctx.lineTo(64 - hOff, 82); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(68 - hOff, 71, zw, 1);
+      ST(zoneName, 73 - hOff, 73, 'chrome', 1, { tight: true, shadow: '#480000' });
 
-      // 4. TOTAL Row: Crimson & Gold Ribbon Banner + Glowing Gold Plaque + Celebration Sparkles
-      const txL = 44 - offTot, txR = 184 + offTot, ty = 144;
-      ctx.fillStyle = '#000024'; ctx.fillRect(txL - 1, ty - 4, 106, 16);
-      ctx.fillStyle = '#b60000'; ctx.fillRect(txL, ty - 3, 104, 14);
-      ctx.fillStyle = '#da0000'; ctx.fillRect(txL, ty - 3, 104, 7);
-      ctx.fillStyle = '#fcda00'; ctx.fillRect(txL, ty - 3, 104, 1); ctx.fillRect(txL, ty + 10, 104, 1);
-      ST('TOTAL', txL + 30, ty, 'gold', 1);
-
-      const totBorder = r.done ? '#fcda00' : '#246dfc';
-      ctx.fillStyle = '#000024'; ctx.fillRect(txR - 1, ty - 4, 92, 16);
-      ctx.fillStyle = totBorder; ctx.fillRect(txR, ty - 3, 90, 14);
-      ctx.fillStyle = '#00246d'; ctx.fillRect(txR + 1, ty - 2, 88, 12);
-      ctx.fillStyle = '#0048b6'; ctx.fillRect(txR + 1, ty - 2, 88, 3);
-      const totStr = String(r.total);
-      const totStyle = (r.done && (r.doneFlashT || 0) < 42 && (g.frame & 4)) ? 'chrome' : 'gold';
-      ST(totStr, txR + 86 - G.textWidth(totStr, 1), ty, totStyle, 1);
-
-      // Twinkling Genesis 4-point golden stars around TOTAL upon completion
-      if (r.done) {
-        const starPts = [[txR - 4, ty - 4], [txR + 91, ty - 3], [txR + 6, ty + 12], [txR + 86, ty + 12]];
-        for (let i = 0; i < starPts.length; i++) {
-          const phase = ((g.frame >> 2) + i) % 4;
-          if (phase === 3) continue;
-          const sx = starPts[i][0], sy = starPts[i][1], arm = phase === 1 ? 3 : 2;
-          ctx.fillStyle = phase === 1 ? '#fcfcfc' : '#fcda00';
-          ctx.fillRect(sx - arm, sy, arm * 2 + 1, 1);
-          ctx.fillRect(sx, sy - arm, 1, arm * 2 + 1);
-        }
+      // 3. Snap-in Diamond ACT Crest (Emerald + Cobalt + Ring Gold)
+      const actNum = String((g.level && g.level.act) || 1);
+      const actU = clamp((t - 8) / 18, 0, 1);
+      if (actU > 0) {
+        const sc = easeOutBack(actU);
+        ctx.save(); ctx.translate(274, 48); ctx.scale(sc, sc);
+        ctx.fillStyle = '#000024';
+        ctx.beginPath(); ctx.moveTo(0, -22); ctx.lineTo(24, 0); ctx.lineTo(0, 22); ctx.lineTo(-24, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#00da48';
+        ctx.beginPath(); ctx.moveTo(0, -20); ctx.lineTo(22, 0); ctx.lineTo(0, 20); ctx.lineTo(-22, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#0048da';
+        ctx.beginPath(); ctx.moveTo(0, -16); ctx.lineTo(18, 0); ctx.lineTo(0, 16); ctx.lineTo(-18, 0); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fcda00'; ctx.fillRect(-14, -1, 28, 2);
+        ST('ACT', -9, -11, 'gold', 1, { tight: true, outline: '#000024' });
+        const actW = G.boldTextWidth ? G.boldTextWidth(actNum, 2) : G.textWidth(actNum, 2);
+        drawBold(ctx, actNum, -Math.round(actW / 2), -1, 'chrome', { scale: 2, outline: '#000024', shX: 1, shY: 2 });
+        ctx.restore();
       }
 
-      // 5. Classic Sonic Blue & Gold "PRESS ENTER" Capsule Prompt (inside card, never overlaps SONIC X3)
-      if (r.done && (g.frame & 32)) {
+      // 4. Slanted -14 deg parallelogram speed-tabs + open-air tall 7x10 Genesis arcade numerals
+      const drawTall = G.drawTallNumber || ((c, v, rx, y, st) => ST(String(v), rx - G.textWidth(String(v), 1), y, st, 1));
+      const drawTab = (label, val, y, off, tabCol, tipCol, numStyle, isRing, isTotal) => {
+        const tx = 60 - off, tw = isTotal ? 94 : 112, th = isTotal ? 14 : 12;
+        ctx.fillStyle = '#000024';
+        ctx.beginPath(); ctx.moveTo(tx + 5, y - 1); ctx.lineTo(tx + tw + 5, y - 1); ctx.lineTo(tx + tw - 1, y + th + 1); ctx.lineTo(tx - 1, y + th + 1); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = tabCol;
+        ctx.beginPath(); ctx.moveTo(tx + 5, y); ctx.lineTo(tx + tw + 4, y); ctx.lineTo(tx + tw - 1, y + th); ctx.lineTo(tx, y + th); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = tipCol;
+        ctx.beginPath(); ctx.moveTo(tx + 5, y); ctx.lineTo(tx + 21, y); ctx.lineTo(tx + 16, y + th); ctx.lineTo(tx, y + th); ctx.closePath(); ctx.fill();
+        // Sweeping glossy sheen across TOTAL tab upon completion
+        if (isTotal && r.done) {
+          const gx = ((f * 4) % 160) - 20;
+          if (gx >= 0 && gx <= tw) {
+            ctx.fillStyle = 'rgba(255,255,255,0.45)';
+            ctx.beginPath(); ctx.moveTo(tx + gx + 4, y); ctx.lineTo(tx + gx + 12, y); ctx.lineTo(tx + gx + 7, y + th); ctx.lineTo(tx + gx - 1, y + th); ctx.closePath(); ctx.fill();
+          }
+        }
+        if (isRing) drawMiniRing(tx + 10, y + 6);
+        else if (isTotal) drawStar(tx + 10, y + 7, 3, '#fcfcb6');
+        else { ctx.fillStyle = '#000024'; ctx.fillRect(tx + 8, y + 3, 5, 6); ctx.fillStyle = '#fcfcb6'; ctx.fillRect(tx + 9, y + 4, 3, 4); }
+        ST(label, tx + 25, y + (isTotal ? 3 : 2), isTotal ? 'gold' : 'chrome', 1, { tight: true, shadow: '#000024' });
+        const activeTick = !!r.ticking && ((isRing && r.ringBonus > 0) || (!isRing && !isTotal && r.timeBonus > 0) || isTotal);
+        drawTall(ctx, val, 290 + off, y + (isTotal ? 2 : 1), numStyle, {
+          pop: activeTick ? 1.6 : 0,
+          frame: f,
+          glintX: (isTotal && r.done && (r.doneFlashT || 0) < 40) ? (220 + (r.doneFlashT || 0) * 2.5) : undefined,
+        });
+      };
+      drawTab('TIME BONUS', r.timeBonus, 89, r1, '#0048da', '#00da48', 'chrome', false, false);
+      drawTab('RING BONUS', r.ringBonus, 106, r2, '#0048da', '#fcda00', 'chrome', true, false);
+      drawTab('TOTAL', r.total, 127, r3, '#da0000', '#fcda00', 'gold', false, true);
+
+      // 5. Celebratory pixel star bursts emitted on row zero-out & tally completion
+      if (r.sparks && r.sparks.length) {
+        for (let i = 0; i < r.sparks.length; i++) {
+          const q = r.sparks[i];
+          drawStar(q.x, q.y, q.life > 12 ? 2 : 1, q.col);
+        }
+      }
+
+      // 6. Slanted Mania emerald/cobalt "PRESS ENTER" prompt (centered cleanly right of sash)
+      if (r.done && (f & 32)) {
         const hasNext = G.LevelList && (g.levelIndex || 0) + 1 < G.LevelList.length;
         const prompt = hasNext ? 'PRESS ENTER - NEXT ZONE' : 'PRESS ENTER';
-        const pw = G.textWidth(prompt, 1) + 18, px = Math.round((W - pw) / 2), py = 169;
-        ctx.fillStyle = '#000024'; ctx.fillRect(px - 1, py - 3, pw + 2, 13);
-        ctx.fillStyle = '#fcda00'; ctx.fillRect(px, py - 2, pw, 11);
-        ctx.fillStyle = '#0024b6'; ctx.fillRect(px + 1, py - 1, pw - 2, 9);
-        ST(prompt, Math.round((W - G.textWidth(prompt, 1)) / 2), py, 'chrome', 1);
+        const textW = prompt.length * 6;
+        const pw = textW + 22, px = Math.round(176 - pw / 2), py = 152;
+        ctx.fillStyle = '#00da48';
+        ctx.beginPath(); ctx.moveTo(px + 4, py - 2); ctx.lineTo(px + pw, py - 2); ctx.lineTo(px + pw - 4, py + 9); ctx.lineTo(px, py + 9); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#002491';
+        ctx.beginPath(); ctx.moveTo(px + 5, py - 1); ctx.lineTo(px + pw - 2, py - 1); ctx.lineTo(px + pw - 5, py + 8); ctx.lineTo(px + 2, py + 8); ctx.closePath(); ctx.fill();
+        ST(prompt, px + 11, py, 'chrome', 1, { tight: true, shadow: '#000024' });
       }
     }
     drawEndScreen(ctx) {

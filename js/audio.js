@@ -120,6 +120,10 @@
           break;
         case 'shoes': for (let i = 0; i < 4; i++) T({ f0: 600 + i * 200, dur: 0.08, vol: 0.06, delay: i * 0.06 }); break;
         case 'checkpoint': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1568, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 2093, dur: 0.2, vol: 0.08, delay: 0.2 }); break;
+        case 'bonus_halo':
+          [880, 1175, 1397, 1760, 2349, 2794].forEach((f, i) => T({ f0: f, dur: 0.14, vol: 0.065, type: i % 2 ? 'triangle' : 'square', delay: i * 0.038 }));
+          N({ dur: 0.28, vol: 0.04, freq: 5200, hp: true, delay: 0.04 });
+          break;
         case '1up': this.interrupt('oneup'); break;
         case 'bosshit': N({ dur: 0.15, vol: 0.1, freq: 2500, hp: true }); T({ f0: 350, f1: 90, dur: 0.25, vol: 0.12, type: 'square' }); T({ f0: 1200, f1: 400, dur: 0.1, vol: 0.05 }); break;
         case 'capsule': N({ dur: 0.3, vol: 0.1, freq: 1200 }); [523, 659, 784, 1047].forEach((f, i) => T({ f0: f, dur: 0.15, vol: 0.07, delay: 0.1 + i * 0.08 })); break;

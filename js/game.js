@@ -19,7 +19,7 @@
       this.cam = { x: 0, y: 0 };
       this.camBounds = Object.assign({}, this.level.bounds);
       this.objs = []; this.pending = []; this.particles = [];
-      this.checkpoint = null; this.sfxQueue = [];
+      this.checkpoint = null; this.lastBonusHalo = null; this.sfxQueue = [];
       this.boss = null; this.bossArena = null; this.bossMusic = false;
       this.lightDuration = (this.level && this.level.lightDuration) || 780;
       this.lightTimer = (this.level && this.level.darkMechanic) ? this.lightDuration : 0;
@@ -57,6 +57,7 @@
       this.tails.level = this.level;
       if (!keepStats) { this.score = 0; this.lives = 3; }
       this.checkpoint = null;
+      this.lastBonusHalo = null;
       this.results = null;
       this.resetLevel(true);
       this.sfx(this.levelMusicCue());
@@ -68,6 +69,7 @@
       this.sonic.level = this.level;
       this.tails.level = this.level;
       this.checkpoint = null;
+      this.lastBonusHalo = null;
       this.results = null;
       this.paused = false;
       this.resetLevel(true);
@@ -157,7 +159,7 @@
         this.sonic.level = this.level;
         this.tails.level = this.level;
       }
-      this.score = 0; this.scoreFlashT = 0; this.lives = 3; this.checkpoint = null; this.results = null;
+      this.score = 0; this.scoreFlashT = 0; this.lives = 3; this.checkpoint = null; this.lastBonusHalo = null; this.results = null;
       this.resetLevel(true);
     }
 
@@ -182,6 +184,25 @@
       if (Math.floor(before / 100) !== Math.floor(this.rings / 100)) { this.lives++; this.sfx('1up'); }
     }
     setCheckpoint(cp) { this.checkpoint = { x: cp.x, y: cp.y - 20, id: cp.id, time: this.time }; }
+    // Hook for Star Post bonus stage halos ('white', 'red_white', 'blue').
+    // Placeholder until individual bonus stages are built: awards +20 rings and records entry metadata.
+    enterBonusStage(halo, player) {
+      const reward = (G.Objects && G.Objects.StarPostHalo && G.Objects.StarPostHalo.PLACEHOLDER_RING_REWARD) || 20;
+      const type = (halo && halo.bonusType) || 'white';
+      this.lastBonusHalo = {
+        type,
+        ringsAwarded: reward,
+        checkpointId: halo && halo.post ? halo.post.id : null,
+        player: player ? player.kind : 'sonic',
+        frame: this.frame,
+      };
+      this.collectRing(reward);
+      this.sfx('bonus_halo');
+      if (halo && G.Objects && G.Objects.BonusPopup) {
+        this.add(new G.Objects.BonusPopup(this, halo.x, halo.y, '+' + reward, type));
+      }
+      return this.lastBonusHalo;
+    }
     killBadnik(obj, p) {
       obj.destroy();
       const fy = obj.cy !== undefined ? obj.cy : obj.y - 12;

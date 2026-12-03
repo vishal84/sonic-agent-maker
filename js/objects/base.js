@@ -358,17 +358,213 @@
   }
 
   // ------------------------------------------------------------ star post ---
+  // Authentic Sonic 3 & Knuckles Star Post (Obj_StarPost, Map_StarPost, Ani_Starpost):
+  // - Idle: 16x64 metallic striped post with red star orb (checkpoint_off, frame 0)
+  // - Spin: 32 frames ($20), detached orb (checkpoint_ball, frame 2) orbits radius 12px
+  //   around (x, y - 44) at -16 byte-angle/frame (2 full revolutions) over checkpoint_headless
+  // - Active: flashes checkpoint_off (red) <-> checkpoint_on (gold) every 4 frames
+  // - Bonus Halo: passing with >= 20 rings spawns 4 orbiting S3 stars above the post in one of
+  //   3 distinct styles cycling every 15 rings (20-34 pure white, 35-49 alternating white & red,
+  //   50-64 electric blue, repeating every 45 rings). Jumping into the halo invokes
+  //   game.enterBonusStage(halo, player) (currently awards +20 rings as a placeholder).
+  const STARPOST_MIN_RINGS = 20;
+  const STARPOST_RING_STEP = 15;
+  const STARPOST_BONUS_TYPES = ['white', 'red_white', 'blue'];
+  const STARPOST_PLACEHOLDER_RINGS = 20;
+  const HALO_SHARD_COLORS = {
+    white: ['#fcfcfc', '#d8d8fc', '#b4b4d8'],
+    red_white: ['#fcfcfc', '#fc0000', '#fc6c6c', '#d8d8fc'],
+    blue: ['#b4fcfc', '#246cfc', '#6c90fc', '#0024b4'],
+  };
+
+  class BonusPopup extends Obj {
+    constructor(game, x, y, text, bonusType) {
+      super(game, x, y);
+      this.text = text || ('+' + STARPOST_PLACEHOLDER_RINGS);
+      this.bonusType = bonusType || 'white';
+      this.t = 0; this.life = 48; this.always = true; this.z = 5;
+    }
+    update() {
+      this.t++;
+      if (this.t < 24) this.y -= 0.75;
+      if (this.t >= this.life) this.dead = true;
+    }
+    draw(ctx) {
+      if (this.t > 34 && (this.t & 1)) return;
+      const col = this.bonusType === 'blue' ? '#6cd8ff'
+        : this.bonusType === 'red_white' ? ((this.t & 4) ? '#ff6c6c' : '#fcfcfc')
+        : '#fcfc48';
+      const w = G.textWidth ? G.textWidth(this.text, 1) : this.text.length * 8;
+      if (G.drawText) G.drawText(ctx, this.text, this.x - w / 2, this.y - 4, col, '#000000', 1);
+    }
+  }
+
+  class StarPostHalo extends Obj {
+    constructor(game, x, y, bonusType, post) {
+      super(game, x, y);
+      this.bonusType = STARPOST_BONUS_TYPES.indexOf(bonusType) >= 0 ? bonusType : 'white';
+      this.post = post || null;
+      this.timer = 0;
+      this.expandFrames = 40;
+      this.openFrame = 32;
+      this.shrinkStart = 400;
+      this.life = 460;
+      this.entered = false;
+      this.always = true;
+      this.z = 3;
+      this.angles = [0, 64, 128, 192]; // 4 stars spaced 90 deg ($40 in 256-step S3 circle)
+    }
+    static bonusTypeForRings(rings) {
+      if (rings < STARPOST_MIN_RINGS) return null;
+      const band = Math.floor((rings - STARPOST_MIN_RINGS) / STARPOST_RING_STEP) % STARPOST_BONUS_TYPES.length;
+      return STARPOST_BONUS_TYPES[band];
+    }
+    scale() {
+      if (this.timer < this.expandFrames) return this.timer / this.expandFrames;
+      if (this.timer > this.shrinkStart) return Math.max(0, (this.life - this.timer) / (this.life - this.shrinkStart));
+      return 1;
+    }
+    isEnterable() {
+      return !this.dead && !this.entered && this.timer >= this.openFrame && this.timer < this.life - 10;
+    }
+    starColorKey(i) {
+      if (this.bonusType === 'red_white') return (i & 1) === 0 ? 'white' : 'red';
+      if (this.bonusType === 'blue') return 'blue';
+      return 'white';
+    }
+    starPositions() {
+      const sc = this.scale();
+      const out = [];
+      for (let i = 0; i < 4; i++) {
+        const theta = this.angles[i];
+        const rad = (theta & 255) * TAU / 256;
+        const rx = 32 * Math.cos(rad);
+        const ry = 8 * Math.sin(rad);
+        // S3K loc_2D50A 3D wobbling precession tilt across 4 full revolutions
+        const d2 = (theta >> 5) & 31;
+        const sign = d2 > 16 ? -1 : 1;
+        let k = d2 & 15;
+        if (k > 8) k = 16 - k;
+        const tiltY = sign * rx * (k / 20);
+        const phase = ((this.timer + i * 2) >> 1) & 3;
+        const sizeIdx = phase === 3 ? 1 : phase;
+        const color = this.starColorKey(i);
+        out.push({
+          x: this.x + rx * sc,
+          y: this.y + (ry + tiltY) * sc,
+          depth: ry,
+          color,
+          sprite: 'starpost_star_' + color + sizeIdx,
+        });
+      }
+      return out;
+    }
+    update() {
+      for (let i = 0; i < 4; i++) this.angles[i] += 10; // S3K +$0A byte-angle/frame
+      this.timer++;
+      if (this.timer >= this.life) { this.dead = true; return; }
+      if (this.isEnterable()) {
+        const s = this.game.sonic;
+        if (s && touchable(s) && overlap(s.x, s.y, s.wr + 4, s.hr, this.x, this.y, 20, 14)) {
+          this.enter(s);
+        }
+      }
+    }
+    enter(p) {
+      if (this.entered) return;
+      this.entered = true;
+      this.dead = true;
+      const stars = this.starPositions();
+      for (let i = 0; i < stars.length; i++) {
+        this.game.add(new Sparkle(this.game, stars[i].x, stars[i].y));
+      }
+      G.shards(this.game, this.x, this.y, 16, HALO_SHARD_COLORS[this.bonusType] || HALO_SHARD_COLORS.white, {
+        speed: 3.0, up: 1.0, g: 0.06, w: 28, h: 12, size: 2,
+      });
+      if (this.game.enterBonusStage) this.game.enterBonusStage(this, p);
+      else this.game.collectRing(STARPOST_PLACEHOLDER_RINGS);
+    }
+    draw(ctx) {
+      const stars = this.starPositions();
+      stars.sort((a, b) => a.depth - b.depth);
+      for (let i = 0; i < stars.length; i++) {
+        G.blit(ctx, stars[i].sprite, stars[i].x, stars[i].y);
+      }
+    }
+  }
+  StarPostHalo.MIN_RINGS = STARPOST_MIN_RINGS;
+  StarPostHalo.RING_STEP = STARPOST_RING_STEP;
+  StarPostHalo.BONUS_TYPES = STARPOST_BONUS_TYPES;
+  StarPostHalo.PLACEHOLDER_RING_REWARD = STARPOST_PLACEHOLDER_RINGS;
+
   class Checkpoint extends Obj {
-    constructor(game, x, y, props) { super(game, x, y); this.on = !!(props && props.on); this.t = this.on ? 64 : 0; this.id = props && props.id; }
+    constructor(game, x, y, props) {
+      super(game, x, y);
+      this.on = !!(props && props.on);
+      this.spinning = false;
+      this.spinT = this.on ? 32 : 0;
+      this.spinAngle = 0;
+      this.flashT = 0;
+      this.t = this.on ? 32 : 0;
+      this.id = props && props.id;
+      this.bonusTypeOverride = (props && props.bonusType) || null;
+      this.halo = null;
+    }
+    ballPos() {
+      // S3K loc_2D12E: orbits radius 12px ($C00 >> 8) around (x, y - 44), starting straight up (y - 56)
+      const rad = ((this.spinAngle - 64) & 255) * TAU / 256;
+      return {
+        x: this.x + 12 * Math.cos(rad),
+        y: (this.y - 44) + 12 * Math.sin(rad),
+      };
+    }
+    spriteName() {
+      if (!this.on) return 'checkpoint_off';
+      if (this.spinning) return 'checkpoint_headless';
+      return ((this.flashT >> 2) & 1) ? 'checkpoint_on' : 'checkpoint_off';
+    }
     update() {
       if (!this.on) {
-        for (const p of this.players) if (touchable(p) && Math.abs(p.x - this.x) < 10 && p.y > this.y - 64 && p.y < this.y + 4) { this.activate(); break; }
-      } else if (this.t < 64) this.t++;
+        for (const p of this.players) {
+          if (touchable(p) && Math.abs(p.x - this.x) < 10 && p.y > this.y - 68 && p.y < this.y + 4) {
+            this.activate();
+            break;
+          }
+        }
+      } else if (this.spinning) {
+        this.spinAngle = (this.spinAngle - 16) & 255;
+        this.spinT++;
+        this.t = this.spinT;
+        if (this.spinT >= 32) {
+          this.spinning = false;
+          this.flashT = 0;
+        }
+      } else {
+        this.flashT++;
+      }
     }
-    activate() { this.on = true; this.t = 0; this.game.setCheckpoint(this); this.game.sfx('checkpoint'); }
+    activate() {
+      this.on = true;
+      this.spinning = true;
+      this.spinT = 0;
+      this.spinAngle = 0;
+      this.t = 0;
+      this.flashT = 0;
+      this.game.setCheckpoint(this);
+      this.game.sfx('checkpoint');
+      if (this.game.rings >= STARPOST_MIN_RINGS) {
+        const bonusType = this.bonusTypeOverride || StarPostHalo.bonusTypeForRings(this.game.rings);
+        if (bonusType) {
+          this.halo = this.game.add(new StarPostHalo(this.game, this.x, this.y - 78, bonusType, this));
+        }
+      }
+    }
     draw(ctx) {
-      const n = !this.on ? 'checkpoint_off' : this.t < 64 ? 'checkpoint_spin' + ((this.t >> 1) & 7) : 'checkpoint_on';
-      G.blit(ctx, n, this.x, this.y);
+      G.blit(ctx, this.spriteName(), this.x, this.y);
+      if (this.spinning) {
+        const bp = this.ballPos();
+        G.blit(ctx, 'checkpoint_ball', bp.x, bp.y);
+      }
     }
   }
 
@@ -818,7 +1014,7 @@
   };
 
   G.Objects = Object.assign(G.Objects || {}, {
-    Obj, Ring, LostRing, Sparkle, LightningSpark, Monitor, Spring, Spikes, Checkpoint,
+    Obj, Ring, LostRing, Sparkle, LightningSpark, Monitor, Spring, Spikes, Checkpoint, StarPostHalo, BonusPopup,
     MovingPlatform, Debris, Explosion, BossExplosion, Animal, Capsule, ChaosEmerald, ScorePopup,
     LightSwitch, Ghost, Hyudoro: Ghost,
   });

@@ -2109,37 +2109,75 @@ console.log('# 35. Majestic Act Clear Cue & Classic Sonic Scoring System');
       `fast-tally skip banks full 12,500 bonus into score (${g.score - scoreStart}) and plays tallydone`);
   }
 
-  // 5. Classic Sonic Genesis palettes exported & drawHUD / drawResults / drawEndScreen invoke G.drawShadedText cleanly
+  // 5. Speedrun dynamic bonus acceleration (500/200 step) & pixel spark bursts on row zero-out and completion
+  {
+    const g = newGame();
+    g.sonic.boarding = false; g.sonic.respawn(7200, 749); g.snapCamera();
+    g.time = 60 * 24; // < 30s -> 50,000 speedrun time bonus
+    g.rings = 85;     // 8,500 ring bonus
+    g.levelClear();
+    const scoreStart = g.score;
+    for (let i = 0; i < 120; i++) g.step(); // wait slide-in (120f)
+    const tbBefore = g.results.timeBonus, rbBefore = g.results.ringBonus;
+    g.step(); // first tally tick: should step by 500 (time) and 200 (rings)
+    assert(tbBefore - g.results.timeBonus === 500 && rbBefore - g.results.ringBonus === 200 && g.results.ticking,
+      `speedrun tally accelerates large bonuses (time step ${tbBefore - g.results.timeBonus}, ring step ${rbBefore - g.results.ringBonus})`);
+    let sawRingSparks = false;
+    for (let i = 0; i < 300 && !g.results.done; i++) {
+      g.step();
+      if (g.results.ringZeroed && g.results.sparks.length > 0) sawRingSparks = true;
+    }
+    assert(g.results.done && g.results.total === 58500 && g.score === scoreStart + 58500 &&
+      sawRingSparks && g.results.sparks.length > 0 && g.results.animT > 200,
+      `speedrun tally completes cleanly (+58,500) with zero-out/finish sparks (${g.results.sparks.length} active) and monotonic animT=${g.results.animT}`);
+  }
+
+  // 6. S3&K x Mania Genesis display fonts exported, HUD shifts clear of sash, and drawResults/drawEndScreen render cleanly
   {
     const styles = ['gold', 'chrome', 'sonicBlue', 'crimson', 'emerald'];
-    assert(G.TEXT_STYLES && styles.every((k) => G.TEXT_STYLES[k] && G.TEXT_STYLES[k].rows.length === 7),
-      'G.TEXT_STYLES exports all 5 classic 7-row Sega Genesis palettes: ' + styles.join(', '));
+    assert(G.TEXT_STYLES && styles.every((k) => G.TEXT_STYLES[k] && G.TEXT_STYLES[k].rows.length === 7) &&
+      G.TALL_DIGITS && G.TALL_DIGITS['0'].length === 10 && G.BOLD_FONT && G.BOLD_FONT.S.length === 8 &&
+      typeof G.drawBoldText === 'function' && typeof G.drawTallNumber === 'function',
+      'Genesis text palettes (5x7), tall score numerals (7x10), and bold title glyphs (6x8) exported');
     const g = newGame();
     g.time = 60 * 50; g.rings = 15; g.score = 12340;
-    g.levelClear(); g.stateT = 160; g.results.done = true; g.results.total = 6500; g.frame = 32;
-    const shadedCalls = [];
-    const origShaded = G.drawShadedText, origText = G.drawText, origBlit = G.blit;
-    G.drawShadedText = (ctx, text, x, y, style, scale) => shadedCalls.push({ text: String(text), style, scale: scale || 1 });
+    const playScoreXs = [], resScoreXs = [];
+    const shadedCalls = [], boldCalls = [], tallCalls = [];
+    const origShaded = G.drawShadedText, origBold = G.drawBoldText, origTall = G.drawTallNumber, origText = G.drawText, origBlit = G.blit;
+    G.drawShadedText = (ctx, text, x, y, style, scale) => {
+      const t = String(text);
+      shadedCalls.push({ text: t, x, y, style, scale: scale || 1 });
+      if (t === 'SCORE') (g.state === 'results' ? resScoreXs : playScoreXs).push(x);
+    };
+    G.drawBoldText = (ctx, text, x, y, style, opts) => boldCalls.push({ text: String(text), style, opts: opts || {} });
+    G.drawTallNumber = (ctx, val, rx, y, style, opts) => tallCalls.push({ val: Number(val), rx, y, style });
     G.drawText = () => {};
     G.blit = () => {};
-    const fakeCtx = { fillStyle: '', fillRect() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {} };
+    const fakeCtx = {
+      fillStyle: '', fillRect() {}, beginPath() {}, arc() {}, ellipse() {}, fill() {}, stroke() {},
+      moveTo() {}, lineTo() {}, closePath() {}, save() {}, restore() {}, translate() {}, scale() {}, clip() {},
+    };
     const fakeR = { game: g };
     try {
-      G.Renderer.prototype.drawHUD.call(fakeR, fakeCtx);
+      G.Renderer.prototype.drawHUD.call(fakeR, fakeCtx); // play state
+      g.levelClear(); g.stateT = 160; g.results.animT = 160; g.results.done = true; g.results.total = 6500; g.frame = 32;
       G.Renderer.prototype.drawResults.call(fakeR, fakeCtx, null);
+      G.Renderer.prototype.drawHUD.call(fakeR, fakeCtx); // results state (shifted clear of left sash)
       g.state = 'end'; g.stateT = 80;
       G.Renderer.prototype.drawEndScreen.call(fakeR, fakeCtx);
     } finally {
-      G.drawShadedText = origShaded; G.drawText = origText; G.blit = origBlit;
+      G.drawShadedText = origShaded; G.drawBoldText = origBold; G.drawTallNumber = origTall; G.drawText = origText; G.blit = origBlit;
     }
-    const usedStyles = new Set(shadedCalls.map((c) => c.style));
-    assert(shadedCalls.some((c) => c.text === 'SCORE' && c.style === 'gold') &&
-      shadedCalls.some((c) => c.text === 'SONIC' && c.style === 'sonicBlue') &&
-      shadedCalls.some((c) => c.text === 'TIME BONUS' && c.style === 'gold') &&
+    assert(playScoreXs[0] === 16 && resScoreXs[0] >= 54,
+      `drawHUD shifts SCORE clear of left checkered sash during results (play x=${playScoreXs[0]} -> results x=${resScoreXs[0]})`);
+    assert(boldCalls.some((c) => c.text === 'SONIC' && c.opts.italic) &&
+      boldCalls.some((c) => c.text === 'GOT THROUGH' && c.style === 'gold') &&
+      tallCalls.length === 3 && tallCalls[2].style === 'gold' && tallCalls[2].val === 6500 &&
+      shadedCalls.some((c) => c.text === 'TIME BONUS') &&
+      shadedCalls.some((c) => c.text === 'RING BONUS') &&
       shadedCalls.some((c) => c.text === 'TOTAL' && c.style === 'gold') &&
-      shadedCalls.some((c) => c.text === 'FINAL SCORE' && c.style === 'gold') &&
-      usedStyles.has('gold') && usedStyles.has('chrome') && usedStyles.has('sonicBlue'),
-      `drawHUD/drawResults/drawEndScreen render classic Sonic palettes (${[...usedStyles].join(', ')}; ${shadedCalls.length} shaded calls)`);
+      shadedCalls.some((c) => c.text === 'FINAL SCORE' && c.style === 'gold'),
+      `S3&K x Mania drawResults & drawEndScreen invoke bold headers (${boldCalls.length}), tall numerals (${tallCalls.length}), and shaded labels (${shadedCalls.length})`);
   }
 }
 

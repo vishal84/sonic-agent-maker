@@ -358,7 +358,18 @@
       this.state = 'results'; this.stateT = 0;
       const secs = this.time / 60;
       const timeBonus = secs < 30 ? 50000 : secs < 45 ? 10000 : secs < 60 ? 5000 : secs < 90 ? 4000 : secs < 120 ? 3000 : secs < 180 ? 2000 : secs < 240 ? 1000 : secs < 300 ? 500 : 0;
-      this.results = { timeBonus, ringBonus: this.rings * 100, total: 0, done: false, doneFlashT: 0 };
+      this.results = {
+        timeBonus,
+        ringBonus: this.rings * 100,
+        total: 0,
+        done: false,
+        doneFlashT: 0,
+        animT: 0,
+        ticking: false,
+        timeZeroed: false,
+        ringZeroed: false,
+        sparks: [],
+      };
       this.sonic.lockInput = true; this.sonic.input.left = this.sonic.input.right = false;
       this.sonic.victory = true;
       this.sfx('music:clear');
@@ -533,8 +544,26 @@
         else { this.resetLevel(false); this.sfx(this.levelMusicCue()); }
       }
     }
+    burstResultSparks(x, y, cols, n) {
+      const r = this.results;
+      if (!r) return;
+      r.sparks = r.sparks || [];
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + (i % 3) * 0.14;
+        const sp = 1.2 + (i % 4) * 0.42;
+        r.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.55, life: 22 + (i % 3) * 4, col: cols[i % cols.length] });
+      }
+    }
     updateResults(startPressed, jumpPressed) {
       const r = this.results; this.stateT++;
+      r.animT = (r.animT || 0) + 1;
+      if (r.sparks && r.sparks.length) {
+        for (let i = r.sparks.length - 1; i >= 0; i--) {
+          const q = r.sparks[i];
+          q.x += q.vx; q.y += q.vy; q.vy += 0.05; q.life--;
+          if (q.life <= 0) r.sparks.splice(i, 1);
+        }
+      }
       const advance = startPressed !== undefined ? startPressed : (this.input.start && !this.prevStart);
       const skip = !!(advance || jumpPressed);
       if (r.done) {
@@ -546,7 +575,7 @@
         }
         return false;
       }
-      if (this.stateT < 150) return false;
+      if (this.stateT < 120) return false;
       // Classic S3&K fast-tally skip: pressing Jump or Enter banks remaining bonuses cleanly
       if (skip && (r.timeBonus > 0 || r.ringBonus > 0)) {
         const rem = r.timeBonus + r.ringBonus;
@@ -556,15 +585,39 @@
         this.addScore(rem);
         r.done = true;
         r.doneFlashT = 1;
+        r.ticking = false;
         this.stateT = 0;
+        this.burstResultSparks(252, 134, ['#ffffff', '#fcda00', '#00da48', '#fc2424'], 14);
         this.sfx('tallydone');
         return false;
       }
+      // Dynamic S3&K x Mania tally acceleration for large speedrun / high-ring bonuses
+      const stepT = r.timeBonus > 15000 ? 500 : 100;
+      const stepR = r.ringBonus > 5000 ? 200 : 100;
       let moved = false;
-      if (r.timeBonus > 0) { const d = Math.min(100, r.timeBonus); r.timeBonus -= d; r.total += d; this.addScore(d); moved = true; }
-      if (r.ringBonus > 0) { const d = Math.min(100, r.ringBonus); r.ringBonus -= d; r.total += d; this.addScore(d); moved = true; }
+      if (r.timeBonus > 0) {
+        const d = Math.min(stepT, r.timeBonus);
+        r.timeBonus -= d; r.total += d; this.addScore(d); moved = true;
+        if (r.timeBonus === 0 && !r.timeZeroed) {
+          r.timeZeroed = true;
+          this.burstResultSparks(266, 95, ['#ffffff', '#6db6fc', '#00da48'], 7);
+        }
+      }
+      if (r.ringBonus > 0) {
+        const d = Math.min(stepR, r.ringBonus);
+        r.ringBonus -= d; r.total += d; this.addScore(d); moved = true;
+        if (r.ringBonus === 0 && !r.ringZeroed) {
+          r.ringZeroed = true;
+          this.burstResultSparks(266, 112, ['#ffffff', '#fcda00', '#fc9100'], 7);
+        }
+      }
+      r.ticking = moved;
       if (moved) { if ((this.frame & 3) === 0) this.sfx('tally'); }
-      else { r.done = true; r.doneFlashT = 1; this.stateT = 0; this.sfx('tallydone'); }
+      else {
+        r.done = true; r.doneFlashT = 1; r.ticking = false; this.stateT = 0;
+        this.burstResultSparks(252, 134, ['#ffffff', '#fcda00', '#00da48', '#fc2424'], 14);
+        this.sfx('tallydone');
+      }
       return false;
     }
     timeString() {

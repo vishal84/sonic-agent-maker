@@ -477,7 +477,7 @@
     '0': '.###.#...##..###.#.###..##...#.###.', '1': '..#...##....#....#....#....#...###.', '2': '.###.#...#....#...#...#...#...#####',
     '3': '#####...#...#.....#.....##...#.###.', '4': '...#...##..#.#.#..#.#####...#....#.', '5': '######....####.....#....##...#.###.',
     '6': '..##..#...#....####.#...##...#.###.', '7': '#####....#...#...#...#...#....#....', '8': '.###.#...##...#.###.#...##...#.###.',
-    '9': '.###.#...##...#.####....#...#..##..', ':': '..........#.............#..........', '&': '.##..#..#.#..#..##..#.#.##..#..##.#', '.': '..........................##...##..',
+    '9': '.###.#...##...#.####....#...#..##..', ':': '............#.........#............', '&': '.##..#..#.#..#..##..#.#.##..#..##.#', '.': '..........................##...##..',
     '-': '...............#####...............', '!': '..#....#....#....#....#.........#..', 'x': '.....#...#.#.#...#...#.#.##...#....',
     '/': '....#...#....#...#...#...#...#.....', ' ': '...................................', "'": '..#....#...........................',
     '(': '...#...#...#....#....#....#.....#..', ')': '..#.....#....#....#....#...#...#...',
@@ -555,9 +555,20 @@
     for (const fn of G.SpriteBuilders) fn(G);
   };
 
+  // Authentic 9-bit Sega Genesis classic Sonic vertical gradient palettes (7 glyph rows, top -> bottom)
+  const TEXT_STYLES = {
+    gold:      { rows: ['#fcfcb6', '#fcfc48', '#fcda00', '#fcda00', '#fcb600', '#fc9100', '#da6d00'], outline: '#000024', shadow: '#000000' },
+    chrome:    { rows: ['#ffffff', '#ffffff', '#ffffff', '#fcfcfc', '#dadafc', '#b6dafc', '#91b6fc'], outline: '#000024', shadow: '#000000' },
+    sonicBlue: { rows: ['#ffffff', '#b6dafc', '#6db6fc', '#2491fc', '#006dfc', '#0048da', '#0024b6'], outline: '#fcfcfc', shadow: '#000048' },
+    crimson:   { rows: ['#fcb691', '#fc6d48', '#fc2424', '#fc2424', '#da0000', '#b60000', '#910000'], outline: '#000024', shadow: '#000000' },
+    emerald:   { rows: ['#dafcb6', '#6dfc6d', '#24fc48', '#24da48', '#00b624', '#009124', '#006d24'], outline: '#000024', shadow: '#000000' },
+  };
+  G.TEXT_STYLES = TEXT_STYLES;
+
   // Draw text with the 5x7 font (8px advance). color: fill, shadow: optional.
   G.drawText = function (ctx, text, x, y, color, shadow, scale) {
     scale = scale || 1;
+    G.fontCache = G.fontCache || {};
     text = String(text).toUpperCase();
     for (let i = 0; i < text.length; i++) {
       const ch = text[i], g = FONT[ch];
@@ -573,6 +584,56 @@
         G.fontCache[key] = cv;
       }
       ctx.drawImage(cv, Math.round(x + i * 8 * scale), Math.round(y));
+    }
+  };
+
+  // Classic Sega Genesis shaded/beveled 5x7 text aligned pixel-for-pixel with G.drawText.
+  // At scale 1, uses a crisp 1px drop shadow so thin 5x7 strokes stay bright and luminous;
+  // at scale >= 2, adds a full arcade outline for bold title/header impact.
+  G.drawShadedText = function (ctx, text, x, y, styleName, scale) {
+    scale = scale || 1;
+    G.fontCache = G.fontCache || {};
+    const st = TEXT_STYLES[styleName] || TEXT_STYLES.gold;
+    const styleKey = TEXT_STYLES[styleName] ? styleName : 'gold';
+    text = String(text).toUpperCase();
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i], g = FONT[ch];
+      if (!g) continue;
+      const key = 'sh:' + ch + ':' + styleKey + ':' + scale;
+      let cv = G.fontCache[key];
+      if (!cv) {
+        const pad = scale >= 2 ? 2 : 1;
+        cv = document.createElement('canvas');
+        cv.width = 7 * scale + pad * 2;
+        cv.height = 9 * scale + pad * 2;
+        const c = cv.getContext('2d');
+        const paintSolid = (col, ox, oy) => {
+          c.fillStyle = col;
+          for (let r = 0; r < 7; r++) for (let q = 0; q < 5; q++) {
+            if (g[r * 5 + q] === '#') c.fillRect(q * scale + pad + ox, r * scale + pad + oy, scale, scale);
+          }
+        };
+        if (scale >= 2) {
+          if (st.shadow) paintSolid(st.shadow, 2, 2);
+          if (st.outline) {
+            paintSolid(st.outline, -1, 0);
+            paintSolid(st.outline, 1, 0);
+            paintSolid(st.outline, 0, -1);
+            paintSolid(st.outline, 0, 1);
+          }
+        } else {
+          if (st.shadow) paintSolid(st.shadow, 1, 1);
+        }
+        for (let r = 0; r < 7; r++) {
+          c.fillStyle = st.rows[r] || st.rows[st.rows.length - 1];
+          for (let q = 0; q < 5; q++) {
+            if (g[r * 5 + q] === '#') c.fillRect(q * scale + pad, r * scale + pad, scale, scale);
+          }
+        }
+        G.fontCache[key] = cv;
+      }
+      const pad = scale >= 2 ? 2 : 1;
+      ctx.drawImage(cv, Math.round(x + i * 8 * scale) - pad, Math.round(y) - pad);
     }
   };
   G.textWidth = (text, scale) => String(text).length * 8 * (scale || 1);

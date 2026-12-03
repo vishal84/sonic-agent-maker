@@ -46,12 +46,18 @@
     hauntBell: { alg: 4, fb: 2, glide: 10, vib: { depth: 14, rate: 5.4, delay: 180 }, ops: [op(5, 20, 0, 46, 26, 10, 90, 0, 0, 4), op(1, 2, 2, 12, 14, 5, 80, -4, 0, 2), op(3, 24, 0, 32, 24, 6, 80, 0, 0, 4), op(2, 6, 0, 18, 20, 6, 70, 5, 0, 2)] },
     calderaLead: { alg: 4, fb: 7, glide: 14, scoop: -50, scoopMs: 44, vib: { depth: 20, rate: 6.2, delay: 140 }, ops: [op(1, 15, 2, 28, 6, 4, 150, 0, 0, 3), op(1, 0, 2, 5, 4, 2, 160, 0, 0, 2), op(2, 18, 4, 40, 14, 5, 170, 0, 0, 5), op(1, 4, 3, 8, 6, 3, 160, 8, 0, 2)] },
     calderaBrass: { alg: 4, fb: 6, ops: [op(1, 14, 18, 26, 6, 6, 210, 0, 0, 2), op(1, 0, 5, 8, 4, 4, 220, -6, 0, 2), op(1, 18, 22, 18, 6, 6, 210, 0, 0, 2), op(1, 4, 6, 8, 5, 4, 220, 8, 0, 2)] },
+    // Majestic orchestral Act Clear fanfare patches
+    fanfareBrass: { alg: 4, fb: 5, glide: 16, scoop: -35, scoopMs: 55, vib: { depth: 16, rate: 5.8, delay: 170 }, ops: [op(1, 17, 12, 22, 7, 2, 55, 0, 0, 3), op(1, 0, 6, 5, 3, 2, 52, -4, 0, 3), op(2, 22, 16, 28, 12, 3, 55, 0, 0, 5), op(1, 3, 8, 6, 4, 2, 52, 6, 0, 3)] },
+    royalHorns: { alg: 4, fb: 5, vib: { depth: 12, rate: 5.4, delay: 210 }, ops: [op(1, 19, 18, 20, 8, 2, 48, 0, 0, 3), op(1, 2, 10, 4, 3, 2, 48, -6, 0, 2), op(1, 23, 20, 18, 10, 2, 48, 0, 0, 3), op(1, 4, 12, 5, 4, 2, 48, 7, 0, 2)] },
+    fanfareBass: { alg: 4, fb: 5, ops: [op(1, 14, 4, 120, 14, 10, 90, 0, 0, 2), op(1, 0, 2, 24, 6, 6, 80, -3, 0, 1), op(2, 18, 6, 220, 28, 12, 95, 0, 0, 3), op(1, 4, 4, 32, 10, 8, 80, 4, 0, 1)] },
+    royalHarp: { alg: 4, fb: 1, vib: { depth: 6, rate: 5.0, delay: 240 }, ops: [op(7, 25, 0, 48, 32, 12, 40, 0, 0, 5), op(2, 8, 0, 18, 26, 6, 32, -3, 0, 3), op(1, 30, 0, 22, 28, 5, 32, 0, 0, 2), op(1, 3, 2, 10, 14, 4, 34, 4, 0, 2)] },
     // PSG square tones (single envelope) and the noise kit for hi-hats
     psgArp: { tl: 5, ar: 0, d1: 90, sl: 24, d2: 30, rr: 200 },
     psgCrystal: { tl: 6, ar: 0, d1: 65, sl: 20, d2: 20, rr: 140 },
     psgHaunt: { tl: 7, ar: 0, d1: 36, sl: 14, d2: 10, rr: 95, vib: { depth: 11, rate: 5.5, delay: 90 } },
     psgEcho: { tl: 8, ar: 0, d1: 10, sl: 8, d2: 3, rr: 70 },
     psgPad: { tl: 9, ar: 40, d1: 4, sl: 6, d2: 1, rr: 40 },
+    psgChoir: { tl: 6, ar: 45, d1: 4, sl: 5, d2: 1, rr: 24, vib: { depth: 8, rate: 5.2, delay: 190 } },
     hats: { h: { rate: 12000, tl: 8, ar: 0, d1: 1100, sl: 96, rr: 900 }, o: { rate: 12000, tl: 8, ar: 0, d1: 260, sl: 96, rr: 400 }, x: { rate: 11000, tl: 8, ar: 0, d1: 40, sl: 96, rr: 200 } },
     drums: {},
   };
@@ -197,31 +203,35 @@
     ],
   };
 
-  // Act Clear jingle — reference: Act Cleared (≈4.86 s, G major; syncopated G→A groove + 3-hit
-  // dotted-8th brass climb over a triple 16th-note tom fill landing on step 9 of bar 2).
+  // Act Clear fanfare — majestic 4-bar Genesis orchestral fanfare in G major (≈7.27 s + 1.05 s tail):
+  // royal FM brass call + stereo ensemble horns + shimmering harp arpeggios + heroic Eb->F->G
+  // (bVI->bVII->I) cadence over concert DAC timpani, tom crescendo, crash, and wide PSG choir pads.
   S.clear = {
-    title: 'Act Clear', bpm: 150, tail: 0.35, loudness: 0.2,
+    title: 'Act Clear', bpm: 132, tail: 1.05, loudness: 0.2,
     ref: { track: 'Act Cleared', file: '28-act_cleared.mp3', key: 'G major' },
-    sections: { main: { bars: 3, chords: 'G A7 | C D7 | G' } },
+    sections: { main: { bars: 4, chords: 'G D/F# | Em7 C | Eb F | G' } },
     form: ['main'],
     parts: [
-      { name: 'bass', type: 'fm', patch: 'slapBass', vol: 15, gate: 0.85, by: {
-        main: { mml: 'o2 l16 g >g <g >d8 <g16 <g8 a16 >a16 <a16 >e8 <a16 <a8 | >c16 >c16 <c16 d16 >d16 <d16 f+16 >d16 <d16 <g4.^16 | ^2. r4' } } },
-      { name: 'lead', type: 'fm', patch: 'synthLead', vol: 13, pan: -0.15, gate: 0.8, by: {
-        main: { mml: 'o5 l16 d e f+ l8 g d e g f+ e8. | a8. b8. >c8. d4.^16 | ^2. r4' } } },
-      { name: 'brass1', type: 'fm', patch: 'brass', vol: 9, pan: 0.35, gate: 0.8, by: {
-        main: { mml: 'o4 l16 b >c d l8 <b g >c+ e d c+8. | f+8. g8. a8. b4.^16 | ^2. r4' } } },
-      { name: 'brass2', type: 'fm', patch: 'brass', vol: 9, pan: -0.35, gate: 0.8, by: {
-        main: { mml: 'o4 l16 g a b l8 g g a a a a8. | >c8. d8. f+8. g4.^16 | ^2. r4' } } },
-      { name: 'leadDbl', type: 'fm', copy: 'lead', delay: 1, vol: -4, patch: 'synthLead', pan: 0.25 },
-      { name: 'psg1', type: 'psg', patch: 'psgEcho', vol: 10, pan: -0.3, gate: 0.78, by: {
-        main: { mml: 'o5 l16 d e f+ l8 g d e g f+ e8. | a8. b8. >c8. d4.^16 | ^2. r4' } } },
-      { name: 'psg2', type: 'psg', patch: 'psgEcho', vol: 9, pan: 0.3, gate: 0.78, by: {
-        main: { mml: 'o4 l16 g a b l8 g g a a a a8. | >c8. d8. f+8. g4.^16 | ^2. r4' } } },
-      { name: 'drums', type: 'dac', vol: 12, by: {
-        main: { drums: 'SkkSkkSkSkkSkkSK|tmftmftmfC......|................' } } },
-      { name: 'hats', type: 'noise', vol: 10, by: {
-        main: { drums: 'HHHh.h.h.h.h.o..|H..H..H..O......|................' } } },
+      { name: 'bass', type: 'fm', patch: 'fanfareBass', vol: 14, gate: 0.92, by: {
+        main: { mml: 'o2 g4. g16 >d16 <f+4. f+16 >d16 | <e4. e16 b16 >c4. c16 g16 | e-4. <b-16 >e-16 f4. c16 f16 | <g1' } } },
+      { name: 'lead', type: 'fm', patch: 'fanfareBrass', vol: 14, pan: -0.1, gate: 0.92, by: {
+        main: { mml: 'o4 g16 b16 >d8 g4 f+8. e16 d8. f+16 | g4. b8 a8. b16 >c4 | <b-4. g16 b-16 >c4. <a16 >c16 | d1' } } },
+      { name: 'horns1', type: 'fm', patch: 'royalHorns', vol: 13, pan: 0.38, gate: 0.92, by: {
+        main: { mml: 'o4 d16 g16 b8 >d4 d8. <b16 a8. >d16 | e4. g8 e8. g16 g4 | g4. e-16 g16 a4. f16 a16 | b1' } } },
+      { name: 'horns2', type: 'fm', patch: 'royalHorns', vol: 13, pan: -0.38, gate: 0.92, by: {
+        main: { mml: 'o3 b16 >d16 g8 b4 a4. a8 | b4. >e8 c4. e8 | e-4. <b-16 >e-16 f4. c16 f16 | g1' } } },
+      { name: 'harp', type: 'fm', patch: 'royalHarp', vol: 11, pan: 0.45, gate: 0.92, by: {
+        main: { mml: 'o4 l16 g b >d g <b >d g b a f+ d <a >d f+ a >d | <b g e <b >e g b >e c <g e c e g >c e | o4 l16 e- g b- >e- <g b- >e- g f c <a f a >c f a | o3 l32 g a b >d f+ g a b >d f+ g a b >d e f+ l16 g d <b >d g4' } } },
+      { name: 'pad1', type: 'psg', patch: 'psgChoir', vol: 13, pan: -0.55, gate: 0.95, by: {
+        main: { mml: 'o4 g2 f+2 | e2 e2 | g2 a2 | b1' } } },
+      { name: 'pad2', type: 'psg', patch: 'psgChoir', vol: 13, pan: 0.55, gate: 0.95, by: {
+        main: { mml: 'o4 b2 a2 | b2 >c2 | <b-2 >c2 | d1' } } },
+      { name: 'sparkle', type: 'psg', patch: 'psgCrystal', vol: 13, pan: -0.35, gate: 0.85, by: {
+        main: { mml: 'o5 r1 | r2 l16 c e g >c <g e c e | o5 l16 e- g b- >e- <b- g e- g f a >c f c <a f a | o5 l16 g b >d g b >d g d b g d <b g4' } } },
+      { name: 'drums', type: 'dac', vol: 14, by: {
+        main: { drums: 'I...s.ssI.i.s.ss|I...s...J.j.s.ss|J.i.s.ssJ.tmftmf|C...............' } } },
+      { name: 'hats', type: 'noise', vol: 12, pan: 0.15, by: {
+        main: { drums: 'o...h...o...h.h.|o...h...o...h.h.|O..hO..hO.h.O.h.|O...............' } } },
     ],
   };
 

@@ -94,19 +94,23 @@ for (const k of cues) {
 const musDur = (k) => compiled[k].endTick * 60 / (Soundtrack.songs[k].bpm * Synth.PPQ);
 assert(musDur('oneup') >= 2.7 && musDur('oneup') <= 3.3 && renders.oneup.length / sr <= 3.5,
   `oneup: musical length ${musDur('oneup').toFixed(2)} s (S3 ref 3.03 s), total ${(renders.oneup.length / sr).toFixed(2)} s`);
-assert(musDur('clear') >= 4.5 && musDur('clear') <= 5.2 && renders.clear.length / sr <= 5.4,
-  `clear: musical length ${musDur('clear').toFixed(2)} s (S3 ref 4.86 s), total ${(renders.clear.length / sr).toFixed(2)} s`);
+assert(musDur('clear') >= 6.8 && musDur('clear') <= 7.8 && renders.clear.length / sr <= 8.8,
+  `clear: majestic 4-bar musical length ${musDur('clear').toFixed(2)} s, total ${(renders.clear.length / sr).toFixed(2)} s`);
 assert(musDur('gameover') >= 7.8 && musDur('gameover') <= 8.6 && renders.gameover.length / sr <= 8.8,
   `gameover: musical length ${musDur('gameover').toFixed(2)} s (S3 ref 8.29 s), total ${(renders.gameover.length / sr).toFixed(2)} s`);
 
-// Structural checks: each jingle shares Sonic 3's phrasing/orchestration while using a distinct melody
+// Structural checks: each jingle shares classic Sonic orchestration while using an original melody
 const chanOf = (k, name) => compiled[k].channels.find((c) => c.name === name);
 const drumsOf = (k) => (chanOf(k, 'drums') || { events: [] }).events.map((e) => e.drum.toLowerCase());
 const leadOf = (k) => (chanOf(k, 'lead') || { events: [] }).events;
-assert(leadOf('clear').filter((e) => e.t < Synth.BAR).length === 9 &&
-  leadOf('clear').some((e) => e.t === Synth.BAR + 9 * Synth.STEP && e.d >= Synth.BAR * 0.9) &&
-  ['t', 'm', 'f', 'c'].every((d) => drumsOf('clear').includes(d)),
-  'clear: 9-note syncopated Bar 1 groove + Bar 2 triple-tom fill landing on step 9 sustained chord');
+assert(compiled.clear.endTick === 4 * Synth.BAR &&
+  leadOf('clear').some((e) => e.t === 3 * Synth.BAR && e.d >= Synth.BAR * 0.85) &&
+  !!chanOf('clear', 'horns1') && !!chanOf('clear', 'horns2') &&
+  (chanOf('clear', 'harp') || { events: [] }).events.length >= 48 &&
+  !!chanOf('clear', 'pad1') && !!chanOf('clear', 'pad2') &&
+  ['i', 'j', 't', 'm', 'f', 'c'].every((d) => drumsOf('clear').includes(d)) &&
+  chanOf('clear', 'drums').events.some((e) => e.t === 3 * Synth.BAR && e.drum.toLowerCase() === 'c'),
+  'clear: majestic 4-bar orchestral brass + stereo horns + harp glissando + PSG choir + concert timpani/toms/crash climax');
 assert(leadOf('oneup').some((e) => e.legato) &&
   (chanOf('oneup', 'sparkle') || { events: [] }).events.length >= 24 &&
   ['i', 'j'].every((d) => drumsOf('oneup').includes(d)) &&
@@ -128,7 +132,7 @@ assert(JSON.stringify(leadOf('clear').map((e) => e.n)) !== JSON.stringify(s3Clea
   'jingles use distinct melodic intervals (very similar feel, not identical to Sonic 3)');
 
 console.log('# 6. Deterministic output');
-for (const k of ['boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2']) {
+for (const k of ['clear', 'boss', 'icecap2', 'boss2', 'lava', 'lava_boss', 'lavareef2', 'lava_boss2']) {
   if (!Soundtrack.songs[k] || !renders[k]) { assert(false, `${k}: missing song/render for determinism check`); continue; }
   const again = Synth.renderSong(Soundtrack.songs[k], sr, Soundtrack.patches);
   let same = again.length === renders[k].length;

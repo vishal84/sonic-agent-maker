@@ -764,7 +764,7 @@
         this.magmaHeight = 0;
         this.magmaTarget = 0;
         this.clearHazards(false);
-        g.addScore(this.score);
+        g.addScore(this.score, this.x, this.y - 24);
         g.bossExploding();
         return;
       }
@@ -1805,7 +1805,7 @@
         this.surgeTarget = 0;
         this.surgeWarn = 0;
         this.clearHazards();
-        g.addScore(this.score);
+        g.addScore(this.score, this.x, this.y - 24);
         g.bossExploding();
         return;
       }

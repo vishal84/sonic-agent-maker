@@ -563,6 +563,68 @@
     for (const fn of G.SpriteBuilders) fn(G);
   };
 
+  // Bold 7x10 Sega Genesis tall score numerals (classic Sonic 1/2/3/Mania proportions)
+  const TALL_DIGITS = {
+    '0': ['.#####.', '#######', '##...##', '##..###', '##.####', '####.##', '###..##', '##...##', '#######', '.#####.'],
+    '1': ['..###..', '.####..', '#####..', '..###..', '..###..', '..###..', '..###..', '..###..', '#######', '#######'],
+    '2': ['.#####.', '#######', '##...##', '....###', '..####.', '.####..', '###....', '##.....', '#######', '#######'],
+    '3': ['.#####.', '#######', '##...##', '....###', '..####.', '..####.', '....###', '##...##', '#######', '.#####.'],
+    '4': ['...###.', '..####.', '.#####.', '##.###.', '##.###.', '#######', '#######', '...###.', '...###.', '...###.'],
+    '5': ['#######', '#######', '##.....', '######.', '#######', '....###', '....###', '##...##', '#######', '.#####.'],
+    '6': ['.#####.', '#######', '##.....', '######.', '#######', '##...##', '##...##', '##...##', '#######', '.#####.'],
+    '7': ['#######', '#######', '##..###', '...###.', '..###..', '..###..', '.###...', '.###...', '.###...', '.###...'],
+    '8': ['.#####.', '#######', '##...##', '.#####.', '.#####.', '##...##', '##...##', '##...##', '#######', '.#####.'],
+    '9': ['.#####.', '#######', '##...##', '##...##', '#######', '.######', '....###', '....###', '#######', '.#####.'],
+    ':': ['.......', '.......', '..###..', '..###..', '.......', '.......', '..###..', '..###..', '.......', '.......'],
+  };
+  G.TALL_DIGITS = TALL_DIGITS;
+
+  // Bold chunky 6x8 Sonic title-card & results header letters (2px strokes, supports italic shear)
+  const BOLD_FONT = {
+    A: ['.####.', '######', '##..##', '##..##', '######', '######', '##..##', '##..##'],
+    B: ['#####.', '######', '##..##', '#####.', '#####.', '##..##', '######', '#####.'],
+    C: ['.#####', '######', '##....', '##....', '##....', '##....', '######', '.#####'],
+    D: ['#####.', '######', '##..##', '##..##', '##..##', '##..##', '######', '#####.'],
+    E: ['######', '######', '##....', '#####.', '#####.', '##....', '######', '######'],
+    F: ['######', '######', '##....', '#####.', '#####.', '##....', '##....', '##....'],
+    G: ['.#####', '######', '##....', '##.###', '##..##', '##..##', '######', '.#####'],
+    H: ['##..##', '##..##', '##..##', '######', '######', '##..##', '##..##', '##..##'],
+    I: ['######', '######', '..##..', '..##..', '..##..', '..##..', '######', '######'],
+    J: ['..####', '..####', '...##.', '...##.', '##.##.', '##.##.', '#####.', '.###..'],
+    K: ['##..##', '##.##.', '####..', '###...', '####..', '##.##.', '##..##', '##..##'],
+    L: ['##....', '##....', '##....', '##....', '##....', '##....', '######', '######'],
+    M: ['##..##', '######', '######', '##..##', '##..##', '##..##', '##..##', '##..##'],
+    N: ['##..##', '###.##', '######', '######', '##.###', '##..##', '##..##', '##..##'],
+    O: ['.####.', '######', '##..##', '##..##', '##..##', '##..##', '######', '.####.'],
+    P: ['#####.', '######', '##..##', '######', '#####.', '##....', '##....', '##....'],
+    Q: ['.####.', '######', '##..##', '##..##', '##..##', '##.###', '######', '.###.#'],
+    R: ['#####.', '######', '##..##', '######', '#####.', '##.##.', '##..##', '##..##'],
+    S: ['.#####', '######', '##....', '.####.', '..####', '....##', '######', '#####.'],
+    T: ['######', '######', '..##..', '..##..', '..##..', '..##..', '..##..', '..##..'],
+    U: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '######', '.####.'],
+    V: ['##..##', '##..##', '##..##', '##..##', '##..##', '##..##', '.####.', '..##..'],
+    W: ['##..##', '##..##', '##..##', '##..##', '######', '######', '##..##', '##..##'],
+    X: ['##..##', '##..##', '.####.', '..##..', '.####.', '##..##', '##..##', '##..##'],
+    Y: ['##..##', '##..##', '.####.', '..##..', '..##..', '..##..', '..##..', '..##..'],
+    Z: ['######', '######', '...##.', '..##..', '.##...', '##....', '######', '######'],
+    '0': ['.####.', '######', '##..##', '##.###', '###.##', '##..##', '######', '.####.'],
+    '1': ['..##..', '.###..', '####..', '..##..', '..##..', '..##..', '######', '######'],
+    '2': ['.####.', '######', '....##', '..###.', '.###..', '##....', '######', '######'],
+    '3': ['#####.', '######', '....##', '..###.', '..###.', '....##', '######', '#####.'],
+    '4': ['..###.', '.####.', '##.##.', '######', '######', '...##.', '...##.', '...##.'],
+    '5': ['######', '######', '##....', '#####.', '######', '....##', '######', '#####.'],
+    '6': ['.#####', '######', '##....', '#####.', '######', '##..##', '######', '.####.'],
+    '7': ['######', '######', '...##.', '..##..', '.##...', '.##...', '.##...', '.##...'],
+    '8': ['.####.', '######', '##..##', '.####.', '.####.', '##..##', '######', '.####.'],
+    '9': ['.####.', '######', '##..##', '######', '.#####', '....##', '######', '#####.'],
+    '-': ['......', '......', '......', '######', '######', '......', '......', '......'],
+    '!': ['..##..', '..##..', '..##..', '..##..', '..##..', '......', '..##..', '..##..'],
+    '&': ['.###..', '##.##.', '.###..', '####.#', '##.##.', '##..##', '#####.', '.###.#'],
+    "'": ['..##..', '..##..', '......', '......', '......', '......', '......', '......'],
+    ' ': ['......', '......', '......', '......', '......', '......', '......', '......'],
+  };
+  G.BOLD_FONT = BOLD_FONT;
+
   // Authentic 9-bit Sega Genesis classic Sonic vertical gradient palettes (7 glyph rows, top -> bottom)
   const TEXT_STYLES = {
     gold:      { rows: ['#fcfcb6', '#fcfc48', '#fcda00', '#fcda00', '#fcb600', '#fc9100', '#da6d00'], outline: '#000024', shadow: '#000000' },
@@ -572,6 +634,12 @@
     emerald:   { rows: ['#dafcb6', '#6dfc6d', '#24fc48', '#24da48', '#00b624', '#009124', '#006d24'], outline: '#000024', shadow: '#000000' },
   };
   G.TEXT_STYLES = TEXT_STYLES;
+
+  function rampColor(styleName, rowIdx) {
+    const st = TEXT_STYLES[styleName] || TEXT_STYLES.gold;
+    if (rowIdx <= 0) return '#ffffff';
+    return st.rows[Math.min(st.rows.length - 1, rowIdx - 1)];
+  }
 
   // Draw text with the 5x7 font (8px advance). color: fill, shadow: optional.
   G.drawText = function (ctx, text, x, y, color, shadow, scale) {
@@ -597,20 +665,24 @@
 
   // Classic Sega Genesis shaded/beveled 5x7 text aligned pixel-for-pixel with G.drawText.
   // At scale 1, uses a crisp 1px drop shadow so thin 5x7 strokes stay bright and luminous;
-  // at scale >= 2, adds a full arcade outline for bold title/header impact.
-  G.drawShadedText = function (ctx, text, x, y, styleName, scale) {
+  // at scale >= 2 (or when opts.outline is passed), adds a full arcade outline for impact.
+  G.drawShadedText = function (ctx, text, x, y, styleName, scale, opts) {
     scale = scale || 1;
+    const o = opts || {};
     G.fontCache = G.fontCache || {};
     const st = TEXT_STYLES[styleName] || TEXT_STYLES.gold;
     const styleKey = TEXT_STYLES[styleName] ? styleName : 'gold';
+    const adv = (o.tight ? 6 : 8) * scale;
+    const shCol = o.shadow !== undefined ? o.shadow : st.shadow;
+    const outCol = o.outline !== undefined ? o.outline : (scale >= 2 ? st.outline : '');
+    const pad = (scale >= 2 || outCol) ? 2 : 1;
     text = String(text).toUpperCase();
     for (let i = 0; i < text.length; i++) {
       const ch = text[i], g = FONT[ch];
       if (!g) continue;
-      const key = 'sh:' + ch + ':' + styleKey + ':' + scale;
+      const key = 'sh:' + ch + ':' + styleKey + ':' + scale + ':' + (shCol || '') + ':' + (outCol || '');
       let cv = G.fontCache[key];
       if (!cv) {
-        const pad = scale >= 2 ? 2 : 1;
         cv = document.createElement('canvas');
         cv.width = 7 * scale + pad * 2;
         cv.height = 9 * scale + pad * 2;
@@ -621,16 +693,12 @@
             if (g[r * 5 + q] === '#') c.fillRect(q * scale + pad + ox, r * scale + pad + oy, scale, scale);
           }
         };
-        if (scale >= 2) {
-          if (st.shadow) paintSolid(st.shadow, 2, 2);
-          if (st.outline) {
-            paintSolid(st.outline, -1, 0);
-            paintSolid(st.outline, 1, 0);
-            paintSolid(st.outline, 0, -1);
-            paintSolid(st.outline, 0, 1);
-          }
-        } else {
-          if (st.shadow) paintSolid(st.shadow, 1, 1);
+        if (shCol) paintSolid(shCol, scale >= 2 ? 2 : 1, scale >= 2 ? 2 : 1);
+        if (outCol) {
+          paintSolid(outCol, -1, 0);
+          paintSolid(outCol, 1, 0);
+          paintSolid(outCol, 0, -1);
+          paintSolid(outCol, 0, 1);
         }
         for (let r = 0; r < 7; r++) {
           c.fillStyle = st.rows[r] || st.rows[st.rows.length - 1];
@@ -640,8 +708,83 @@
         }
         G.fontCache[key] = cv;
       }
-      const pad = scale >= 2 ? 2 : 1;
-      ctx.drawImage(cv, Math.round(x + i * 8 * scale) - pad, Math.round(y) - pad);
+      ctx.drawImage(cv, Math.round(x + i * adv) - pad, Math.round(y) - pad);
+    }
+  };
+
+  G.boldTextWidth = function (text, scale, gap) {
+    const sc = scale || 2, cw = 6 * sc, g = gap !== undefined ? gap : sc, len = String(text).length;
+    return len ? len * cw + (len - 1) * g : 0;
+  };
+
+  // Bold chunky 6x8 Sonic title-card / act-clear display lettering with optional italic shear & deep shadow
+  G.drawBoldText = function (ctx, text, x, y, styleName, opts) {
+    const o = opts || {}, sc = o.scale || 2, gap = o.gap !== undefined ? o.gap : sc;
+    const cw = 6 * sc, italic = !!o.italic;
+    const outCol = o.outline || '#000024', shCol = o.shadow || '#000018';
+    const shX = o.shX !== undefined ? o.shX : 2, shY = o.shY !== undefined ? o.shY : 2;
+    const glintX = o.glintX;
+    text = String(text).toUpperCase();
+    const pass = (ox, oy, colFn) => {
+      for (let i = 0; i < text.length; i++) {
+        const g = BOLD_FONT[text[i]]; if (!g) continue;
+        const lx = Math.round(x + i * (cw + gap));
+        for (let r = 0; r < 8; r++) {
+          const shear = italic ? Math.round((7 - r) * 0.35 * sc) : 0;
+          for (let c = 0; c < 6; c++) {
+            if (g[r][c] !== '#') continue;
+            const px = lx + c * sc + shear + ox, py = Math.round(y) + r * sc + oy;
+            ctx.fillStyle = typeof colFn === 'function' ? colFn(r, px, py) : colFn;
+            ctx.fillRect(px, py, sc, sc);
+          }
+        }
+      }
+    };
+    pass(shX, shY, shCol);
+    if (o.deepShadow) pass(shX + 1, shY + 1, o.deepShadow);
+    const rim = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]];
+    for (let k = 0; k < rim.length; k++) pass(rim[k][0], rim[k][1], outCol);
+    if (o.innerRim) {
+      const ir = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+      for (let k = 0; k < ir.length; k++) pass(ir[k][0], ir[k][1], o.innerRim);
+    }
+    pass(0, 0, (r, px, py) => {
+      if (glintX !== undefined && Math.abs((px + (py - y) * 0.6) - glintX) < 7) return '#ffffff';
+      return rampColor(styleName, r);
+    });
+  };
+
+  // Right-aligned 7x10 tall Sega Genesis arcade numerals (razor-sharp over open backgrounds)
+  G.drawTallNumber = function (ctx, valStr, rightX, y, styleName, opts) {
+    const o = opts || {}, adv = 8, pop = o.pop || 0, frame = o.frame || 0, glintX = o.glintX;
+    const s = String(valStr);
+    const x0 = Math.round(rightX - s.length * adv);
+    for (let i = 0; i < s.length; i++) {
+      const g = TALL_DIGITS[s[i]]; if (!g) continue;
+      const dx = x0 + i * adv;
+      const dy = Math.round(y - (pop && i >= s.length - 3 ? pop * (((i + frame) & 1) ? 1 : 0.4) : 0));
+      ctx.fillStyle = '#000018';
+      for (let r = 0; r < 10; r++) for (let c = 0; c < 7; c++) if (g[r][c] === '#') {
+        ctx.fillRect(dx + c + 1, dy + r + 2, 1, 1);
+        ctx.fillRect(dx + c + 2, dy + r + 2, 1, 1);
+      }
+      ctx.fillStyle = '#000024';
+      for (let r = 0; r < 10; r++) for (let c = 0; c < 7; c++) if (g[r][c] === '#') {
+        ctx.fillRect(dx + c - 1, dy + r, 1, 1);
+        ctx.fillRect(dx + c + 1, dy + r, 1, 1);
+        ctx.fillRect(dx + c, dy + r - 1, 1, 1);
+        ctx.fillRect(dx + c, dy + r + 1, 1, 1);
+      }
+      for (let r = 0; r < 10; r++) {
+        const ri = Math.min(7, Math.floor(r * 0.8));
+        const baseCol = rampColor(styleName, ri);
+        for (let c = 0; c < 7; c++) if (g[r][c] === '#') {
+          const px = dx + c;
+          const isGlint = glintX !== undefined && Math.abs((px + r * 0.6) - glintX) < 5;
+          ctx.fillStyle = isGlint ? '#ffffff' : baseCol;
+          ctx.fillRect(px, dy + r, 1, 1);
+        }
+      }
     }
   };
   G.textWidth = (text, scale) => String(text).length * 8 * (scale || 1);

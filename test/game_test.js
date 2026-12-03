@@ -4,7 +4,7 @@
 // rings, badniks, monitors, springs, checkpoints, Tails AI/respawn, boss fight, capsule, results.
 'use strict';
 const fs = require('fs'), path = require('path'), vm = require('vm');
-for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'game']) {
+for (const f of ['core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik', 'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'levels/north-pole', 'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'sprites/north-pole', 'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'objects/north-pole', 'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky', 'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox', 'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'badniks/north-pole', 'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'bosses/north-pole', 'game']) {
   vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', f + '.js'), 'utf8'), { filename: f + '.js' });
 }
 const G = globalThis.S3;
@@ -1191,9 +1191,10 @@ console.log('# 26. Full 12-HP 3-phase EggCaldera boss fight -> Capsule -> Result
   assert(sawResults && g.results && g.results.done && g.results.total > 0,
     'Lava Reef Act 2 results tally completed: ' + JSON.stringify(g.results));
 
-  // Wait > 60 frames after tally done, then press Enter -> 4-level campaign finishes cleanly (state === 'end')
+  // Wait > 60 frames after tally done, then press Enter -> advances cleanly into North Pole Zone Act 1
   advanceResults(g);
-  assert(g.state === 'end', `pressing Enter after Lava Reef Act 2 results finishes campaign (state='${g.state}')`);
+  assert(g.state === 'play' && g.level.id === 'northpole' && g.level.act === 1,
+    `pressing Enter after Lava Reef Act 2 results advances to North Pole Act 1 (state='${g.state}', id='${g.level.id}', act=${g.level.act})`);
 }
 
 console.log('# 9. Sound events emitted');
@@ -1203,19 +1204,19 @@ assert(['lava', 'geyser', 'crumble', 'quake', 'slam', 'fireball', 'music:lava', 
 assert(['switch', 'ghost', 'darkness', 'beam', 'icecrash', 'music:icecap2', 'music:boss2', 'music:lavareef2', 'music:lava_boss2'].every((s) => sfxSeen.has(s)),
   'Act 2 darkness/switch/ghost/boss SFX & music cues emitted');
 
-console.log('# 27. Symmetric per-zone architecture, 4-level campaign & character extensions');
+console.log('# 27. Symmetric per-zone architecture, 6-level campaign & character extensions');
 {
-  assert(Array.isArray(G.LevelList) && G.LevelList.length === 4,
-    `G.LevelList has 4 campaign levels registered (${G.LevelList && G.LevelList.length})`);
-  if (G.LevelList && G.LevelList.length === 4) {
+  assert(Array.isArray(G.LevelList) && G.LevelList.length === 6,
+    `G.LevelList has 6 campaign levels registered (${G.LevelList && G.LevelList.length})`);
+  if (G.LevelList && G.LevelList.length === 6) {
     const levels = G.LevelList.map((fn) => fn());
     const meta = levels.map((L) => `${L.id}:act${L.act}`);
-    assert(meta.join(',') === 'icecap:act1,icecap2:act2,lavareef:act1,lavareef2:act2',
-      '4-level campaign order verified: ' + meta.join(' -> '));
+    assert(meta.join(',') === 'icecap:act1,icecap2:act2,lavareef:act1,lavareef2:act2,northpole:act1,northpole2:act2',
+      '6-level campaign order verified: ' + meta.join(' -> '));
     const darkIds = levels.filter((L) => L.darkMechanic).map((L) => L.id);
     const nightIds = levels.filter((L) => L.night).map((L) => L.id);
     assert(darkIds.join(',') === 'lavareef2', `darkMechanic exclusively enabled on Lava Reef Act 2 (${darkIds.join(',')})`);
-    assert(nightIds.join(',') === 'icecap2', `night mode exclusively enabled on Ice Cap Act 2 (${nightIds.join(',')})`);
+    assert(nightIds.join(',') === 'icecap2,northpole2', `night mode enabled on Ice Cap Act 2 & North Pole Act 2 (${nightIds.join(',')})`);
   }
   assert(typeof G.extendCharacter === 'function', 'G.extendCharacter is a function');
   assert(Array.isArray(G.SpriteBuilders) && G.SpriteBuilders.length >= 2,
@@ -2281,6 +2282,171 @@ console.log('# 36. Authentic Sonic 3 Star Post Checkpoints & Bonus Stage Star Ha
   // 5. audio.js defines the bonus_halo SFX case
   const audioSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'audio.js'), 'utf8');
   assert(/case\s+['"]bonus_halo['"]/.test(audioSrc), 'audio.js includes bonus_halo SFX case');
+}
+
+console.log('# 37. North Pole Zone (Act 1 & Act 2): Holiday Props, 4 Badniks, Egg-Santa Bosses & Sprites');
+{
+  // 1. Metadata, theme isolation & sprite registration (incl. boss _flash variants)
+  const np1 = G.buildNorthPoleLevel();
+  const np2 = G.buildNorthPoleAct2Level();
+  assert(np1.id === 'northpole' && np1.name === 'NORTH POLE ZONE' && np1.act === 1 && np1.theme === 'xmas' && !np1.night && !np1.darkMechanic && np1.music === 'northpole' && np1.bossMusic === 'northpole_boss',
+    `North Pole Act 1 metadata & isolation OK (theme=${np1.theme}, night=${np1.night}, dark=${np1.darkMechanic})`);
+  assert(np2.id === 'northpole2' && np2.name === 'NORTH POLE ZONE' && np2.act === 2 && np2.theme === 'xmas' && np2.night === true && !np2.darkMechanic && np2.caveMouthX === 2200 && np2.music === 'northpole2' && np2.bossMusic === 'northpole_boss2',
+    `North Pole Act 2 metadata & isolation OK (theme=${np2.theme}, night=${np2.night}, caveMouthX=${np2.caveMouthX})`);
+
+  // Verify all key North Pole sprites & boss _flash variants registered cleanly
+  const reqSprites = [
+    'gingerbread_house0', 'gingerbread_house1', 'holiday_tree0', 'holiday_tree1',
+    'snowman0', 'santa_npc0', 'elf_npc0', 'santa_sky_sleigh',
+    'candy_bumper0', 'candy_bumper1', 'gift_red', 'gift_green', 'gift_gold',
+    'wafer_tile', 'wafer_tile_crack', 'conveyor_belt0',
+    'elfbot_walk0', 'ornament_bomb0', 'reindeerbot_walk0', 'reindeerbot_alert', 'reindeerbot_charge0',
+    'nutcracker_idle', 'peppermint_shot0', 'snowglobebot_0', 'jingle_orb0',
+    'egg_santa_hat', 'egg_santa_hat_flash', 'egg_santa_beard', 'egg_santa_beard_flash',
+    'wrecker_hull', 'wrecker_hull_flash', 'giant_bauble0', 'boss_gift_safe', 'candy_boomerang0',
+    'egg_sleigh_hull', 'egg_sleigh_hull_flash', 'mecha_rudolph0', 'mecha_rudolph_flash',
+    'frost_spark0', 'chimney_warn0', 'chimney_beam0',
+  ];
+  const missingSprites = reqSprites.filter((n) => !G.sprites[n]);
+  assert(missingSprites.length === 0, 'all North Pole holiday, badnik & boss _flash sprites registered' + (missingSprites.length ? ' (missing: ' + missingSprites.join(', ') + ')' : ''));
+
+  // 2. Interactive holiday objects (CandyCaneBumper, GiftBox, SantaCameo, ConveyorBelt, CrumbleGingerbread)
+  {
+    const g = new G.Game({ headless: true, skipTitle: true, level: 4 });
+    g.restart(); g.titleCardT = 0;
+    assert(g.objs.some((o) => o instanceof G.Objects.GingerbreadHouse) &&
+           g.objs.some((o) => o instanceof G.Objects.HolidayTree) &&
+           g.objs.some((o) => o instanceof G.Objects.StringLights) &&
+           g.objs.some((o) => o instanceof G.Objects.SantaCameo),
+      'North Pole Act 1 populates GingerbreadHouse, HolidayTree, StringLights, and SantaCameo');
+
+    // GiftBox smash grants +5 rings, +100 score, and giftpop SFX
+    const gb = new G.Objects.GiftBox(g, 1480, 960, { color: 'red', reward: 'rings' });
+    g.objs.push(gb);
+    const r0 = g.rings, s0 = g.score;
+    g.sfxQueue.length = 0;
+    g.sonic.respawn(1480, 948); g.sonic.setBall(true); g.sonic.rolling = true; g.snapCamera();
+    gb.update();
+    assert(gb.opened && gb.dead && g.rings === r0 + 5 && g.score >= s0 + 100 && g.sfxQueue.includes('giftpop'),
+      `GiftBox smash awards +5 rings, +100 score & giftpop SFX (rings ${r0}->${g.rings})`);
+
+    // CandyCaneBumper bounces Sonic & emits bumper SFX
+    const bmp = new G.Objects.CandyCaneBumper(g, 1600, 930);
+    g.objs.push(bmp);
+    g.sfxQueue.length = 0;
+    g.sonic.respawn(1592, 928); g.sonic.setBall(false); g.snapCamera();
+    bmp.update();
+    assert(bmp.hitT > 0 && Math.hypot(g.sonic.xsp, g.sonic.ysp) >= 6 && g.sfxQueue.includes('bumper'),
+      'CandyCaneBumper radially bounces Sonic and emits bumper SFX');
+
+    // SantaCameo cheers Sonic with jingle SFX
+    const santa = new G.Objects.SantaCameo(g, 1700, 960, { who: 'santa' });
+    g.objs.push(santa);
+    g.sfxQueue.length = 0;
+    g.sonic.respawn(1705, 942); g.snapCamera();
+    santa.update();
+    assert(santa.cheered && g.sfxQueue.includes('jingle'), 'SantaCameo cheers Sonic with jingle SFX');
+
+    // ConveyorBelt pushes grounded Sonic & CrumbleGingerbread shatters + reforms in Act 2
+    const g2 = new G.Game({ headless: true, skipTitle: true, level: 5 });
+    g2.restart(); g2.titleCardT = 0;
+    const conv = g2.objs.find((o) => o instanceof G.Objects.ConveyorBelt);
+    const wafer = g2.objs.find((o) => o instanceof G.Objects.CrumbleGingerbread);
+    assert(!!conv && !!wafer, 'North Pole Act 2 spawns ConveyorBelt & CrumbleGingerbread');
+    if (conv) {
+      g2.sonic.respawn(conv.x + 20, conv.y - 19);
+      g2.sonic.grounded = true; g2.sonic.groundObj = conv;
+      const xBefore = g2.sonic.x;
+      conv.update();
+      assert(g2.sonic.x > xBefore, `ConveyorBelt moves grounded Sonic (${xBefore.toFixed(1)} -> ${g2.sonic.x.toFixed(1)})`);
+    }
+    if (wafer) {
+      wafer.onLand();
+      for (let f = 0; f < 30; f++) wafer.update();
+      assert(wafer.state === 'broken' && wafer.dyn && !wafer.dyn.active, 'CrumbleGingerbread shatters after shaking');
+      for (let f = 0; f < 185; f++) wafer.update();
+      assert(wafer.state === 'idle' && wafer.dyn && wafer.dyn.active, 'CrumbleGingerbread reforms cleanly after 180f');
+    }
+  }
+
+  // 3. All 4 Christmas Badniks update cleanly and drop freed friends on defeat
+  {
+    const g = new G.Game({ headless: true, skipTitle: true, level: 4 });
+    g.restart(); g.titleCardT = 0;
+    for (const type of ['elfbot', 'reindeerbot', 'nutcracker', 'snowglobebot']) {
+      const Cls = G.Badniks[type];
+      assert(typeof Cls === 'function', `G.Badniks.${type} registered`);
+      const by = type === 'snowglobebot' ? 890 : 960;
+      const bot = new Cls(g, 1600, by, { dir: -1 });
+      g.objs.push(bot);
+      g.sonic.respawn(1460, 941); g.sonic.setBall(false); g.sonic.rolling = false; g.sonic.hurt = false; g.snapCamera();
+      for (let f = 0; f < 40; f++) bot.update();
+      assert(!bot.dead && isFinite(bot.x) && isFinite(bot.y), `${type} steps 40f cleanly (state=${bot.state})`);
+      const sc0 = g.score;
+      const fr0 = g.pending.filter((o) => o instanceof G.Friend).length;
+      g.sonic.x = bot.x; g.sonic.y = bot.cy; g.sonic.setBall(true); g.sonic.rolling = true; g.sonic.grounded = true;
+      bot.update();
+      const fr1 = g.pending.filter((o) => o instanceof G.Friend).length;
+      assert(bot.dead && g.score > sc0 && fr1 > fr0, `${type} destroyed by rolling Sonic (+score & freed friend)`);
+    }
+  }
+
+  // 4. Act 1 End-to-End Boss Fight (egg_nutcracker) -> Capsule -> Act 2 Transition
+  {
+    const g = new G.Game({ headless: true, skipTitle: true, level: 4 });
+    g.restart(); g.titleCardT = 0;
+    const bt = g.level.spawns.find((s) => s.type === 'bosstrigger');
+    g.sonic.respawn(bt.x1 + 56, bt.floorY - 20); g.snapCamera();
+    run(g, 90, () => ({}));
+    assert(g.boss instanceof G.Objects.EggToyWrecker && g.boss.hp === 8,
+      `Act 1 Boss EggToyWrecker spawned with 8 HP (hp=${g.boss && g.boss.hp})`);
+    const bot = makeBot();
+    let sawPhase2 = false, minHp = 8, cleared = false;
+    g.rings = 20;
+    for (let f = 0; f < 9000; f++) {
+      press(g, bot(f, g)); g.step();
+      if (g.sonic.hurt) g.rings = Math.max(g.rings, 10);
+      if (g.boss) {
+        minHp = Math.min(minHp, g.boss.hp);
+        if (g.boss.phase === 2) sawPhase2 = true;
+      }
+      if (g.state === 'results' && g.results && g.results.done) { cleared = true; break; }
+    }
+    assert(minHp === 0 && sawPhase2 && cleared,
+      `EggToyWrecker Phase 1->2 defeated, Capsule smashed & Act 1 results cleared (minHp=${minHp}, phase2=${sawPhase2})`);
+    // Press Enter from results -> transitions cleanly into North Pole Act 2!
+    advanceResults(g);
+    assert(g.level.id === 'northpole2' && g.level.act === 2,
+      `Act 1 results advance directly into North Pole Act 2 (${g.level.id} act=${g.level.act})`);
+  }
+
+  // 5. Act 2 End-to-End 3-Phase Boss Fight (egg_sleigh) -> Capsule -> Campaign Clear
+  {
+    const g = new G.Game({ headless: true, skipTitle: true, level: 5 });
+    g.restart(); g.titleCardT = 0;
+    const bt = g.level.spawns.find((s) => s.type === 'bosstrigger');
+    g.sonic.respawn(bt.x1 + 56, bt.floorY - 20); g.snapCamera();
+    run(g, 90, () => ({}));
+    assert(g.boss instanceof G.Objects.EggSantaSleigh && g.boss.hp === 10,
+      `Act 2 Boss EggSantaSleigh spawned with 10 HP (hp=${g.boss && g.boss.hp})`);
+    const bot = makeBot();
+    let sawP2 = false, sawP3 = false, minHp = 10, cleared = false;
+    g.rings = 20;
+    for (let f = 0; f < 12000; f++) {
+      press(g, bot(f, g)); g.step();
+      if (g.sonic.hurt) g.rings = Math.max(g.rings, 10);
+      if (g.boss) {
+        minHp = Math.min(minHp, g.boss.hp);
+        if (g.boss.phase === 2) sawP2 = true;
+        if (g.boss.phase === 3) sawP3 = true;
+      }
+      if (g.state === 'results' && g.results && g.results.done) { cleared = true; break; }
+    }
+    assert(minHp === 0 && sawP2 && sawP3 && cleared,
+      `EggSantaSleigh 3-phase finale defeated, Capsule smashed & Act 2 cleared (minHp=${minHp}, p2=${sawP2}, p3=${sawP3})`);
+    advanceResults(g);
+    assert(g.state === 'end', `pressing Enter after North Pole Act 2 results finishes 6-act campaign (state='${g.state}')`);
+  }
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

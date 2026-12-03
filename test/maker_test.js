@@ -9,13 +9,13 @@ const http = require('http');
 const ROOT = path.join(__dirname, '..');
 const CORE_FILES = [
   'core', 'characters/registry', 'characters/sonic', 'characters/tails', 'characters/robotnik',
-  'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef',
-  'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef',
-  'objects/base', 'objects/ice-cap', 'objects/lava-reef',
+  'terrain', 'player', 'levels/registry', 'levels/ice-cap', 'levels/lava-reef', 'levels/north-pole',
+  'sprites/base', 'sprites/ice-cap', 'sprites/lava-reef', 'sprites/north-pole',
+  'objects/base', 'objects/ice-cap', 'objects/lava-reef', 'objects/north-pole',
   'friends/base', 'friends/flicky', 'friends/seal', 'friends/pocky', 'friends/ricky',
   'friends/picky', 'friends/cucky', 'friends/pecky', 'friends/tocky', 'friends/emberfox',
-  'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef',
-  'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef',
+  'badniks/base', 'badniks/ice-cap', 'badniks/lava-reef', 'badniks/north-pole',
+  'bosses/base', 'bosses/ice-cap', 'bosses/lava-reef', 'bosses/north-pole',
   'synth', 'soundtrack', 'game',
   'maker/themes', 'maker/sprites', 'maker/badniks', 'maker/bosses',
   'maker/music', 'maker/blueprint', 'maker/nlp', 'maker/ui',

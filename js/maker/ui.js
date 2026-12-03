@@ -340,9 +340,12 @@
         { label: '2. Ice Cap Zone Act 2', type: 'builtin', index: 1 },
         { label: '3. Lava Reef Zone Act 1', type: 'builtin', index: 2 },
         { label: '4. Lava Reef Zone Act 2', type: 'builtin', index: 3 },
+        { label: '5. North Pole Zone Act 1', type: 'builtin', index: 4 },
+        { label: '6. North Pole Zone Act 2', type: 'builtin', index: 5 },
       ];
+      const builtInCount = (G.LevelList ? G.LevelList.filter((fn) => !fn._customId).length : builtIns.length);
       for (const b of builtIns) {
-        if (b.index < (G.LevelList ? G.LevelList.length : 4)) {
+        if (b.index < builtInCount) {
           zoneSelect.appendChild(el('option', { value: 'b:' + b.index, text: b.label }));
         }
       }

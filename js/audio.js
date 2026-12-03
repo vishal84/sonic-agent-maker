@@ -123,8 +123,15 @@
         case '1up': this.interrupt('oneup'); break;
         case 'bosshit': N({ dur: 0.15, vol: 0.1, freq: 2500, hp: true }); T({ f0: 350, f1: 90, dur: 0.25, vol: 0.12, type: 'square' }); T({ f0: 1200, f1: 400, dur: 0.1, vol: 0.05 }); break;
         case 'capsule': N({ dur: 0.3, vol: 0.1, freq: 1200 }); [523, 659, 784, 1047].forEach((f, i) => T({ f0: f, dur: 0.15, vol: 0.07, delay: 0.1 + i * 0.08 })); break;
-        case 'tally': T({ f0: 1400, dur: 0.04, vol: 0.05 }); break;
-        case 'tallydone': T({ f0: 1047, dur: 0.1, vol: 0.08 }); T({ f0: 1319, dur: 0.1, vol: 0.08, delay: 0.1 }); T({ f0: 1568, dur: 0.3, vol: 0.08, delay: 0.2 }); break;
+        case 'tally': T({ f0: 1568, dur: 0.035, vol: 0.045 }); break;
+        case 'tallydone':
+          // Classic Genesis cash-register bell chime ("ka-ching!")
+          T({ f0: 1568, dur: 0.075, vol: 0.085, type: 'square' });
+          T({ f0: 2093, dur: 0.34, vol: 0.09, type: 'square', delay: 0.065 });
+          T({ f0: 3136, dur: 0.36, vol: 0.055, type: 'triangle', delay: 0.065 });
+          T({ f0: 4186, dur: 0.22, vol: 0.03, type: 'sine', delay: 0.07 });
+          N({ dur: 0.08, vol: 0.035, freq: 5200, hp: true, delay: 0.065 });
+          break;
         case 'pause': T({ f0: 880, dur: 0.06, vol: 0.06 }); T({ f0: 1109, dur: 0.1, vol: 0.06, delay: 0.06 }); break;
         case 'instashield': N({ dur: 0.14, vol: 0.09, freq: 3200, hp: true }); T({ f0: 1150, f1: 380, dur: 0.13, vol: 0.08, type: 'sawtooth' }); T({ f0: 760, f1: 1680, dur: 0.11, vol: 0.06, type: 'triangle', delay: 0.02 }); break;
         case 'emerald': [659, 784, 988, 1319, 1568, 1976].forEach((f, i) => T({ f0: f, dur: 0.18, vol: 0.07, delay: i * 0.045 })); break;

@@ -1970,7 +1970,9 @@
             const pulse = Math.sin(f * 0.12 + o.x * 0.05) * 6;
             cutout(o.x - cam.x, o.y + (o.pullOffset || 0) - cam.y, 64 + pulse, 1.0);
           } else if (O.Checkpoint && o instanceof O.Checkpoint && o.on) {
-            cutout(o.x - cam.x, o.y - 44 - cam.y, 40, 0.9);
+            cutout(o.x - cam.x, o.y - 52 - cam.y, 44, 0.92);
+          } else if (O.StarPostHalo && o instanceof O.StarPostHalo) {
+            cutout(o.x - cam.x, o.y - cam.y, 48, 0.95);
           } else if (O.LavaPool && o instanceof O.LavaPool) {
             const pw = o.w || 64, ph = o.h || 28;
             const cy = o.y + ph * 0.5 - cam.y;

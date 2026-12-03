@@ -1848,6 +1848,9 @@ console.log('# 33. Authentic Sonic 3 Elemental Shields (Bubble, Lightning, Flame
 
   // 6. 3D Layered shield rendering verification (back pass + front pass)
   {
+    if (!G.Renderer) {
+      vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8'), { filename: 'render.js' });
+    }
     const g = newGame();
     const origBlit = G.blit;
     const blits = [];
@@ -1977,6 +1980,147 @@ console.log('# 34. Authentic Sonic 3 & Knuckles Explosions (Monitors, Badniks, C
     assert(bossExp && bossExp.kind === 'boss' && bossExp.spriteName() === 'boss_explosion0',
       'defeating a Boss spawns authentic S3K BossExplosion chain (boss_explosion0..5)');
   }
+}
+
+console.log('# 35. Authentic Sonic 3 Star Post Checkpoints & Bonus Stage Star Halos');
+{
+  // 1. All 14 authentic S3K Star Post & Bonus Halo star sprites match exact Genesis VDP dimensions & anchors
+  const specs = [
+    ['checkpoint_off', 16, 64, 8, 64],
+    ['checkpoint_on', 16, 64, 8, 64],
+    ['checkpoint_headless', 16, 48, 8, 48],
+    ['checkpoint_ball', 16, 16, 8, 8],
+    ['checkpoint_ball_lit', 16, 16, 8, 8],
+    ['starpost_star_white0', 16, 16, 7, 7],
+    ['starpost_star_white1', 8, 8, 3, 3],
+    ['starpost_star_white2', 8, 8, 3, 3],
+    ['starpost_star_red0', 16, 16, 7, 7],
+    ['starpost_star_red1', 8, 8, 3, 3],
+    ['starpost_star_red2', 8, 8, 3, 3],
+    ['starpost_star_blue0', 16, 16, 7, 7],
+    ['starpost_star_blue1', 8, 8, 3, 3],
+    ['starpost_star_blue2', 8, 8, 3, 3],
+  ];
+  const bad = [];
+  for (const [nm, w, h, ax, ay] of specs) {
+    const sp = G.sprites[nm];
+    if (!sp || sp.w !== w || sp.h !== h || sp.ax !== ax || sp.ay !== ay) {
+      bad.push(`${nm}(got=${sp ? `${sp.w}x${sp.h}@${sp.ax},${sp.ay}` : 'MISSING'} want=${w}x${h}@${ax},${ay})`);
+    }
+  }
+  assert(bad.length === 0 && !G.sprites.checkpoint_spin0,
+    'all 14 authentic S3K Star Post & Halo sprites match VDP dimensions & anchors and old procedural checkpoint_spin0 is removed' +
+    (bad.length ? ' (bad: ' + bad.join(', ') + ')' : ''));
+
+  // 2. Authentic S3K Star Post spin (32f, 2 full orbits around y-44) & red/gold 4-frame flash; <20 rings spawns no halo
+  {
+    const g = newGame();
+    g.titleCardT = 0;
+    const cp = new G.Objects.Checkpoint(g, 1600, 1024, { id: 99 });
+    g.objs.push(cp);
+    g.rings = 19;
+    assert(cp.spriteName() === 'checkpoint_off', 'unactivated Star Post renders authentic red-orb checkpoint_off');
+    g.sonic.respawn(1585, 1024 - 19); g.sonic.boarding = false; g.snapCamera();
+    run(g, 20, () => ({ right: true }));
+    assert(cp.on && cp.spinning && cp.spriteName() === 'checkpoint_headless',
+      `passing Star Post triggers 32f spin over checkpoint_headless (spinT=${cp.spinT})`);
+    const bp = cp.ballPos();
+    const dist = Math.hypot(bp.x - cp.x, bp.y - (cp.y - 44));
+    assert(Math.abs(dist - 12) < 0.01, `detached orb orbits at exact 12px S3K radius around (x, y-44): r=${dist.toFixed(2)}`);
+    assert(!cp.halo && !g.objs.some((o) => o instanceof G.Objects.StarPostHalo),
+      'passing Star Post with 19 rings (< 20) spawns NO bonus halo');
+    // Finish the 32-frame spin and verify alternating checkpoint_off <-> checkpoint_on flash every 4 frames
+    run(g, 40, () => ({}));
+    assert(!cp.spinning, 'Star Post finishes spin cleanly after 32 frames');
+    const flashSeq = [];
+    for (let f = 0; f < 12; f++) { cp.update(); flashSeq.push(cp.spriteName()); }
+    assert(flashSeq.includes('checkpoint_on') && flashSeq.includes('checkpoint_off'),
+      `activated Star Post flashes red/gold every 4 frames (${[...new Set(flashSeq)].join(' <-> ')})`);
+  }
+
+  // 3. Ring-band mapping for all 3 distinct bonus halos (pure white, alternating white & red, blue)
+  {
+    const H = G.Objects.StarPostHalo;
+    assert(H.bonusTypeForRings(0) === null && H.bonusTypeForRings(19) === null,
+      'StarPostHalo.bonusTypeForRings returns null below 20 rings');
+    const checks = [
+      [20, 'white'], [34, 'white'],
+      [35, 'red_white'], [49, 'red_white'],
+      [50, 'blue'], [64, 'blue'],
+      [65, 'white'], [80, 'red_white'], [95, 'blue'],
+    ];
+    assert(checks.every(([r, want]) => H.bonusTypeForRings(r) === want),
+      'ring bands cycle every 15 rings: 20-34 white, 35-49 red_white, 50-64 blue (repeating every 45 rings)');
+
+    // Verify star color composition for each of the 3 halo styles
+    const g = newGame();
+    const hWhite = new H(g, 1600, 952, 'white');
+    const hRedWhite = new H(g, 1600, 952, 'red_white');
+    const hBlue = new H(g, 1600, 952, 'blue');
+    const wCols = hWhite.starPositions().map((s) => s.color);
+    const rwCols = hRedWhite.starPositions().map((s) => s.color);
+    const bCols = hBlue.starPositions().map((s) => s.color);
+    assert(wCols.every((c) => c === 'white'), `pure white halo renders 4 white stars (${wCols.join(',')})`);
+    assert(rwCols.join(',') === 'white,red,white,red',
+      `alternating white & red halo renders white,red,white,red (${rwCols.join(',')})`);
+    assert(bCols.every((c) => c === 'blue'), `blue halo renders 4 blue stars (${bCols.join(',')})`);
+  }
+
+  // 4. Passing with 20 / 35 / 50 rings spawns matching halo; jumping in awards +20 placeholder rings, 1-UP at 100, and bonus_halo SFX
+  {
+    for (const [startRings, wantType] of [[20, 'white'], [35, 'red_white'], [50, 'blue']]) {
+      const g = newGame();
+      g.titleCardT = 0;
+      for (const o of g.objs) if (o instanceof G.Objects.Penguinator || o instanceof G.Objects.Ring) o.destroy();
+      const cp = new G.Objects.Checkpoint(g, 1600, 1024, { id: 77 });
+      g.objs.push(cp);
+      g.rings = startRings;
+      g.sonic.respawn(1588, 1024 - 19); g.sonic.boarding = false; g.snapCamera();
+      run(g, 20, () => ({ right: true }));
+      const halo = g.objs.find((o) => o instanceof G.Objects.StarPostHalo && !o.dead);
+      assert(halo && halo.bonusType === wantType && halo.x === cp.x && halo.y === cp.y - 78,
+        `passing Star Post with ${startRings} rings spawns '${wantType}' StarPostHalo above post`);
+
+      // Wait until halo opens (32f), verify CPU Tails overlapping halo does NOT steal it
+      run(g, 35, () => ({}));
+      assert(halo.isEnterable(), `'${wantType}' halo is enterable after expansion`);
+      g.tails.x = halo.x; g.tails.y = halo.y;
+      g.step();
+      assert(!halo.entered && g.rings === startRings, `CPU Tails does not trigger Sonic's '${wantType}' bonus halo`);
+
+      // Now jump Sonic into the halo -> placeholder awards +20 rings, records lastBonusHalo, emits bonus_halo SFX, consumes halo
+      g.sfxQueue.length = 0;
+      g.sonic.respawn(halo.x, halo.y); g.sonic.boarding = false; g.snapCamera();
+      g.step();
+      assert(halo.entered && halo.dead && g.rings === startRings + 20 &&
+        g.lastBonusHalo && g.lastBonusHalo.type === wantType && g.lastBonusHalo.ringsAwarded === 20 &&
+        g.sfxQueue.includes('bonus_halo') && g.objs.some((o) => o instanceof G.Objects.BonusPopup),
+        `entering '${wantType}' halo grants +20 placeholder rings (${startRings} -> ${g.rings}), bonus_halo SFX & BonusPopup`);
+    }
+
+    // Crossing 100 rings via placeholder +20 bonus grants an extra life
+    const gLife = newGame();
+    gLife.titleCardT = 0;
+    gLife.rings = 85;
+    const livesBefore = gLife.lives;
+    const h = new G.Objects.StarPostHalo(gLife, 1600, 952, 'red_white');
+    h.timer = 40;
+    gLife.objs.push(h);
+    gLife.sonic.respawn(1600, 952); gLife.sonic.boarding = false; gLife.snapCamera();
+    gLife.step();
+    assert(gLife.rings === 105 && gLife.lives === livesBefore + 1,
+      `placeholder +20 ring halo crossing 100 rings awards 1-UP (rings=${gLife.rings}, lives=${livesBefore}->${gLife.lives})`);
+
+    // Unentered halo expires cleanly after its lifetime
+    const gExp = newGame();
+    const hExp = new G.Objects.StarPostHalo(gExp, 1600, 952, 'blue');
+    for (let i = 0; i < 465; i++) hExp.update();
+    assert(hExp.dead && !hExp.entered, 'unentered StarPostHalo shrinks and expires cleanly');
+  }
+
+  // 5. audio.js defines the bonus_halo SFX case
+  const audioSrc = fs.readFileSync(path.join(__dirname, '..', 'js', 'audio.js'), 'utf8');
+  assert(/case\s+['"]bonus_halo['"]/.test(audioSrc), 'audio.js includes bonus_halo SFX case');
 }
 
 console.log(`\n${passes} passed, ${failures} failed`);

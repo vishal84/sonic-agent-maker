@@ -713,7 +713,7 @@
       for (const p of this.players) {
         if (p.grounded && p.groundObj === this.buttonProxy) p.y = topY - p.hr;
       }
-      this.game.sfx('capsule'); this.game.addScore(100);
+      this.game.sfx('capsule'); this.game.addScore(100, this.x, this.y - 72);
       this.game.add(new Explosion(this.game, this.x, this.y - 60, 'boss'));
       this.game.add(new Debris(this.game, 'capsule_door0', this.x - 16, this.y - 44, -2.5, -4, -0.2));
       this.game.add(new Debris(this.game, 'capsule_door1', this.x + 16, this.y - 44, 2.5, -4, 0.2));
@@ -733,7 +733,7 @@
         if (hitsPlayer(p, this.x, this.y, 8, 8)) {
           this.dead = true;
           this.game.emeralds = Math.min(7, (this.game.emeralds || 0) + 1);
-          this.game.addScore(1000);
+          this.game.addScore(1000, this.x, this.y - 12);
           this.game.sfx('emerald');
           this.game.add(new Sparkle(this.game, this.x, this.y));
           return;
@@ -741,6 +741,44 @@
       }
     }
     draw(ctx) { G.blit(ctx, 'emerald' + this.index, this.x, this.y); }
+  }
+
+  // ------------------------------------------------------------- score popup --
+  // Classic Genesis floating score numbers (100, 200, 500, 1000, 10000) in Sonic colors.
+  class ScorePopup extends Obj {
+    constructor(game, x, y, points) {
+      super(game, x, y);
+      this.points = points || 100;
+      this.ysp = -1.25;
+      this.t = 0;
+      this.life = 42;
+      this.z = 9;
+      this.style = ScorePopup.styleFor(this.points);
+    }
+    static styleFor(points) {
+      if (points >= 10000) return 'crimson';
+      if (points >= 1000) return 'gold';
+      if (points >= 500) return 'sonicBlue';
+      return 'chrome';
+    }
+    update() {
+      this.t++;
+      if (this.t <= 18) {
+        this.y += this.ysp;
+        this.ysp *= 0.88;
+      }
+      if (this.t >= this.life) this.dead = true;
+    }
+    draw(ctx) {
+      // Brief classic blink-out in the final 8 frames
+      if (this.t > this.life - 8 && (this.t & 2)) return;
+      const text = String(this.points);
+      const style = this.points >= 10000 && (this.t & 4) ? 'gold' : this.style;
+      const tx = Math.round(this.x - G.textWidth(text, 1) / 2);
+      const ty = Math.round(this.y - 4);
+      if (G.drawShadedText) G.drawShadedText(ctx, text, tx, ty, style, 1);
+      else G.drawText(ctx, text, tx, ty, '#fcfcfc', '#000024', 1);
+    }
   }
 
   // ----------------------------------------------------------- light switch --
@@ -977,7 +1015,7 @@
 
   G.Objects = Object.assign(G.Objects || {}, {
     Obj, Ring, LostRing, Sparkle, LightningSpark, Monitor, Spring, Spikes, Checkpoint, StarPostHalo, BonusPopup,
-    MovingPlatform, Debris, Explosion, BossExplosion, Animal, Capsule, ChaosEmerald,
+    MovingPlatform, Debris, Explosion, BossExplosion, Animal, Capsule, ChaosEmerald, ScorePopup,
     LightSwitch, Ghost, Hyudoro: Ghost,
   });
 

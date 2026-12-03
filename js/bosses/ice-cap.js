@@ -144,7 +144,7 @@
       const away = p.x < this.x ? -1 : 1;
       if (p.grounded) { p.gsp = away * Math.max(3, Math.abs(p.gsp)); }
       else { p.ysp = p.ysp > 0 ? -p.ysp : Math.max(p.ysp, -2) - 1; p.xsp = away * Math.max(2, Math.abs(p.xsp)); }
-      if (this.hp <= 0) { this.state = 'defeated'; this.t = 0; this.flash = 0; this.game.addScore(B.score); this.game.bossExploding(); }
+      if (this.hp <= 0) { this.state = 'defeated'; this.t = 0; this.flash = 0; this.game.addScore(B.score, this.x, this.y - 24); this.game.bossExploding(); }
     }
     // the machine falls apart and Robotnik flies off in the bare Egg Mobile
     breakApart() {
@@ -1064,7 +1064,7 @@
         this.emitterCharge = 0;
         this.prismsActive = false;
         this.clearHazards();
-        g.addScore(this.score);
+        g.addScore(this.score, this.x, this.y - 24);
         g.bossExploding();
         return;
       }

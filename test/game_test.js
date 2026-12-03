@@ -1573,7 +1573,75 @@ console.log('# 30. Freed Friends (js/friends/) registry, zone filtering, 5 behav
   }
 }
 
-console.log('# 31. Authentic Sonic 3 & Knuckles Red & Yellow Springs (sprites, 3-state bounce, power, directions)');
+console.log('# 31. Snowboard & slope ground alignment (no double-tilt or inverted left-facing rotation)');
+{
+  // 1. Grounded boarding uses only the flat sonic_board0 frame (render.js rotates smoothly by p.angle)
+  const boardFrames = G.Characters.sonic.anims.board.frames;
+  assert(boardFrames.length === 1 && boardFrames[0] === 'sonic_board0',
+    `anims.board uses only flat sonic_board0 frame (got ${boardFrames.join(',')})`);
+
+  const g = newGame();
+  const seenGroundedSprites = new Set();
+  const sonicDef = G.Characters.sonic;
+  const { pix, ax, ay } = G.decodeRLE(sonicDef.sprites.sonic_board0, sonicDef.palettes.main);
+  const bottomByLocalX = new Map();
+  for (let x = 0; x < pix.w; x++) {
+    for (let y = pix.h - 1; y >= 0; y--) {
+      if (pix.get(x, y)) { bottomByLocalX.set(x - ax, y - ay + 1); break; }
+    }
+  }
+  let maxSteadyGap = 0;
+  for (let f = 1; f <= 240; f++) {
+    g.step();
+    const p = g.sonic;
+    if (!p.boarding || !p.grounded) continue;
+    seenGroundedSprites.add(G.spriteName(p, g.frame));
+    // On steady slope sections around TIME 0:02 (f=155, 175, 185), check tail/mid/front flush contact
+    if (f === 155 || f === 175 || f === 185) {
+      const rot = -p.angle, c = Math.cos(rot), s = Math.sin(rot);
+      const nx = -Math.sin(p.angle), ny = -Math.cos(p.angle);
+      for (const lx of [-18, 0, 14]) {
+        const ly = bottomByLocalX.get(lx);
+        const wx = p.x + lx * c - ly * s;
+        const wy = p.y + lx * s + ly * c;
+        const hit = g.level.raycast(wx + nx * 24, wy + ny * 24, -nx, -ny, 64, p.layer);
+        const gap = hit ? Math.abs(hit.t - 24) : 99;
+        if (gap > maxSteadyGap) maxSteadyGap = gap;
+      }
+    }
+  }
+  assert(seenGroundedSprites.size === 1 && seenGroundedSprites.has('sonic_board0'),
+    `grounded snowboard run only renders sonic_board0 (seen: ${[...seenGroundedSprites].join(',')})`);
+  assert(maxSteadyGap <= 1.5,
+    `snowboard bottom stays flush on snow slope across tail/mid/front (max |gap|=${maxSteadyGap.toFixed(2)} px)`);
+
+  // 2. Renderer.drawPlayer rotates by -angle for both right-facing and left-facing players (since G.blit uses pre-flipped s.flip)
+  if (!G.Renderer) {
+    vm.runInThisContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'render.js'), 'utf8'), { filename: 'render.js' });
+  }
+  const origBlit = G.blit;
+  const calls = [];
+  G.blit = (ctx, name, x, y, opts) => calls.push({ name, x, y, opts: opts || {} });
+  try {
+    const fakeRenderer = { game: g, speedTrails: new Map() };
+    const slopeAng = Math.PI / 4; // +45° uphill slope
+    for (const facing of [1, -1]) {
+      const p = g.sonic;
+      p.dead = false; p.invuln = 0; p.hurt = false; p.speedShoes = 0; p.spindash = -1;
+      p.transforming = 0; p.shield = null; p.boarding = false; p.grounded = true;
+      p.facing = facing; p.angle = slopeAng; p.spriteAngle = slopeAng;
+      G.Renderer.prototype.drawPlayer.call(fakeRenderer, {}, p, null);
+    }
+  } finally {
+    G.blit = origBlit;
+  }
+  assert(calls.length === 2 &&
+    Math.abs(calls[0].opts.angle - (-Math.PI / 4)) < 1e-6 && calls[0].opts.flip === false &&
+    Math.abs(calls[1].opts.angle - (-Math.PI / 4)) < 1e-6 && calls[1].opts.flip === true,
+    `drawPlayer passes identical -angle rotation for right-facing (${calls[0] && calls[0].opts.angle.toFixed(3)}) and left-facing (${calls[1] && calls[1].opts.angle.toFixed(3)})`);
+}
+
+console.log('# 32. Authentic Sonic 3 & Knuckles Red & Yellow Springs (sprites, 3-state bounce, power, directions)');
 {
   // 1. Verify all 24 authentic S3K red & yellow spring sprites exist with exact VDP dimensions and anchors
   const colors = ['yellow', 'red'];
@@ -1982,7 +2050,99 @@ console.log('# 34. Authentic Sonic 3 & Knuckles Explosions (Monitors, Badniks, C
   }
 }
 
-console.log('# 35. Authentic Sonic 3 Star Post Checkpoints & Bonus Stage Star Halos');
+console.log('# 35. Majestic Act Clear Cue & Classic Sonic Scoring System');
+{
+  // 1. music:clear triggers on levelClear() rather than prematurely in bossDefeated()
+  {
+    const g = newGame();
+    g.bossArena = { x1: 7040, x2: 7360, floorY: 768, ceilY: 548 };
+    g.sfxQueue.length = 0;
+    g.bossDefeated();
+    assert(!g.sfxQueue.includes('music:clear'), 'bossDefeated() does not play music:clear prematurely while capsule falls');
+    g.sfxQueue.length = 0;
+    g.levelClear();
+    assert(g.state === 'results' && g.sfxQueue.includes('music:clear'), 'levelClear() opens results screen and triggers music:clear fanfare');
+  }
+
+  // 2. ScorePopup spawns with classic Sonic color styles, rises smoothly, and expires over 42 frames
+  {
+    const g = newGame();
+    g.pending.length = 0;
+    g.addScore(100, 1000, 500);
+    g.addScore(500, 1020, 500);
+    g.addScore(1000, 1040, 500);
+    g.addScore(10000, 1060, 500);
+    const pops = g.pending.filter((o) => o instanceof G.Objects.ScorePopup);
+    assert(pops.length === 4 &&
+      pops[0].style === 'chrome' && pops[1].style === 'sonicBlue' &&
+      pops[2].style === 'gold' && pops[3].style === 'crimson',
+      'ScorePopup maps classic Sonic colors: 100->chrome, 500->sonicBlue, 1000->gold, 10000->crimson');
+    const y0 = pops[0].y;
+    for (let i = 0; i < 42; i++) pops[0].update();
+    assert(pops[0].y < y0 && pops[0].dead, `ScorePopup rises (${y0} -> ${pops[0].y.toFixed(1)}) and expires after 42f`);
+  }
+
+  // 3. Crossing 50,000 points awards a classic Sonic 1-UP extra life & triggers HUD score flash
+  {
+    const g = newGame();
+    const livesBefore = g.lives;
+    g.score = 49500; g.sfxQueue.length = 0;
+    g.addScore(1000);
+    assert(g.lives === livesBefore + 1 && g.sfxQueue.includes('1up') && g.scoreFlashT > 0,
+      `crossing 50,000 pts grants 1-UP (lives ${livesBefore} -> ${g.lives}), plays 1up, and flashes score HUD`);
+  }
+
+  // 4. Fast-tally skip on Jump banks remaining timeBonus + ringBonus cleanly and plays tallydone
+  {
+    const g = newGame();
+    g.time = 60 * 40; // < 45s -> 10,000 time bonus
+    g.rings = 25;     // 2,500 ring bonus
+    g.levelClear();
+    const scoreStart = g.score;
+    for (let i = 0; i < 152; i++) g.step();
+    assert(!g.results.done && (g.results.timeBonus > 0 || g.results.ringBonus > 0), 'results tally starts after slide-in wait');
+    g.sfxQueue.length = 0;
+    press(g, { jump: true }); g.step();
+    assert(g.results.done && g.results.timeBonus === 0 && g.results.ringBonus === 0 &&
+      g.results.total === 12500 && g.score === scoreStart + 12500 && g.sfxQueue.includes('tallydone'),
+      `fast-tally skip banks full 12,500 bonus into score (${g.score - scoreStart}) and plays tallydone`);
+  }
+
+  // 5. Classic Sonic Genesis palettes exported & drawHUD / drawResults / drawEndScreen invoke G.drawShadedText cleanly
+  {
+    const styles = ['gold', 'chrome', 'sonicBlue', 'crimson', 'emerald'];
+    assert(G.TEXT_STYLES && styles.every((k) => G.TEXT_STYLES[k] && G.TEXT_STYLES[k].rows.length === 7),
+      'G.TEXT_STYLES exports all 5 classic 7-row Sega Genesis palettes: ' + styles.join(', '));
+    const g = newGame();
+    g.time = 60 * 50; g.rings = 15; g.score = 12340;
+    g.levelClear(); g.stateT = 160; g.results.done = true; g.results.total = 6500; g.frame = 32;
+    const shadedCalls = [];
+    const origShaded = G.drawShadedText, origText = G.drawText, origBlit = G.blit;
+    G.drawShadedText = (ctx, text, x, y, style, scale) => shadedCalls.push({ text: String(text), style, scale: scale || 1 });
+    G.drawText = () => {};
+    G.blit = () => {};
+    const fakeCtx = { fillStyle: '', fillRect() {}, beginPath() {}, arc() {}, fill() {}, stroke() {}, moveTo() {}, lineTo() {}, closePath() {} };
+    const fakeR = { game: g };
+    try {
+      G.Renderer.prototype.drawHUD.call(fakeR, fakeCtx);
+      G.Renderer.prototype.drawResults.call(fakeR, fakeCtx, null);
+      g.state = 'end'; g.stateT = 80;
+      G.Renderer.prototype.drawEndScreen.call(fakeR, fakeCtx);
+    } finally {
+      G.drawShadedText = origShaded; G.drawText = origText; G.blit = origBlit;
+    }
+    const usedStyles = new Set(shadedCalls.map((c) => c.style));
+    assert(shadedCalls.some((c) => c.text === 'SCORE' && c.style === 'gold') &&
+      shadedCalls.some((c) => c.text === 'SONIC' && c.style === 'sonicBlue') &&
+      shadedCalls.some((c) => c.text === 'TIME BONUS' && c.style === 'gold') &&
+      shadedCalls.some((c) => c.text === 'TOTAL' && c.style === 'gold') &&
+      shadedCalls.some((c) => c.text === 'FINAL SCORE' && c.style === 'gold') &&
+      usedStyles.has('gold') && usedStyles.has('chrome') && usedStyles.has('sonicBlue'),
+      `drawHUD/drawResults/drawEndScreen render classic Sonic palettes (${[...usedStyles].join(', ')}; ${shadedCalls.length} shaded calls)`);
+  }
+}
+
+console.log('# 36. Authentic Sonic 3 Star Post Checkpoints & Bonus Stage Star Halos');
 {
   // 1. All 14 authentic S3K Star Post & Bonus Halo star sprites match exact Genesis VDP dimensions & anchors
   const specs = [

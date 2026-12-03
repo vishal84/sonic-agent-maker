@@ -13,7 +13,7 @@
       this.initialLevel = opts.initialLevel !== undefined ? opts.initialLevel : (opts.level || 0);
       this.levelIndex = opts.level !== undefined ? opts.level : this.initialLevel;
       this.level = this.buildLevelAt(this.levelIndex);
-      this.frame = 0; this.time = 0; this.score = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
+      this.frame = 0; this.time = 0; this.score = 0; this.scoreFlashT = 0; this.rings = 0; this.lives = 3; this.superTimer = 0;
       this.emeralds = opts.emeralds !== undefined ? opts.emeralds : 7;   // all 7 Chaos Emeralds unlocked by default
       this.state = 'title'; this.stateT = 0; this.paused = false; this.debug = false;
       this.cam = { x: 0, y: 0 };
@@ -27,7 +27,7 @@
       this.darkForced = false; this._prevDarkStage = 0; this._litThisFrame = false;
       this.results = null; this.titleCardT = 0; this.muted = false;
       this.keys = {}; this.input = { left: false, right: false, up: false, down: false, jump: false, start: false };
-      this.prevStart = false; this.prevDebugKey = false; this.prevEmeraldKey = false;
+      this.prevStart = false; this.prevJump = false; this.prevDebugKey = false; this.prevEmeraldKey = false;
       this.sonic = new G.Player(this.level, this.level.start.x, this.level.start.y, 'sonic');
       this.tails = new G.Player(this.level, this.level.start.x - 40, this.level.start.y, 'tails', { cpu: true });
       this.players = [this.sonic, this.tails];
@@ -159,14 +159,26 @@
         this.sonic.level = this.level;
         this.tails.level = this.level;
       }
-      this.score = 0; this.lives = 3; this.checkpoint = null; this.lastBonusHalo = null; this.results = null;
+      this.score = 0; this.scoreFlashT = 0; this.lives = 3; this.checkpoint = null; this.lastBonusHalo = null; this.results = null;
       this.resetLevel(true);
     }
 
     // ---------------------------------------------------------------- hooks --
     add(o) { this.pending.push(o); return o; }
     sfx(name) { this.sfxQueue.push(name); }
-    addScore(n) { this.score += n; }
+    addScore(n, x, y) {
+      const before = this.score;
+      this.score += n;
+      if (n >= 1000) this.scoreFlashT = Math.max(this.scoreFlashT || 0, 24);
+      if (Math.floor(before / 50000) !== Math.floor(this.score / 50000)) {
+        this.lives++;
+        this.sfx('1up');
+        this.scoreFlashT = 48;
+      }
+      if (x !== undefined && y !== undefined && G.Objects && G.Objects.ScorePopup) {
+        this.add(new G.Objects.ScorePopup(this, x, y, n));
+      }
+    }
     collectRing(n) {
       const before = this.rings; this.rings += n; this.sfx('ring');
       if (Math.floor(before / 100) !== Math.floor(this.rings / 100)) { this.lives++; this.sfx('1up'); }
@@ -199,7 +211,7 @@
       else this.add(new G.Objects.Animal(this, obj.x, fy));
       const chain = p.chain = (p.chain || 0) + 1;
       const pts = chain === 1 ? 100 : chain === 2 ? 200 : chain === 3 ? 500 : chain < 16 ? 1000 : 10000;
-      this.addScore(pts); this.sfx('badnik');
+      this.addScore(pts, obj.x, fy - 6); this.sfx('badnik');
       if (p.bubbleBouncing) { p.bubbleBouncing = false; p.doubleJumped = false; }
       if (!p.grounded && !(p.flameDashTimer > 0)) { if (p.ysp > 0) p.ysp = -p.ysp; else p.ysp += 1; }
     }
@@ -255,7 +267,6 @@
       }
       const A = this.bossArena, cx = Math.abs(this.sonic.x - (A.x1 + 96)) > Math.abs(this.sonic.x - (A.x2 - 96)) ? A.x1 + 96 : A.x2 - 96;
       this.add(new G.Objects.Capsule(this, cx, A.floorY));
-      this.sfx('music:clear');
     }
 
     // --------------------------------------------------- darkness & switches --
@@ -347,9 +358,10 @@
       this.state = 'results'; this.stateT = 0;
       const secs = this.time / 60;
       const timeBonus = secs < 30 ? 50000 : secs < 45 ? 10000 : secs < 60 ? 5000 : secs < 90 ? 4000 : secs < 120 ? 3000 : secs < 180 ? 2000 : secs < 240 ? 1000 : secs < 300 ? 500 : 0;
-      this.results = { timeBonus, ringBonus: this.rings * 100, total: 0, done: false };
+      this.results = { timeBonus, ringBonus: this.rings * 100, total: 0, done: false, doneFlashT: 0 };
       this.sonic.lockInput = true; this.sonic.input.left = this.sonic.input.right = false;
       this.sonic.victory = true;
+      this.sfx('music:clear');
     }
 
     // ---------------------------------------------------------------- input --
@@ -371,6 +383,8 @@
     step() {
       const startPressed = this.input.start && !this.prevStart;
       this.prevStart = this.input.start;
+      const jumpPressed = this.input.jump && !this.prevJump;
+      this.prevJump = this.input.jump;
       if (this.state === 'title') {
         this.stateT++;
         if (startPressed || this.input.jump) { this.restart(); this.sfx(this.levelMusicCue()); }
@@ -385,11 +399,12 @@
       if (this.paused) return;
 
       this.frame++;
+      if (this.scoreFlashT > 0) this.scoreFlashT--;
       this._litThisFrame = false;
       if (this.titleCardT > 0) this.titleCardT--;
       if (this.state === 'play' && !this.sonic.dead && this.titleCardT < 120) this.time++;
       if (this.state === 'results') {
-        if (this.updateResults(startPressed)) return;
+        if (this.updateResults(startPressed, jumpPressed)) return;
       }
 
       // player input (Sonic)
@@ -518,22 +533,38 @@
         else { this.resetLevel(false); this.sfx(this.levelMusicCue()); }
       }
     }
-    updateResults(startPressed) {
+    updateResults(startPressed, jumpPressed) {
       const r = this.results; this.stateT++;
       const advance = startPressed !== undefined ? startPressed : (this.input.start && !this.prevStart);
-      if (this.stateT < 150 || r.done) {
-        if (r.done && this.stateT > 60 && advance) {
+      const skip = !!(advance || jumpPressed);
+      if (r.done) {
+        r.doneFlashT = (r.doneFlashT || 0) + 1;
+        if (this.stateT > 60 && advance) {
           if (G.LevelList && this.levelIndex + 1 < G.LevelList.length) { this.nextLevel(); }
           else { this.state = 'end'; this.stateT = 0; }
           return true;
         }
         return false;
       }
+      if (this.stateT < 150) return false;
+      // Classic S3&K fast-tally skip: pressing Jump or Enter banks remaining bonuses cleanly
+      if (skip && (r.timeBonus > 0 || r.ringBonus > 0)) {
+        const rem = r.timeBonus + r.ringBonus;
+        r.timeBonus = 0;
+        r.ringBonus = 0;
+        r.total += rem;
+        this.addScore(rem);
+        r.done = true;
+        r.doneFlashT = 1;
+        this.stateT = 0;
+        this.sfx('tallydone');
+        return false;
+      }
       let moved = false;
-      if (r.timeBonus > 0) { const d = Math.min(100, r.timeBonus); r.timeBonus -= d; r.total += d; this.score += d; moved = true; }
-      if (r.ringBonus > 0) { const d = Math.min(100, r.ringBonus); r.ringBonus -= d; r.total += d; this.score += d; moved = true; }
+      if (r.timeBonus > 0) { const d = Math.min(100, r.timeBonus); r.timeBonus -= d; r.total += d; this.addScore(d); moved = true; }
+      if (r.ringBonus > 0) { const d = Math.min(100, r.ringBonus); r.ringBonus -= d; r.total += d; this.addScore(d); moved = true; }
       if (moved) { if ((this.frame & 3) === 0) this.sfx('tally'); }
-      else { r.done = true; this.stateT = 0; this.sfx('tallydone'); }
+      else { r.done = true; r.doneFlashT = 1; this.stateT = 0; this.sfx('tallydone'); }
       return false;
     }
     timeString() {

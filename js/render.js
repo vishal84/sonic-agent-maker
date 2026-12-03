@@ -787,10 +787,7 @@
         if (g.titleCardT > 0) this.drawTitleCard(ctx, g.titleCardT, ct);
         if (g.state === 'results') this.drawResults(ctx, ct);
         if (g.state === 'gameover') this.drawCenter(ctx, ['GAME OVER'], '#f8f8f8');
-        if (g.state === 'end') {
-          const endTitle = (G.LevelList && G.LevelList.length > 1) ? 'ALL ZONES CLEARED' : 'ICE CAP ZONE CLEARED';
-          this.drawCenter(ctx, [endTitle, '', 'SCORE ' + g.score, '', 'PRESS ENTER'], '#f8d840');
-        }
+        if (g.state === 'end') this.drawEndScreen(ctx);
         if (g.paused) this.drawCenter(ctx, ['PAUSE'], '#f8f8f8');
         if (g.debug) this.drawDebug(ctx);
       }
@@ -1356,21 +1353,25 @@
 
     // ------------------------------------------------------------------- HUD --
     drawHUD(ctx) {
-      const g = this.game, Y = '#f8d840', Wt = '#f8f8f8', S = '#101030';
-      const T = (t, x, y, c) => G.drawText(ctx, t, x, y, c, S);
+      const g = this.game, Y = '#fcda00', S = '#000024';
+      const ST = (t, x, y, st, sc) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1) : G.drawText(ctx, t, x, y, Y, S, sc || 1));
+      const SR = (t, x, y, st, sc) => ST(t, x - G.textWidth(t, sc || 1), y, st, sc || 1);
       const R = (t, x, y, c) => G.drawText(ctx, t, x - G.textWidth(t), y, c, S);
-      T('SCORE', 16, 8, Y); R(String(g.score), 136, 8, Wt);
-      T('TIME', 16, 24, g.time >= 60 * 60 * 9 ? '#f04020' : Y); R(g.timeString(), 136, 24, Wt);
-      const ringsCol = g.rings === 0 && (g.frame & 16) ? '#f04020' : Y;
-      T('RINGS', 16, 40, ringsCol); R(String(g.rings), 136, 40, Wt);
+      // Classic Sega Genesis shaded gold labels + gleaming chrome numerals
+      const scoreNumStyle = (g.scoreFlashT > 0 && (g.frame & 4)) ? 'gold' : 'chrome';
+      const timeLabelStyle = (g.time >= 60 * 60 * 9 && (g.frame & 16)) ? 'crimson' : 'gold';
+      const ringsLabelStyle = (g.rings === 0 && (g.frame & 16)) ? 'crimson' : 'gold';
+      ST('SCORE', 16, 8, 'gold'); SR(String(g.score), 136, 8, scoreNumStyle);
+      ST('TIME', 16, 24, timeLabelStyle); SR(g.timeString(), 136, 24, 'chrome');
+      ST('RINGS', 16, 40, ringsLabelStyle); SR(String(g.rings), 136, 40, 'chrome');
       // 7 Chaos Emeralds indicator under RINGS
       const em = g.emeralds !== undefined ? g.emeralds : 7;
       for (let i = 0; i < 7; i++) {
         G.blit(ctx, 'emerald' + i, 20 + i * 10, 56, { alpha: i < em ? 1 : 0.25 });
       }
-      // lives
+      // Classic Sonic lives emblem (bottom-left)
       G.blit(ctx, 'life_sonic', 16, H - 24);
-      T('SONIC', 36, H - 22, Wt); R('X' + g.lives, 96, H - 22, Wt);
+      ST('SONIC', 36, H - 22, 'gold'); SR('X' + g.lives, 96, H - 22, 'chrome');
       let badgeY = 8;
       if (g.level && g.level.darkMechanic) {
         const lvl = clamp(g.lightLevel !== undefined ? g.lightLevel : 1, 0, 1);
@@ -1383,7 +1384,7 @@
         const fw = Math.round(bw * lvl);
         if (fw > 0) {
           let fillCol, hiCol;
-          if (lvl > 0.65) { fillCol = '#f8d840'; hiCol = '#fff8b0'; }
+          if (lvl > 0.65) { fillCol = '#fcda00'; hiCol = '#fcfc91'; }
           else if (lvl > 0.35) { fillCol = '#b860ff'; hiCol = '#ebd4ff'; }
           else if (lvl > 0.15) { fillCol = '#e03890'; hiCol = '#ffa0d0'; }
           else { fillCol = (g.frame & 8) ? '#ff3030' : '#901020'; hiCol = '#ff9090'; }
@@ -1392,8 +1393,8 @@
         }
         badgeY = 28;
       }
-      if (g.sonic.speedShoes > 0) { T('SPEED', W - 56, badgeY, '#80e0ff'); badgeY += 14; }
-      if (g.sonic.super) T('SUPER', W - 56, badgeY, (g.frame & 8) ? '#f8d840' : '#ffffff');
+      if (g.sonic.speedShoes > 0) { ST('SPEED', W - 56, badgeY, 'sonicBlue'); badgeY += 14; }
+      if (g.sonic.super) ST('SUPER', W - 56, badgeY, (g.frame & 8) ? 'gold' : 'chrome');
     }
     drawTitleCard(ctx, t, ct) {
       // slide in during 150..130, hold, slide out 30..0
@@ -1426,21 +1427,160 @@
     }
     drawResults(ctx, ct) {
       const g = this.game, r = g.results; if (!r) return;
-      const t = Math.min(1, g.stateT / 40), off = Math.round((1 - t) * (1 - t) * 320);
-      ctx.fillStyle = ct && G.MakerThemes
-        ? G.MakerThemes.hexToRgba(ct.theme.palette.titleCard.side || '#101840', 0.72)
-        : (g.level.theme === 'lava' ? 'rgba(40,10,16,0.68)' : (g.level.night ? 'rgba(20,8,52,0.66)' : 'rgba(16,24,80,0.6)'));
-      ctx.fillRect(0, 40, W, 140);
-      const actLabel = 'ACT ' + (g.level.act || 1);
-      G.drawText(ctx, 'SONIC GOT', 60 + off, 50, '#f8d840', '#101030', 2);
-      G.drawText(ctx, 'THROUGH', 76 - off, 70, '#f8d840', '#101030', 2);
-      G.drawText(ctx, actLabel, Math.round((W - G.textWidth(actLabel, 2)) / 2) + off, 90, '#f8f8f8', '#101030', 2);
-      const row = (label, val, y) => { G.drawText(ctx, label, 60 - off, y, '#f8d840', '#101030'); G.drawText(ctx, String(val), 260 - G.textWidth(String(val)) + off, y, '#f8f8f8', '#101030'); };
-      row('TIME BONUS', r.timeBonus, 120); row('RING BONUS', r.ringBonus, 136); row('TOTAL', r.total, 160);
+      const ST = (t, x, y, st, sc) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1) : G.drawText(ctx, t, x, y, '#fcda00', '#000024', sc || 1));
+      const slide = (delay) => {
+        if (r.done) return 0;
+        const k = clamp(1 - (g.stateT - delay) / 28, 0, 1);
+        return Math.round(k * k * 340);
+      };
+      const offTop = slide(0), offMid = slide(4), offAct = slide(8);
+      const offRow1 = slide(12), offRow2 = slide(18), offTot = slide(24);
+      const cardAlpha = r.done ? 1 : Math.min(1, g.stateT / 16);
+
+      // 1. Classic Sonic royal-navy card + 3-color Genesis racing trim bars (keeps live SCORE visible above)
+      ctx.fillStyle = 'rgba(0,12,48,' + (0.86 * cardAlpha).toFixed(3) + ')';
+      ctx.fillRect(0, 22, W, 168);
+      // Side Sonic Cobalt checkered speed accents (classic S2/S3 Genesis border motif)
+      for (let cy = 27; cy < 185; cy += 6) {
+        const ch = Math.min(6, 185 - cy), parity = ((cy - 27) / 6) & 1;
+        ctx.fillStyle = parity ? '#0048da' : '#002491';
+        ctx.fillRect(0, cy, 6, ch);
+        ctx.fillRect(W - 6, cy, 6, ch);
+        ctx.fillStyle = parity ? '#002491' : '#0048da';
+        ctx.fillRect(6, cy, 4, ch);
+        ctx.fillRect(W - 10, cy, 4, ch);
+      }
+      // Top & bottom Sonic Cobalt Blue / Emblem Crimson / Ring Gold trim bars
+      ctx.fillStyle = '#0048da'; ctx.fillRect(0, 20, W, 2); ctx.fillRect(0, 190, W, 2);
+      ctx.fillStyle = '#da0000'; ctx.fillRect(0, 22, W, 2); ctx.fillRect(0, 188, W, 2);
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(0, 24, W, 2); ctx.fillRect(0, 186, W, 2);
+      ctx.fillStyle = '#fcfc91'; ctx.fillRect(0, 26, W, 1); ctx.fillRect(0, 185, W, 1);
+
+      // 2. Heroic Classic Sonic Header ("SONIC" in signature blue + "GOT THROUGH" in chrome)
+      const headW = G.textWidth('SONIC GOT', 2);
+      const headX = Math.round((W - headW) / 2);
+      ST('SONIC', headX + offTop, 30, 'sonicBlue', 2);
+      ST('GOT', headX + G.textWidth('SONIC ', 2) + offTop, 30, 'chrome', 2);
+      ST('THROUGH', 80 - offMid, 49, 'chrome', 2);
+
+      // Zone name + classic Sonic 2/3 Circular Crimson & Gold ACT Medallion
+      const actNum = String(g.level.act || 1);
+      const zoneName = String(g.level.name || 'ICE CAP ZONE').toUpperCase();
+      const badgeCX = 238 + offAct, badgeCY = 72;
+      // Diagonal Sonic Blue speed stripe behind ACT medallion
+      ctx.fillStyle = '#002491'; ctx.fillRect(badgeCX - 22, badgeCY - 3, 44, 8);
+      ctx.fillStyle = '#246dfc'; ctx.fillRect(badgeCX - 22, badgeCY - 2, 44, 3);
+      // Outer dark rim -> Ring Gold ring -> Emblem Crimson seal
+      ctx.fillStyle = '#000024'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 17, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fcda00'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 16, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fcfc91'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY - 1, 14, Math.PI, TAU); ctx.fill();
+      ctx.fillStyle = '#da0000'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY, 13, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#b60000'; ctx.beginPath(); ctx.arc(badgeCX, badgeCY + 1, 12, 0, Math.PI); ctx.fill();
+      ST('ACT', badgeCX - 11, badgeCY - 12, 'chrome', 1);
+      ST(actNum, Math.round(badgeCX - G.textWidth(actNum, 2) / 2) + 2, badgeCY - 3, 'gold', 2);
+      const zoneX = Math.max(20, 212 - G.textWidth(zoneName, 1)) - offAct;
+      ST(zoneName, zoneX, 70, 'gold', 1);
+
+      // 3. Classic Color-Coded Bonus Tally Rows with Sonic Crimson/Gold Oval Badges
+      const drawBonusRow = (label, val, y, slideX, iconKind) => {
+        const lx = 44 - slideX, rx = 190 + slideX;
+        // Signature Sonic 2/3 Crimson & Gold oval emblem medallion on the left
+        ctx.fillStyle = '#000024'; ctx.fillRect(lx - 1, y - 2, 24, 12);
+        ctx.fillStyle = '#fcda00'; ctx.fillRect(lx, y - 1, 22, 10);
+        ctx.fillStyle = '#da0000'; ctx.fillRect(lx + 1, y, 20, 8);
+        ctx.fillStyle = '#fc4848'; ctx.fillRect(lx + 2, y, 18, 2);
+        if (iconKind === 'ring' && G.sprites && G.sprites['ring0']) {
+          G.blit(ctx, 'ring' + ((g.frame >> 2) & 3), lx + 11, y + 4);
+        } else {
+          // Gold stopwatch/starburst crest inside TIME BONUS medallion
+          ctx.fillStyle = '#fcfc91'; ctx.fillRect(lx + 9, y + 1, 4, 6);
+          ctx.fillStyle = '#fcda00'; ctx.fillRect(lx + 8, y + 2, 6, 4);
+          ctx.fillStyle = '#0048da'; ctx.fillRect(lx + 10, y + 2, 2, 3);
+        }
+        ST(label, lx + 28, y, 'gold', 1);
+        // Royal-blue recessed Genesis score plaque
+        ctx.fillStyle = '#000024'; ctx.fillRect(rx - 1, y - 3, 86, 13);
+        ctx.fillStyle = '#001448'; ctx.fillRect(rx, y - 2, 84, 11);
+        ctx.fillStyle = '#246dfc'; ctx.fillRect(rx, y - 2, 84, 1);
+        ctx.fillStyle = '#0048da'; ctx.fillRect(rx, y + 8, 84, 1);
+        const valStr = String(val);
+        ST(valStr, rx + 80 - G.textWidth(valStr, 1), y, 'chrome', 1);
+      };
+      drawBonusRow('TIME BONUS', r.timeBonus, 98, offRow1, 'time');
+      drawBonusRow('RING BONUS', r.ringBonus, 116, offRow2, 'ring');
+
+      // Classic Sonic 3-stripe racing divider above TOTAL
+      ctx.fillStyle = '#fc2424'; ctx.fillRect(42 - offTot, 132, 234, 1);
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(42 - offTot, 133, 234, 2);
+      ctx.fillStyle = '#246dfc'; ctx.fillRect(42 - offTot, 135, 234, 1);
+
+      // 4. TOTAL Row: Crimson & Gold Ribbon Banner + Glowing Gold Plaque + Celebration Sparkles
+      const txL = 44 - offTot, txR = 184 + offTot, ty = 144;
+      ctx.fillStyle = '#000024'; ctx.fillRect(txL - 1, ty - 4, 106, 16);
+      ctx.fillStyle = '#b60000'; ctx.fillRect(txL, ty - 3, 104, 14);
+      ctx.fillStyle = '#da0000'; ctx.fillRect(txL, ty - 3, 104, 7);
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(txL, ty - 3, 104, 1); ctx.fillRect(txL, ty + 10, 104, 1);
+      ST('TOTAL', txL + 30, ty, 'gold', 1);
+
+      const totBorder = r.done ? '#fcda00' : '#246dfc';
+      ctx.fillStyle = '#000024'; ctx.fillRect(txR - 1, ty - 4, 92, 16);
+      ctx.fillStyle = totBorder; ctx.fillRect(txR, ty - 3, 90, 14);
+      ctx.fillStyle = '#00246d'; ctx.fillRect(txR + 1, ty - 2, 88, 12);
+      ctx.fillStyle = '#0048b6'; ctx.fillRect(txR + 1, ty - 2, 88, 3);
+      const totStr = String(r.total);
+      const totStyle = (r.done && (r.doneFlashT || 0) < 42 && (g.frame & 4)) ? 'chrome' : 'gold';
+      ST(totStr, txR + 86 - G.textWidth(totStr, 1), ty, totStyle, 1);
+
+      // Twinkling Genesis 4-point golden stars around TOTAL upon completion
+      if (r.done) {
+        const starPts = [[txR - 4, ty - 4], [txR + 91, ty - 3], [txR + 6, ty + 12], [txR + 86, ty + 12]];
+        for (let i = 0; i < starPts.length; i++) {
+          const phase = ((g.frame >> 2) + i) % 4;
+          if (phase === 3) continue;
+          const sx = starPts[i][0], sy = starPts[i][1], arm = phase === 1 ? 3 : 2;
+          ctx.fillStyle = phase === 1 ? '#fcfcfc' : '#fcda00';
+          ctx.fillRect(sx - arm, sy, arm * 2 + 1, 1);
+          ctx.fillRect(sx, sy - arm, 1, arm * 2 + 1);
+        }
+      }
+
+      // 5. Classic Sonic Blue & Gold "PRESS ENTER" Capsule Prompt (inside card, never overlaps SONIC X3)
       if (r.done && (g.frame & 32)) {
         const hasNext = G.LevelList && (g.levelIndex || 0) + 1 < G.LevelList.length;
         const prompt = hasNext ? 'PRESS ENTER - NEXT ZONE' : 'PRESS ENTER';
-        G.drawText(ctx, prompt, Math.round((W - G.textWidth(prompt)) / 2), 200, '#f8f8f8', '#101030');
+        const pw = G.textWidth(prompt, 1) + 18, px = Math.round((W - pw) / 2), py = 169;
+        ctx.fillStyle = '#000024'; ctx.fillRect(px - 1, py - 3, pw + 2, 13);
+        ctx.fillStyle = '#fcda00'; ctx.fillRect(px, py - 2, pw, 11);
+        ctx.fillStyle = '#0024b6'; ctx.fillRect(px + 1, py - 1, pw - 2, 9);
+        ST(prompt, Math.round((W - G.textWidth(prompt, 1)) / 2), py, 'chrome', 1);
+      }
+    }
+    drawEndScreen(ctx) {
+      const g = this.game;
+      const ST = (t, x, y, st, sc) => (G.drawShadedText ? G.drawShadedText(ctx, t, x, y, st, sc || 1) : G.drawText(ctx, t, x, y, '#fcda00', '#000024', sc || 1));
+      ctx.fillStyle = 'rgba(0,8,36,0.72)'; ctx.fillRect(0, 0, W, H);
+      // Classic Sonic framed celebration banner
+      ctx.fillStyle = 'rgba(0,24,96,0.82)'; ctx.fillRect(24, 42, W - 48, 134);
+      ctx.fillStyle = '#0048da'; ctx.fillRect(24, 38, W - 48, 2); ctx.fillRect(24, 178, W - 48, 2);
+      ctx.fillStyle = '#da0000'; ctx.fillRect(24, 40, W - 48, 2); ctx.fillRect(24, 176, W - 48, 2);
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(24, 42, W - 48, 2); ctx.fillRect(24, 174, W - 48, 2);
+      const topLine = (G.LevelList && G.LevelList.length > 1) ? 'ALL ZONES' : 'ICE CAP ZONE';
+      ST(topLine, Math.round((W - G.textWidth(topLine, 2)) / 2), 54, 'sonicBlue', 2);
+      ST('CLEARED!', Math.round((W - G.textWidth('CLEARED!', 2)) / 2), 76, 'gold', 2);
+      // Final Score plaque in Crimson + Gold + Chrome
+      ctx.fillStyle = '#000024'; ctx.fillRect(58, 108, 204, 24);
+      ctx.fillStyle = '#da0000'; ctx.fillRect(59, 109, 202, 22);
+      ctx.fillStyle = '#fcda00'; ctx.fillRect(59, 109, 202, 1); ctx.fillRect(59, 130, 202, 1);
+      ctx.fillStyle = '#001448'; ctx.fillRect(156, 112, 100, 16);
+      ST('FINAL SCORE', 66, 116, 'gold', 1);
+      const scoreStr = String(g.score);
+      ST(scoreStr, 252 - G.textWidth(scoreStr, 1), 116, 'chrome', 1);
+      if (g.stateT > 60 && (g.frame & 32)) {
+        const prompt = 'PRESS ENTER';
+        const pw = G.textWidth(prompt, 1) + 20, px = Math.round((W - pw) / 2);
+        ctx.fillStyle = '#fcda00'; ctx.fillRect(px, 146, pw, 12);
+        ctx.fillStyle = '#0024b6'; ctx.fillRect(px + 1, 147, pw - 2, 10);
+        ST(prompt, Math.round((W - G.textWidth(prompt, 1)) / 2), 149, 'chrome', 1);
       }
     }
     drawCenter(ctx, lines, col) {
